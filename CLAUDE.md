@@ -35,6 +35,7 @@ WebQuiz - Python/aiohttp quiz system with multi-quiz management, real-time WebSo
 - `webquiz/templates/` - quiz_selection_required.html, template_error.html (small server-rendered pages)
 - `tests/` - Test suite
 - `docs/uk/`, `docs/en/` - Documentation (compiled to PDF with version)
+- `docs/screenshots.py` - Retakes the pictures in `docs/imgs/` (demo server in a temp folder on :8099, demo quizzes and users through the API, headless Chrome; example address `192.168.1.100:8080` via `url_format`). Both languages use the Ukrainian pictures
 - `gh-pages/index.html` - GitHub Pages download page template (version placeholder: `{{VERSION}}`)
 - `gh-pages/docs/` - Docsify config files for online documentation (en/, uk/)
 
@@ -94,6 +95,9 @@ source venv/bin/activate && python -m pytest tests/ -v --cov=webquiz --cov-repor
 cd frontend && npm ci && npm run build   # into webquiz/ui/
 cd frontend && npm test                  # Vitest
 cd frontend && npm run dev               # :5173, proxies /api and /ws to WEBQUIZ_URL (default :8080)
+
+# Documentation pictures (docs/imgs/), needs the frontend built
+source venv/bin/activate && python docs/screenshots.py
 
 # Build binary (current OS only, needs the frontend built)
 source venv/bin/activate && poetry run build_binary

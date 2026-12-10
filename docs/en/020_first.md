@@ -57,13 +57,13 @@ If you see a warning, allow the application to run or add it to your antivirus's
 
 ---
 
-5. After launching, the admin panel page will open in your terminal at [http://localhost:8080/admin/](http://localhost:8080/admin/):
+5. After launching, the admin panel opens in your browser at [http://localhost:8080/admin/](http://localhost:8080/admin/) (from this computer it opens without a key):
 
-![First admin panel launch](../imgs/first_admin.png)
+![Admin panel: the Overview section](../imgs/admin_overview.png)
 
 The admin panel opens on the **Overview**:
 - The current quiz with a list to switch to another one, and **Edit** / **Restart** buttons
-- A live table of participants: status, progress, points, grade and time
+- A live table of participants: status, progress, points, grade and time (empty right after the start; the picture shows a quiz that is being taken)
 - A menu at the top: **Quizzes** (manage quiz files), **Archive** (results and logs of every run), **Settings** and **Access** (the local network URL for other devices)
 - The current WebQuiz version and a link to the documentation at the bottom
 
@@ -76,29 +76,34 @@ They are used to store configuration, results, and diagnostic information.
 
 | File / Folder | Purpose |
 |---------------|----------|
-| **config.yaml** | The main configuration file. Stores system parameters, including user registration settings, test format, and general options. |
+| **webquiz.yaml** | The main configuration file. Stores system parameters, including user registration settings, test format, and general options. |
 | **quizzes/** | Directory for storing quizzes in YAML format. You can create your own question files or edit the default example that comes included. |
 | **archive/** | The archive of quiz runs: every run gets its own folder with the CSV results and the server log. View and download them in the **Archive** section of the admin panel; the log helps to find the cause if something goes wrong. |
-| **static/** | Contains the web interface that users see. Typically, you don't need to edit these files. |
+| **static/** | The quiz page users see. The server creates it, you don't need to edit it. Only the logos in the page corners (`static/img/top-left.png` and `static/img/top-right.png`) can be replaced with your own pictures under the same names: the server does not overwrite them. |
 
 ---
 
 ### The First Quiz
 
-Right after the first run, WebQuiz automatically creates a simple example quiz.
-This allows you to immediately test the system without any additional configuration.
+When the `quizzes` folder is empty, WebQuiz creates a simple example quiz (`default.yaml`).
+This allows you to test the system right away without any additional configuration. The pictures below show another quiz and a "Class" registration field, so your page will look a little different.
 
 To take the quiz:
 
 1. Open [http://localhost:8080](http://localhost:8080) in your browser.
 
-![First quiz launch](../imgs/reg_default_test.png)
+![Quiz registration](../imgs/reg_default_test.png)
 
 2. Enter your name (or any test name if you're just checking functionality).
-3. Click the **Register** button — the system will load the example quiz from the configuration file, and you can complete it like a normal user.
-4. After finishing the quiz, open the **results** folder — you'll find a file with the results in CSV format. If needed, also check the **logs** folder to ensure the server is running without errors.
+3. Click the **Register** button. When approval is on (`registration.approve: true`, as in the `webquiz.yaml` created on the first start), approve the user with **Approve** in the **Overview** section of the admin panel, and the quiz starts.
 
-![Quiz completion](../imgs/reg_default_test.png)
+![A quiz question](../imgs/quiz_question.png)
+
+4. Answer the questions. After the last one the page shows the result: the grade, the points and the list of questions with your answers.
+
+![Quiz completion](../imgs/done_default_test.png)
+
+5. The results are saved as CSV files in the **archive** folder. View and download them (also as XLSX) in the **Archive** section of the admin panel (see [Admin Interface](030_admin.md)). The server log is there too, in case something goes wrong.
 
 #### If the Connection Drops
 
@@ -115,7 +120,7 @@ If you want to configure WebQuiz more flexibly or integrate it into your own scr
 - **Run via Python:**
   ```
   pip install webquiz
-  python -m webquiz
+  webquiz
   ```
 
 - **Run via Poetry (for developers):**
@@ -128,8 +133,9 @@ If you want to configure WebQuiz more flexibly or integrate it into your own scr
 
 - **Additional command-line options:**
   - `--config` — specify a custom configuration file path.
-  - `--csv-file` — define a custom location for saving results.
-  - `--log-file` — change the path of the log file.
+  - `--port` — the server port (default 8080).
+  - `--master-key` — the key to sign in to the admin panel from other computers of the network.
+  - `--quizzes-dir`, `--archive-dir` — other folders for quizzes and the results archive.
   - `-d` or `--daemon` — run the server in background mode.
   - `--stop`, `--status` — stop or check the status of the server.
 
