@@ -473,6 +473,8 @@ In addition to multiple choice questions, WebQuiz supports text input questions 
   - `direction_angle(str)` — Parse direction angle: "20" returns 2000, "20-30" returns 2030
 - If the code raises any exception, the answer is marked incorrect
 - If checker is empty, exact match with `correct_value` is used (with whitespace stripped)
+- The checker runs in a separate process and has 5 seconds. If it does not finish (an endless loop, for example), the answer is marked incorrect and the server keeps working
+- For security a checker cannot import modules (`import`) or use attributes that start with `_` (like `x.__class__`), names starting with `__`, nor `format`, `format_map`, `mro` and internal attributes (`gi_*`, `f_*`, `co_*`, `tb_*`). The quiz editor does not save such code; a checker in a hand-edited quiz marks the answer incorrect
 
 Example with math validation:
 

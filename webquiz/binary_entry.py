@@ -4,6 +4,7 @@ Entry point for PyInstaller binary.
 Sets executable directory for relative path resolution.
 """
 
+import multiprocessing
 import sys
 import os
 from pathlib import Path
@@ -39,4 +40,6 @@ def main():
 
 
 if __name__ == "__main__":
+    # Checker processes start the binary again: this runs them instead of a second server
+    multiprocessing.freeze_support()
     main()

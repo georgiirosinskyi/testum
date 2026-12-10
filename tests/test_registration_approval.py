@@ -491,3 +491,36 @@ def test_quiz_switch_clears_pending_users_on_admin_websocket():
             assert message["username"] == "Waiting"
         finally:
             ws.close()
+
+
+def test_answers_and_skips_wait_for_approval():
+    """A user waiting for approval cannot answer or skip: the test starts with the approval"""
+    config = {"registration": {"approve": True}}
+    quiz = {
+        "title": "Approval",
+        "allow_skip_questions": True,
+        "questions": [
+            {"question": "Q1", "options": ["A", "B"], "correct_answer": 0},
+            {"question": "Q2", "options": ["A", "B"], "correct_answer": 1},
+        ],
+    }
+
+    with custom_webquiz_server(config=config, quizzes={"default.yaml": quiz}) as (proc, port):
+        base_url = f"http://localhost:{port}"
+        user_id = requests.post(f"{base_url}/api/register", json={"username": "Waiting"}).json()["user_id"]
+
+        answer = requests.post(
+            f"{base_url}/api/submit-answer", json={"user_id": user_id, "question_id": 1, "selected_answer": 0}
+        )
+        assert answer.status_code == 403
+        skip = requests.post(f"{base_url}/api/skip-question", json={"user_id": user_id, "question_id": 2})
+        assert skip.status_code == 403
+
+        cookies = get_admin_session(port)
+        requests.put(f"{base_url}/api/admin/approve-user", cookies=cookies, json={"user_id": user_id})
+
+        answer = requests.post(
+            f"{base_url}/api/submit-answer", json={"user_id": user_id, "question_id": 1, "selected_answer": 0}
+        )
+        assert answer.status_code == 200
+        assert requests.post(f"{base_url}/api/skip-question", json={"user_id": user_id, "question_id": 2}).status_code == 200

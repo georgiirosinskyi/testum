@@ -32,6 +32,7 @@ from .translations import admin_text, get_translations
 from .tunnel import TunnelManager
 from .transfer import TransferManager, TransferError
 from . import archive
+from .checker_runner import CheckerPool, CheckerTimeout, checker_violation, run_checker
 
 from webquiz import __version__ as package_version
 from webquiz import checker as checker_module
@@ -747,6 +748,14 @@ class TestingServer:
         self.answer_results: Dict[str, Dict[int, Dict[str, Any]]] = {}
         self.registration_tokens: Dict[str, str] = {}  # registration_token -> user_id, for retried registrations
         self.force_all_completed: bool = False  # Admin-triggered flag to force show answers
+        # (user_id, question_id) -> future of an answer whose checker is still running
+        self.answers_in_progress: Dict[tuple, asyncio.Future] = {}
+        # Rows already in answers.csv that still wait for the answers_with_users CSV
+        self.answers_with_users_pending: List[Dict[str, Any]] = []
+        # CSV writes and the quiz switch take turns (created on first use, inside the event loop)
+        self._csv_lock: Optional[asyncio.Lock] = None
+        # Processes that run the checkers of text questions
+        self.checker_pool = CheckerPool()
 
         # Admin WebSocket clients; per-question states of every user for the overview
         self.admin_websocket_clients: List[web.WebSocketResponse] = []  # Connected admin WebSocket clients
@@ -856,16 +865,34 @@ class TestingServer:
         self.log_file = os.path.join(self.run_dir, archive.LOG_FILE)
         archive.run_log_handler.set_file(self.log_file)
 
-    async def finish_run(self):
-        """Write what is still in memory to the current run's files before the next run starts."""
+    @property
+    def csv_lock(self) -> asyncio.Lock:
+        if self._csv_lock is None:
+            self._csv_lock = asyncio.Lock()
+        return self._csv_lock
+
+    async def _finish_run_locked(self):
+        """Write what is still in memory to the current run's files (the caller holds csv_lock).
+
+        Answers keep arriving while the files are written, so it repeats until nothing is left:
+        the caller then resets the state without another await in between.
+        """
         if not self.run_dir:
             return
         try:
-            await self.flush_responses_to_csv()
-            await self.flush_users_to_csv()
+            for _ in range(10):
+                await self._flush_responses()
+                await self._flush_users()
+                if not self.user_responses:
+                    break
             self.write_run_summary()
         except Exception as e:
             logger.exception(f"Could not save the run {self.run_dir}: {e}")
+
+    async def finish_run(self):
+        """Write what is still in memory to the current run's files before the next run starts."""
+        async with self.csv_lock:
+            await self._finish_run_locked()
 
     def reset_server_state(self):
         """Reset all server state for new quiz.
@@ -882,6 +909,7 @@ class TestingServer:
         self.answer_results.clear()
         self.registration_tokens.clear()
         self.live_stats.clear()
+        self.answers_with_users_pending.clear()
         self.force_all_completed = False
         logger.info("Server state reset for new quiz")
 
@@ -1148,16 +1176,16 @@ class TestingServer:
         quiz_filename = self._quiz_relative_name(resolved_path)
         quiz_path = os.path.join(self.quizzes_dir, *quiz_filename.split("/"))
 
-        # The previous run keeps everything its users did
-        await self.finish_run()
+        async with self.csv_lock:
+            # The previous run keeps everything its users did. No await between the last write
+            # and the reset, so an answer cannot arrive after the write and vanish with the reset.
+            await self._finish_run_locked()
+            self.reset_server_state()
+            self.quiz_version = secrets.token_hex(8)
 
-        # Reset server state
-        self.reset_server_state()
-        self.quiz_version = secrets.token_hex(8)
-
-        # New archive folder for the CSV files and the log of this run
-        self.current_quiz_file = quiz_path
-        self.start_run(quiz_filename)
+            # New archive folder for the CSV files and the log of this run
+            self.current_quiz_file = quiz_path
+            self.start_run(quiz_filename)
 
         # Load new questions
         await self.load_questions_from_file(quiz_path)
@@ -1301,6 +1329,10 @@ class TestingServer:
             content = await f.read()
             data = yaml.safe_load(content)
             self.questions = data["questions"]
+
+            # Start the checker processes now, so the first text answer does not wait for them
+            if any(isinstance(q, dict) and q.get("checker") for q in self.questions):
+                self.checker_pool.warm_up()
 
             # Store quiz title or use default
             self.quiz_title = data.get("title", "Система Тестування")
@@ -1479,17 +1511,31 @@ class TestingServer:
             await f.write(html_content)
 
     async def flush_responses_to_csv(self):
-        """Flush in-memory responses to CSV file.
+        """Write the answers waiting in memory to the answers CSV (see _flush_responses)."""
+        async with self.csv_lock:
+            await self._flush_responses()
+
+    async def flush_users_to_csv(self):
+        """Rewrite the users CSV (see _flush_users)."""
+        async with self.csv_lock:
+            await self._flush_users()
+
+    async def _flush_responses(self):
+        """Flush in-memory responses to CSV file (the caller holds csv_lock).
 
         Writes accumulated responses to CSV, creating file with headers if needed.
-        Clears in-memory responses after writing.
+        The written responses leave memory only after the write succeeded: when it fails
+        (disk full, the file locked by Excel), the next flush tries them again.
 
         When ``extra_answers_with_users_csv`` is enabled, the same rows are also
         appended to a third CSV that prepends user info (user_id, username,
         registration fields) to each per-answer row.
         """
-        if not self.user_responses:
+        if not self.user_responses or not self.csv_file:
             return
+
+        # Answers that arrive while the file is written stay for the next flush
+        pending = list(self.user_responses)
 
         # Check if CSV file exists, if not create it with headers
         file_exists = os.path.exists(self.csv_file)
@@ -1505,9 +1551,9 @@ class TestingServer:
             )
 
         # Write all responses to buffer
-        for response in self.user_responses:
-            user_data = self.users[response["user_id"]]
-            username = user_data["username"]
+        for response in pending:
+            user_data = self.users.get(response["user_id"], {})
+            username = user_data.get("username", response.get("username", ""))
             result = "Вірно" if response['is_correct'] == True else "Помилка"
             total_time_formatted = self.format_seconds_to_hms(int(response["time_taken_seconds"]))
             answered_at = datetime.fromisoformat(response["timestamp"]).strftime("%d.%m.%Y %H:%M:%S")
@@ -1523,14 +1569,9 @@ class TestingServer:
                 ]
             )
 
-        # Snapshot responses for the answers_with_users CSV before clearing
-        responses_snapshot = list(self.user_responses) if self.answers_with_users_csv_file else None
-
         # Write buffer content to file
         csv_content = csv_buffer.getvalue()
         csv_buffer.close()
-        total_responses = len(self.user_responses)
-        self.user_responses.clear()
 
         mode = "w" if not file_exists else "a"
         # newline="" keeps the csv writer's line endings (no \r\n translation on Windows)
@@ -1539,12 +1580,19 @@ class TestingServer:
             await f.flush()
             os.fsync(f.fileno())
 
-        action = "Created" if not file_exists else "Updated"
-        logger.info(f"{action} CSV file with {total_responses} responses: {self.csv_file}")
+        # Written: only now these answers leave memory (new ones were appended after them)
+        del self.user_responses[: len(pending)]
 
-        # Also write the answers_with_users CSV (per-answer rows enriched with user info)
-        if self.answers_with_users_csv_file and responses_snapshot:
-            await self._append_answers_with_users_csv(responses_snapshot)
+        action = "Created" if not file_exists else "Updated"
+        logger.info(f"{action} CSV file with {len(pending)} responses: {self.csv_file}")
+
+        # Also write the answers_with_users CSV (per-answer rows enriched with user info).
+        # Its rows wait separately, so a failure there neither loses them nor repeats answers.csv rows.
+        if self.answers_with_users_csv_file:
+            self.answers_with_users_pending.extend(pending)
+            rows = list(self.answers_with_users_pending)
+            await self._append_answers_with_users_csv(rows)
+            del self.answers_with_users_pending[: len(rows)]
 
     async def _append_answers_with_users_csv(self, responses):
         """Append per-answer rows enriched with user info to the answers_with_users CSV.
@@ -1610,8 +1658,8 @@ class TestingServer:
             f"{self.answers_with_users_csv_file}"
         )
 
-    async def flush_users_to_csv(self):
-        """Flush user registration data to separate CSV file.
+    async def _flush_users(self):
+        """Flush user registration data to separate CSV file (the caller holds csv_lock).
 
         Writes all user data including statistics to CSV, always overwriting
         the file with current data.
@@ -1943,57 +1991,20 @@ class TestingServer:
             correct_value = question.get("correct_value", "")
             return (user_answer.strip() == correct_value.strip(), None)
 
-        import math
+        return run_checker(checker_code, user_answer)
 
-        # Define restricted builtins for safe execution
-        safe_builtins = {
-            "abs": abs,
-            "all": all,
-            "any": any,
-            "bool": bool,
-            "chr": chr,
-            "dict": dict,
-            "enumerate": enumerate,
-            "filter": filter,
-            "float": float,
-            "format": format,
-            "frozenset": frozenset,
-            "int": int,
-            "isinstance": isinstance,
-            "len": len,
-            "list": list,
-            "map": map,
-            "max": max,
-            "min": min,
-            "ord": ord,
-            "pow": pow,
-            "range": range,
-            "repr": repr,
-            "reversed": reversed,
-            "round": round,
-            "set": set,
-            "slice": slice,
-            "sorted": sorted,
-            "str": str,
-            "sum": sum,
-            "tuple": tuple,
-            "type": type,
-            "zip": zip,
-            "math": math,
-            "__import__": None,  # Disable imports
-            # Checker helper functions
-            **{fname: getattr(checker_module, fname) for fname in checker_module.__all__},
-        }
-        exec_globals = {"__builtins__": safe_builtins}
-        exec_locals = {"user_answer": user_answer}
+    async def _check_text_answer(self, user_answer, question):
+        """Check a text answer like _execute_checker, but run the checker in the checker processes.
 
-        try:
-            # Execute the checker code
-            exec(checker_code, exec_globals, exec_locals)
-            # If no exception was raised, the answer is correct
-            return (True, None)
-        except Exception as e:
-            return (False, str(e))
+        Returns (is_correct, error message or None); raises CheckerTimeout when the checker
+        runs too long and another exception when the checker processes could not run it.
+        """
+        if not isinstance(user_answer, str):
+            user_answer = "" if user_answer is None else str(user_answer)
+        checker_code = question.get("checker", "")
+        if not checker_code:
+            return self._execute_checker(user_answer, question)
+        return await self.checker_pool.run(checker_code, user_answer)
 
     def _format_answer_text(self, answer_indices, options, is_text_question=False):
         """Format answer text for CSV with | separator for multiple answers.
@@ -2138,7 +2149,7 @@ class TestingServer:
         # Generate unique 6-digit user ID
         max_attempts = 100
         for _ in range(max_attempts):
-            user_id = str(random.randint(100000, 999999))
+            user_id = str(100000 + secrets.randbelow(900000))
             if user_id not in self.users:
                 break
         else:
@@ -2342,6 +2353,14 @@ class TestingServer:
         username = self.users[user_id]["username"]
         user_data = self.users[user_id]
 
+        # The test starts with the admin's approval
+        if not user_data.get("approved", True):
+            return web.json_response({"error": self.translations["server_user_not_approved"]}, status=403)
+
+        # An answer to this question is being checked right now
+        if (user_id, question_id) in self.answers_in_progress:
+            return web.json_response({"error": self.translations["server_already_answered"]}, status=409)
+
         # Find the question
         question = next((q for q in self.questions if q["id"] == question_id), None)
         if not question:
@@ -2403,6 +2422,17 @@ class TestingServer:
         username = self.users[user_id]["username"]
         user_data = self.users[user_id]
 
+        # The test starts with the admin's approval, not with the first answer
+        if not user_data.get("approved", True):
+            return web.json_response({"error": self.translations["server_user_not_approved"]}, status=403)
+
+        # A retry that arrives while the checker of the first attempt still runs waits for it
+        in_progress = self.answers_in_progress.get((user_id, question_id))
+        if in_progress is not None:
+            await asyncio.shield(in_progress)
+            if self.users.get(user_id) is not user_data:
+                return web.json_response({"error": self.translations["server_user_not_found"]}, status=404)
+
         # The quiz page repeats the request when the connection drops. If the first attempt
         # got through and only the response was lost, return the stored result.
         previous_result = self.answer_results.get(user_id, {}).get(question_id)
@@ -2427,21 +2457,39 @@ class TestingServer:
         if not question:
             return web.json_response({"error": self.translations["server_question_not_found"]}, status=404)
 
-        # Calculate time taken server-side from when question was displayed
-        time_taken = self._take_question_time(user_id, question_id)
-
         # Check if this is a text input question (has checker)
         is_text_question = "checker" in question
         checker_error = None
 
         # Check if answer is correct (handle single, multiple, and text answers)
-        validation_result = self._validate_answer(selected_answer, question)
-
-        # Handle text question result (returns tuple)
         if is_text_question:
-            is_correct, checker_error = validation_result
+            key = (user_id, question_id)
+            done = asyncio.get_running_loop().create_future()
+            self.answers_in_progress[key] = done
+            try:
+                is_correct, checker_error = await self._check_text_answer(selected_answer, question)
+            except CheckerTimeout:
+                is_correct, checker_error = False, self.translations["server_checker_timeout"]
+            except Exception as e:
+                # The checker processes failed (not the checker itself): the page repeats the request
+                logger.exception(f"Could not run the checker of question {question_id}: {e}")
+                return web.json_response({"error": self.translations["server_checker_failed"]}, status=503)
+            finally:
+                self.answers_in_progress.pop(key, None)
+                done.set_result(None)
+
+            # While the checker ran, the quiz may have switched or the test may have finished
+            if self.users.get(user_id) is not user_data:
+                return web.json_response({"error": self.translations["server_user_not_found"]}, status=404)
+            if any(answer.get("question_id") == question_id for answer in self.user_answers.get(user_id, [])):
+                return web.json_response({"error": self.translations["server_already_answered"]}, status=409)
+            if not isinstance(selected_answer, str):
+                selected_answer = "" if selected_answer is None else str(selected_answer)
         else:
-            is_correct = validation_result
+            is_correct = self._validate_answer(selected_answer, question)
+
+        # Calculate time taken server-side from when question was displayed
+        time_taken = self._take_question_time(user_id, question_id)
 
         # Determine the correct answer text for storage
         if is_text_question:
@@ -3787,6 +3835,10 @@ class TestingServer:
                         compile(checker_code, f"<question {i+1} checker>", "exec")
                     except SyntaxError as e:
                         errors.append(self._t("q_checker_syntax", n=i + 1, error=e.msg, line=e.lineno))
+                    else:
+                        forbidden = checker_violation(checker_code)
+                        if forbidden is not None:
+                            errors.append(self._t("q_checker_forbidden", n=i + 1, name=forbidden))
 
             else:
                 # Choice question validation
@@ -4916,6 +4968,11 @@ async def create_app(config: WebQuizConfig):
 
     # Create app with middleware
     app = web.Application(middlewares=[error_middleware, quiz_version_middleware])
+
+    async def stop_checker_processes(app):
+        server.checker_pool.shutdown()
+
+    app.on_cleanup.append(stop_checker_processes)
 
     # Routes
     app.router.add_post("/api/register", server.register_user)

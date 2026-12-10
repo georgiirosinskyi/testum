@@ -278,7 +278,9 @@ The project has **222+ tests** across **15 test files** covering:
 - **Admin Quiz Editor** (7 tests): Wizard mode quiz creation with randomize_questions and show_answers_on_completion
 - **Quiz Folders** (11 + 4 Selenium tests): Creating, renaming and deleting folders and subfolders, the folder list, quizzes in the selected folder, name-only file names (`test_quiz_folders.py`, `test_selenium_quiz_editor.py`)
 - **Config Management** (23 tests): Config editor, validation, and form-based JSON updates
-- **Registration Approval** (21 tests + 3 Selenium): Approval workflow, timing and editing the data while waiting
+- **Registration Approval** (22 tests + 3 Selenium): Approval workflow, timing and editing the data while waiting; answers and skips are refused until the approval
+- **Checker Safety** (19 tests): Forbidden names in checkers, an endless checker does not stop the server (`test_checker_safety.py`)
+- **CSV Safety** (4 tests): Answers stay in memory until written, one writer at a time, answers arriving during a quiz switch (`test_csv_flush_safety.py`)
 - **Archive** (`test_archive.py`, `test_selenium_files_page.py`): Run folders, summary, per-run log, archive API, quiz file download, resizing the CSV viewer
 - **Admin Overview** (6 + 3 Selenium tests): Live participant records on the admin WebSocket and the overview page (`test_admin_overview_websocket.py`, `test_selenium_admin_overview.py`)
 - **SSH Tunnel** (31 tests): Key generation, config fetch, connect/disconnect (`test_tunnel.py`)
@@ -469,6 +471,8 @@ questions:
   - `direction_angle(str)` - Parse direction angle: "20" returns 2000, "20-30" returns 2030
 - If checker raises any exception, the answer is marked incorrect
 - If no checker is provided, exact match with `correct_value` is used (with whitespace stripped)
+- The checker runs in a separate process with a 5 second limit: an endless loop marks the answer incorrect instead of stopping the server
+- A checker cannot use `import`, attributes starting with `_` (like `x.__class__`), names starting with `__`, `format`/`format_map`/`mro` or frame/code attributes (`gi_*`, `f_*`, `co_*`, `tb_*`); the quiz editor rejects such code
 
 **Checker Templates:**
 
