@@ -8,7 +8,6 @@ import os
 import yaml
 from contextlib import contextmanager
 
-
 # Test servers listen on IPv4 only. On Windows "localhost" resolves to ::1 first,
 # and every refused IPv6 attempt costs ~2s before the IPv4 fallback, so tests
 # resolve "localhost" to IPv4 only.
@@ -255,10 +254,7 @@ def get_admin_session(port, master_key="test123"):
     """
     import requests
 
-    response = requests.post(
-        f"http://localhost:{port}/api/admin/auth",
-        json={"master_key": master_key}
-    )
+    response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": master_key})
     if response.status_code != 200:
         raise Exception(f"Failed to authenticate: {response.status_code} - {response.text}")
     return response.cookies

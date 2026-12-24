@@ -11,7 +11,6 @@ import requests
 
 from conftest import custom_webquiz_server, get_admin_session
 
-
 THREE_QUESTIONS = {
     "title": "Retry Quiz",
     "questions": [

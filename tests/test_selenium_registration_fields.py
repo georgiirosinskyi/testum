@@ -300,9 +300,7 @@ def test_edit_registration_while_waiting_for_approval(temp_dir, browser):
         grade_input.send_keys("10")
         browser.find_element(By.ID, "save-registration-btn").click()
 
-        WebDriverWait(browser, 10).until(
-            lambda d: d.find_element(By.ID, "username-display").text == "NewName"
-        )
+        WebDriverWait(browser, 10).until(lambda d: d.find_element(By.ID, "username-display").text == "NewName")
         WebDriverWait(browser, 10).until(lambda d: not d.find_elements(By.ID, "waiting-username"))
         user_id = browser.get_cookie("user_id")["value"]
         user_data = requests.get(f"http://localhost:{port}/api/verify-user/{user_id}").json()["user_data"]
@@ -377,7 +375,11 @@ def choose_option(browser, select_css, value):
     browser.find_element(By.CSS_SELECTOR, select_css).click()
     option = WebDriverWait(browser, 10).until(
         lambda d: next(
-            (el for el in d.find_elements(By.CSS_SELECTOR, f".ant-select-item-option[title='{value}']") if el.is_displayed()),
+            (
+                el
+                for el in d.find_elements(By.CSS_SELECTOR, f".ant-select-item-option[title='{value}']")
+                if el.is_displayed()
+            ),
             None,
         )
     )

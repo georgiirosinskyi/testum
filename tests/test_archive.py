@@ -191,7 +191,9 @@ def test_archive_file_view_and_download(temp_dir):
         assert view.status_code == 200
         assert "Олена" in view.text
 
-        download = requests.get(f"http://localhost:{port}/api/admin/archive/{run}/users.csv?download=1", cookies=cookies)
+        download = requests.get(
+            f"http://localhost:{port}/api/admin/archive/{run}/users.csv?download=1", cookies=cookies
+        )
         assert download.status_code == 200
         assert "attachment" in download.headers["Content-Disposition"]
         assert "Олена" in download.content.decode("utf-8")
@@ -217,7 +219,9 @@ def test_download_quiz_file(temp_dir):
         assert "attachment" in response.headers["Content-Disposition"]
         assert "Archive Quiz" in response.content.decode("utf-8")
 
-        traversal = requests.get(f"http://localhost:{port}/api/admin/quiz-file/..%2Fcustom_config_{port}.yaml", cookies=cookies)
+        traversal = requests.get(
+            f"http://localhost:{port}/api/admin/quiz-file/..%2Fcustom_config_{port}.yaml", cookies=cookies
+        )
         assert traversal.status_code == 404
         assert requests.get(f"http://localhost:{port}/api/admin/quiz-file/grade5%2Fmath.yaml").status_code == 401
 

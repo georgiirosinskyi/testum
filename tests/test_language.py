@@ -15,7 +15,6 @@ from webquiz.translations import TRANSLATIONS, get_translations
 
 from conftest import custom_webquiz_server
 
-
 # --- Translation unit tests ---
 
 
@@ -248,6 +247,7 @@ def test_valid_language_en_accepted():
 
 
 # --- Russian language rejection tests ---
+
 
 def test_russian_language_rejected_via_yaml_content():
     """Setting language to 'ru' via raw YAML content is rejected like any unsupported language."""

@@ -247,7 +247,14 @@ async def test_cases_and_default_actions(machines):
     assert [f["name"] for f in result["skipped"]] == ["same.yaml"]
     assert b.read("quizzes", "diff.yaml") == "old"
     assert b.read("quizzes", "active.yaml") == "b"
-    assert b.files("quizzes") == ["active.yaml", "diff.yaml", "fresh.yaml", "room-a_active.yaml", "room-a_diff.yaml", "same.yaml"]
+    assert b.files("quizzes") == [
+        "active.yaml",
+        "diff.yaml",
+        "fresh.yaml",
+        "room-a_active.yaml",
+        "room-a_diff.yaml",
+        "same.yaml",
+    ]
 
 
 async def test_suggested_names_never_overwrite(machines):
@@ -509,7 +516,9 @@ async def test_renamed_image_by_choice_updates_quiz(machines):
     write_quiz_with_media(a)
     request = await send(a, b, [{"type": "quizzes", "name": "geo.yaml"}])
 
-    await b.manager.accept(request["id"], [{"type": "images", "name": "a.png", "action": "rename", "new_name": "circle.png"}])
+    await b.manager.accept(
+        request["id"], [{"type": "images", "name": "a.png", "action": "rename", "new_name": "circle.png"}]
+    )
 
     quiz = b.read("quizzes", "geo.yaml")
     assert '"/imgs/circle.png"' in quiz

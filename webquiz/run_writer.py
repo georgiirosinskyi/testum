@@ -185,7 +185,7 @@ class RunWriter:
         for response in pending:
             participant = participants.get(response["user_id"])
             username = participant.username if participant else response.get("username", "")
-            result = "Вірно" if response['is_correct'] == True else "Помилка"
+            result = "Вірно" if response["is_correct"] == True else "Помилка"
             total_time_formatted = format_seconds_to_hms(int(response["time_taken_seconds"]))
             answered_at = datetime.fromisoformat(response["timestamp"]).strftime("%d.%m.%Y %H:%M:%S")
             csv_writer.writerow(
@@ -250,9 +250,7 @@ class RunWriter:
             headers = ["user_id", "username"]
             for field_label in registration_fields:
                 headers.append(field_label.lower().replace(" ", "_"))
-            headers.extend(
-                ["question", "selected_answer", "correct_answer", "is_correct", "time_taken_seconds"]
-            )
+            headers.extend(["question", "selected_answer", "correct_answer", "is_correct", "time_taken_seconds"])
             csv_writer.writerow(headers)
 
         for response in responses:
@@ -284,8 +282,7 @@ class RunWriter:
 
         action = "Created" if not file_exists else "Updated"
         logger.info(
-            f"{action} answers_with_users CSV file with {len(responses)} rows: "
-            f"{self.answers_with_users_csv_file}"
+            f"{action} answers_with_users CSV file with {len(responses)} rows: " f"{self.answers_with_users_csv_file}"
         )
 
     async def _flush_users(self):
@@ -310,7 +307,15 @@ class RunWriter:
             headers.append(field_name)
 
         headers.extend(
-            ["Оцінка", "Витрачено часу", "Дано відповідей", "Правильні відповіді", "Всього питань", "Старт тесту", "Завершення тесту"]
+            [
+                "Оцінка",
+                "Витрачено часу",
+                "Дано відповідей",
+                "Правильні відповіді",
+                "Всього питань",
+                "Старт тесту",
+                "Завершення тесту",
+            ]
         )
 
         # Always write headers (we always overwrite the file)
@@ -347,7 +352,9 @@ class RunWriter:
             time_end = end_dt.strftime("%d.%m.%Y %H:%M:%S") if end_dt else ""
             # Format total_time as HH:MM:SS
             total_time_formatted = format_seconds_to_hms(total_time_seconds)
-            row.extend([mark, total_time_formatted, answers_given, correct_answers, len(quiz.questions), time_start, time_end])
+            row.extend(
+                [mark, total_time_formatted, answers_given, correct_answers, len(quiz.questions), time_start, time_end]
+            )
 
             csv_writer.writerow(row)
 
@@ -374,8 +381,12 @@ class RunWriter:
             "total_questions": len(data.run.quiz.questions),
             "users": len(data.run.participants),
             "answers": len(given),
-            "correct_percent": round(sum(1 for a in given if a.get("is_correct")) * 100 / len(given)) if given else None,
-            "avg_time_per_question": round(sum(a.get("time_taken") or 0 for a in given) / len(given), 1) if given else None,
+            "correct_percent": (
+                round(sum(1 for a in given if a.get("is_correct")) * 100 / len(given)) if given else None
+            ),
+            "avg_time_per_question": (
+                round(sum(a.get("time_taken") or 0 for a in given) / len(given), 1) if given else None
+            ),
         }
 
     def write_summary(self):

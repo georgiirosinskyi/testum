@@ -119,9 +119,21 @@ def test_header_shows_number_preview_and_indicators(temp_dir, browser):
         "test_quiz.yaml": {
             "title": "Indicators Test Quiz",
             "questions": [
-                {"question": "What is the capital of Ukraine?", "image": "/imgs/test.png", "options": ["A", "B"], "correct_answer": 0},
+                {
+                    "question": "What is the capital of Ukraine?",
+                    "image": "/imgs/test.png",
+                    "options": ["A", "B"],
+                    "correct_answer": 0,
+                },
                 {"question": "Question with file", "file": "data.xlsx", "options": ["C", "D"], "correct_answer": 0},
-                {"question": "Both", "image": "/imgs/pic.jpg", "file": "doc.pdf", "options": ["E", "F"], "correct_answer": 0, "points": 2},
+                {
+                    "question": "Both",
+                    "image": "/imgs/pic.jpg",
+                    "file": "doc.pdf",
+                    "options": ["E", "F"],
+                    "correct_answer": 0,
+                    "points": 2,
+                },
             ],
         }
     }
@@ -172,7 +184,11 @@ def test_save_and_continue_keeps_editor_open(temp_dir, browser):
         saved = yaml.safe_load(quiz_file(port, "test_save_continue.yaml"))
         assert saved["title"] == "Save and Continue Test"
         assert saved["questions"] == [
-            {"question": "Test question", "options": ["Option A", "Option B", "Option C", "Option D"], "correct_answer": 0}
+            {
+                "question": "Test question",
+                "options": ["Option A", "Option B", "Option C", "Option D"],
+                "correct_answer": 0,
+            }
         ]
 
 
@@ -222,7 +238,9 @@ def test_editor_keeps_settings_it_does_not_show(temp_dir, browser):
         clear_input(option)
         option.send_keys("A2")
         click_js(browser, browser.find_element(By.CSS_SELECTOR, '[data-testid="save-quiz"]'))
-        WebDriverWait(browser, 10).until(lambda d: not d.find_elements(By.CSS_SELECTOR, ".ant-modal-wrap .question-item"))
+        WebDriverWait(browser, 10).until(
+            lambda d: not d.find_elements(By.CSS_SELECTOR, ".ant-modal-wrap .question-item")
+        )
 
         saved = yaml.safe_load(quiz_file(port, "test_quiz.yaml"))
         assert saved["marks"] == [{"grade": 12, "min_score": 90}]
@@ -284,12 +302,16 @@ def test_create_folder_and_a_quiz_in_it(temp_dir, browser):
 def test_subfolder_goes_into_the_clicked_folder_and_root_can_be_selected(temp_dir, browser):
     with custom_webquiz_server() as (proc, port):
         requests.post(
-            f"http://localhost:{port}/api/admin/create-folder", cookies=get_admin_session(port), json={"folder": "grade5"}
+            f"http://localhost:{port}/api/admin/create-folder",
+            cookies=get_admin_session(port),
+            json={"folder": "grade5"},
         )
         admin_login(browser, port)
 
         # An empty folder shows too; a click selects it
-        click_js(browser, folder_row(browser, "grade5/").find_element(By.CSS_SELECTOR, "td:not(.ant-table-selection-column)"))
+        click_js(
+            browser, folder_row(browser, "grade5/").find_element(By.CSS_SELECTOR, "td:not(.ant-table-selection-column)")
+        )
         WebDriverWait(browser, 10).until(lambda d: target_folder(d) == "quizzes/grade5/")
         create_folder_in_ui(browser, "algebra")
         WebDriverWait(browser, 10).until(lambda d: target_folder(d) == "quizzes/grade5/algebra/")
@@ -324,15 +346,23 @@ def test_rename_and_delete_a_folder(temp_dir, browser):
         requests.post(
             f"http://localhost:{port}/api/admin/create-quiz",
             cookies=get_admin_session(port),
-            json={"filename": "grade5/math", "mode": "wizard", "quiz_data": {"questions": [{"question": "Q", "options": ["A", "B"], "correct_answer": 0}]}},
+            json={
+                "filename": "grade5/math",
+                "mode": "wizard",
+                "quiz_data": {"questions": [{"question": "Q", "options": ["A", "B"], "correct_answer": 0}]},
+            },
         )
         admin_login(browser, port)
         click_js(browser, folder_row(browser, "").find_element(By.CSS_SELECTOR, "td:not(.ant-table-selection-column)"))
         assert not browser.find_element(By.CSS_SELECTOR, '[data-testid="edit-btn"]').is_enabled()
         assert not browser.find_element(By.CSS_SELECTOR, '[data-testid="delete-btn"]').is_enabled()
 
-        click_js(browser, folder_row(browser, "grade5/").find_element(By.CSS_SELECTOR, "td:not(.ant-table-selection-column)"))
-        WebDriverWait(browser, 10).until(lambda d: d.find_element(By.CSS_SELECTOR, '[data-testid="edit-btn"]').is_enabled())
+        click_js(
+            browser, folder_row(browser, "grade5/").find_element(By.CSS_SELECTOR, "td:not(.ant-table-selection-column)")
+        )
+        WebDriverWait(browser, 10).until(
+            lambda d: d.find_element(By.CSS_SELECTOR, '[data-testid="edit-btn"]').is_enabled()
+        )
         click_js(browser, browser.find_element(By.CSS_SELECTOR, '[data-testid="edit-btn"]'))
         wait_for_modal(browser)
         name_input = wait_for_element(browser, By.ID, "name-prompt")
@@ -346,11 +376,15 @@ def test_rename_and_delete_a_folder(temp_dir, browser):
         assert os.path.isfile(os.path.join(f"quizzes_{port}", "grade6", "math.yaml"))
 
         click_js(browser, browser.find_element(By.CSS_SELECTOR, '[data-testid="delete-btn"]'))
-        WebDriverWait(browser, 10).until(lambda d: "1 шт." in d.find_element(By.CSS_SELECTOR, ".ant-modal-confirm").text)
+        WebDriverWait(browser, 10).until(
+            lambda d: "1 шт." in d.find_element(By.CSS_SELECTOR, ".ant-modal-confirm").text
+        )
         click_js(browser, browser.find_element(By.CSS_SELECTOR, ".ant-modal-confirm .ant-btn-dangerous"))
 
         WebDriverWait(browser, 10).until(lambda d: not os.path.exists(os.path.join(f"quizzes_{port}", "grade6")))
         WebDriverWait(browser, 10).until(lambda d: target_folder(d) == "quizzes/")
         WebDriverWait(browser, 10).until(
-            lambda d: not d.find_elements(By.CSS_SELECTOR, '[data-testid="quiz-list"] tr[data-row-key="folder:grade6/"]')
+            lambda d: not d.find_elements(
+                By.CSS_SELECTOR, '[data-testid="quiz-list"] tr[data-row-key="folder:grade6/"]'
+            )
         )

@@ -85,9 +85,7 @@ def test_show_final_list_false_still_shows_score():
 
     with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
         # Register and complete quiz
-        register_response = requests.post(
-            f"http://localhost:{port}/api/register", json={"username": "testuser"}
-        )
+        register_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert register_response.status_code == 200
         user_id = register_response.json()["user_id"]
 

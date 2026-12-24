@@ -19,16 +19,13 @@ import yaml
 from webquiz.config import TunnelConfig
 from webquiz.translations import admin_text
 
-
 logger = logging.getLogger(__name__)
 
 
 class TunnelManager:
     """Manages SSH tunnel connections for public access to WebQuiz server"""
 
-    def __init__(
-        self, config: TunnelConfig, local_port: int = 8080, get_language: Optional[Callable[[], str]] = None
-    ):
+    def __init__(self, config: TunnelConfig, local_port: int = 8080, get_language: Optional[Callable[[], str]] = None):
         """Initialize tunnel manager
 
         Args:

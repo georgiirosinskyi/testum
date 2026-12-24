@@ -106,6 +106,4 @@ async def websocket_admin(server, request):
         "quiz": server._admin_quiz_info(),
         "users": [server._admin_user_record(p) for p in server.run.participants.values()],
     }
-    return await handle_connection(server, 
-        request, server.admin_websocket_clients, initial_data, "admin WebSocket"
-    )
+    return await handle_connection(server, request, server.admin_websocket_clients, initial_data, "admin WebSocket")

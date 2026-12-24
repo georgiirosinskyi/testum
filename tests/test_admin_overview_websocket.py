@@ -68,7 +68,9 @@ def test_answers_update_user_record(temp_dir):
     with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
         ws, _ = connect(port)
         try:
-            user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Anna"}).json()["user_id"]
+            user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Anna"}).json()[
+                "user_id"
+            ]
             record = next_user_update(ws, user_id)
             assert record["username"] == "Anna"
             assert record["status"] == "in_progress"
@@ -134,7 +136,9 @@ def test_timeout_finish_is_time_up(temp_dir):
     with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
         ws, _ = connect(port)
         try:
-            user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Petro"}).json()["user_id"]
+            user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Petro"}).json()[
+                "user_id"
+            ]
             requests.post(f"http://localhost:{port}/api/skip-question", json={"user_id": user_id, "question_id": 1})
             record = next_user_update(ws, user_id)
             record = next_user_update(ws, user_id)
@@ -156,7 +160,9 @@ def test_manual_finish_is_completed(temp_dir):
     with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
         ws, _ = connect(port)
         try:
-            user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Olena"}).json()["user_id"]
+            user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Olena"}).json()[
+                "user_id"
+            ]
             requests.post(f"http://localhost:{port}/api/finish-test", json={"user_id": user_id, "reason": "manual"})
             assert last_user_update(ws, user_id, "completed")["answered"] == 0
         finally:
@@ -202,7 +208,10 @@ def test_pending_user_and_approval(temp_dir):
 
 
 def test_quiz_switch_sends_new_quiz_and_no_users(temp_dir):
-    quizzes = {"default.yaml": QUIZ["quiz.yaml"], "other.yaml": {"title": "Other", "questions": [{"question": "X", "options": ["1", "2"], "correct_answer": 0}]}}
+    quizzes = {
+        "default.yaml": QUIZ["quiz.yaml"],
+        "other.yaml": {"title": "Other", "questions": [{"question": "X", "options": ["1", "2"], "correct_answer": 0}]},
+    }
     with custom_webquiz_server(quizzes=quizzes) as (proc, port):
         requests.post(f"http://localhost:{port}/api/register", json={"username": "Anna"})
         ws, initial = connect(port)

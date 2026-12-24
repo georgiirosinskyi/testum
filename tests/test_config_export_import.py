@@ -27,7 +27,9 @@ def test_export_gives_yaml_of_the_form_settings_only(temp_dir):
         cookies = get_admin_session(port)
         data = {**FORM_DATA, "admin": {"master_key": "leak"}, "server": {"port": 1}}
 
-        response = requests.post(f"http://localhost:{port}/api/admin/config/export", cookies=cookies, json={"data": data})
+        response = requests.post(
+            f"http://localhost:{port}/api/admin/config/export", cookies=cookies, json={"data": data}
+        )
 
         assert response.status_code == 200
         body = response.json()
@@ -54,11 +56,18 @@ def test_import_takes_the_form_sections_and_saves_nothing(temp_dir):
         config_path = f"custom_config_{port}.yaml"
         before = open(config_path, encoding="utf-8").read() if os.path.exists(config_path) else None
         content = yaml.safe_dump(
-            {"server": {"port": 9999}, "admin": {"master_key": "secret"}, "registration": FORM_DATA["registration"], "language": "en"},
+            {
+                "server": {"port": 9999},
+                "admin": {"master_key": "secret"},
+                "registration": FORM_DATA["registration"],
+                "language": "en",
+            },
             allow_unicode=True,
         )
 
-        response = requests.post(f"http://localhost:{port}/api/admin/config/import", cookies=cookies, json={"content": content})
+        response = requests.post(
+            f"http://localhost:{port}/api/admin/config/import", cookies=cookies, json={"content": content}
+        )
 
         assert response.status_code == 200
         body = response.json()
@@ -87,4 +96,6 @@ def test_import_rejects_bad_files(temp_dir):
 def test_export_and_import_require_admin(temp_dir):
     with custom_webquiz_server() as (proc, port):
         assert requests.post(f"http://localhost:{port}/api/admin/config/export", json={"data": {}}).status_code == 401
-        assert requests.post(f"http://localhost:{port}/api/admin/config/import", json={"content": ""}).status_code == 401
+        assert (
+            requests.post(f"http://localhost:{port}/api/admin/config/import", json={"content": ""}).status_code == 401
+        )

@@ -536,7 +536,9 @@ class QuizServer:
             html_content = "<h1>Frontend is not built</h1><p>Run <code>npm ci && npm run build</code> in <code>frontend/</code>.</p>"
         else:
             html_content = inject_page_data(template, self._ui_page_data(page))
-            html_content = html_content.replace("<title>WebQuiz</title>", f"<title>{html.escape(self.run.quiz.title)}</title>")
+            html_content = html_content.replace(
+                "<title>WebQuiz</title>", f"<title>{html.escape(self.run.quiz.title)}</title>"
+            )
             # Relative asset URLs: the quiz page may be served under a reverse proxy prefix (server.url_format)
             html_content = html_content.replace('="/ui/', '="ui/')
 
@@ -688,20 +690,6 @@ class QuizServer:
         """See grading.format_answer_text."""
         return format_answer_text(answer_indices, options, is_text_question)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     # Admin API endpoints
 
     def _validate_quiz_data(self, data, errors=None):
@@ -711,13 +699,6 @@ class QuizServer:
     def _validate_config_data(self, data, errors=None):
         """See validation.validate_config_data; messages are in the configured language."""
         return validate_config_data(data, self._t, errors)
-
-
-
-
-
-
-
 
 
 async def create_app(config: WebQuizConfig):

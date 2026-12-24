@@ -65,7 +65,21 @@ def test_create_folder_rejects_bad_names(temp_dir):
     with custom_webquiz_server() as (proc, port):
         cookies = get_admin_session(port)
 
-        for name in ("", "  ", "..", "../escape", "a/../../escape", "/abs", "C:\\abs", "a:b", "a*b", "dot.", "imgs", "attach", "imgs/x"):
+        for name in (
+            "",
+            "  ",
+            "..",
+            "../escape",
+            "a/../../escape",
+            "/abs",
+            "C:\\abs",
+            "a:b",
+            "a*b",
+            "dot.",
+            "imgs",
+            "attach",
+            "imgs/x",
+        ):
             response = _create_folder(port, cookies, name)
             assert response.status_code == 400, name
             assert response.json()["error"]
@@ -84,7 +98,9 @@ def test_folder_list_skips_images_and_attachments(temp_dir):
 
 def test_create_folder_requires_admin(temp_dir):
     with custom_webquiz_server() as (proc, port):
-        assert requests.post(f"http://localhost:{port}/api/admin/create-folder", json={"folder": "x"}).status_code == 401
+        assert (
+            requests.post(f"http://localhost:{port}/api/admin/create-folder", json={"folder": "x"}).status_code == 401
+        )
 
 
 def _create_quiz(port, cookies, filename):
@@ -97,7 +113,9 @@ def _create_quiz(port, cookies, filename):
 
 def _rename_folder(port, cookies, folder, new_name):
     return requests.post(
-        f"http://localhost:{port}/api/admin/rename-folder", cookies=cookies, json={"folder": folder, "new_name": new_name}
+        f"http://localhost:{port}/api/admin/rename-folder",
+        cookies=cookies,
+        json={"folder": folder, "new_name": new_name},
     )
 
 

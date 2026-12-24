@@ -21,9 +21,7 @@ def test_disabled_field_not_required_at_register():
         base_url = f"http://localhost:{port}"
 
         # Registering with only the enabled field should succeed
-        response = requests.post(
-            f"{base_url}/api/register", json={"username": "student_a", "grade": "10"}
-        )
+        response = requests.post(f"{base_url}/api/register", json={"username": "student_a", "grade": "10"})
         assert response.status_code == 200, response.text
         assert "user_id" in response.json()
 
@@ -45,11 +43,7 @@ def test_disabled_field_becomes_required_when_enabled():
         response = requests.put(
             f"{base_url}/api/admin/config",
             cookies=cookies,
-            json={
-                "data": {
-                    "registration": {"fields": ["Grade"], "disabled_fields": []}
-                }
-            },
+            json={"data": {"registration": {"fields": ["Grade"], "disabled_fields": []}}},
         )
         assert response.status_code == 200, response.text
 
@@ -58,9 +52,7 @@ def test_disabled_field_becomes_required_when_enabled():
         response = requests.post(f"{base_url}/api/register", json={"username": "stu2"})
         assert response.status_code == 400
 
-        response = requests.post(
-            f"{base_url}/api/register", json={"username": "stu2", "grade": "9"}
-        )
+        response = requests.post(f"{base_url}/api/register", json={"username": "stu2", "grade": "9"})
         assert response.status_code == 200
 
 
@@ -103,19 +95,12 @@ def test_files_page_exposes_disabled_fields():
     """/files/ page must inject disabled_fields into CONFIG_DATA for the form editor."""
     with custom_webquiz_server() as (proc, port):
         session = requests.Session()
-        auth_response = session.post(
-            f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"}
-        )
+        auth_response = session.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200
 
         # Seed config with both lists
         config_content = (
-            "registration:\n"
-            "  fields:\n"
-            "    - Grade\n"
-            "  disabled_fields:\n"
-            "    - School\n"
-            "    - Teacher\n"
+            "registration:\n" "  fields:\n" "    - Grade\n" "  disabled_fields:\n" "    - School\n" "    - Teacher\n"
         )
         response = session.put(
             f"http://localhost:{port}/api/admin/config",

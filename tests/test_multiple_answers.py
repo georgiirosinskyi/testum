@@ -129,9 +129,18 @@ class TestMultipleAnswersAPI:
         server = QuizServer(config)
 
         # Setup test questions
-        server.run = QuizRun(Quiz(questions=[
-            {"id": 1, "question": "Multiple choice test", "options": ["A", "B", "C", "D"], "correct_answer": [0, 2]}
-        ]))
+        server.run = QuizRun(
+            Quiz(
+                questions=[
+                    {
+                        "id": 1,
+                        "question": "Multiple choice test",
+                        "options": ["A", "B", "C", "D"],
+                        "correct_answer": [0, 2],
+                    }
+                ]
+            )
+        )
 
         # Mock user and timing
         participant = server.run.register("testuser", {})
@@ -157,9 +166,18 @@ class TestMultipleAnswersAPI:
         server = QuizServer(config)
 
         # Setup traditional single answer question
-        server.run = QuizRun(Quiz(questions=[
-            {"id": 1, "question": "Traditional single answer", "options": ["A", "B", "C", "D"], "correct_answer": 2}
-        ]))
+        server.run = QuizRun(
+            Quiz(
+                questions=[
+                    {
+                        "id": 1,
+                        "question": "Traditional single answer",
+                        "options": ["A", "B", "C", "D"],
+                        "correct_answer": 2,
+                    }
+                ]
+            )
+        )
 
         # Mock user and timing
         participant = server.run.register("testuser", {})
@@ -249,7 +267,9 @@ class TestQuizValidation:
 
         errors = []
         assert self.server._validate_quiz_data(quiz_data, errors) == False
-        assert any("min_correct можна задати лише для питань із кількома правильними відповідями" in error for error in errors)
+        assert any(
+            "min_correct можна задати лише для питань із кількома правильними відповідями" in error for error in errors
+        )
 
 
 if __name__ == "__main__":

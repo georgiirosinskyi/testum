@@ -9,7 +9,13 @@ from webquiz.quiz_library import QuizLibrary, unite_quizzes, write_quiz_file
 
 @pytest.fixture
 def library(tmp_path):
-    for name in ("quizzes/a.yaml", "quizzes/g/b.yml", "quizzes/imgs/cats/1.PNG", "quizzes/attach/d.txt", "outside.yaml"):
+    for name in (
+        "quizzes/a.yaml",
+        "quizzes/g/b.yml",
+        "quizzes/imgs/cats/1.PNG",
+        "quizzes/attach/d.txt",
+        "outside.yaml",
+    ):
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("title: T\nquestions: [{points: 0.1}, {points: 0.2}]\n", encoding="utf-8")
@@ -18,7 +24,8 @@ def library(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "name", [None, "", 5, "../outside.yaml", "g/../../outside.yaml", "..\\outside.yaml", "/a.yaml", "\\a.yaml", "a.txt", "g"]
+    "name",
+    [None, "", 5, "../outside.yaml", "g/../../outside.yaml", "..\\outside.yaml", "/a.yaml", "\\a.yaml", "a.txt", "g"],
 )
 def test_quiz_names_outside_the_folder_are_refused(library, name):
     assert library.resolve(name) is None
@@ -74,7 +81,11 @@ def test_unite_takes_settings_of_the_first_and_counts_repeats():
         "default_mark": 1,
     }
     first = {**settings, "questions": [{"question": "1"}, {"question": "2"}]}
-    second = {"title": "Second", "show_final_list": False, "questions": [{"question": "2"}, {"question": "2", "file": "f"}]}
+    second = {
+        "title": "Second",
+        "show_final_list": False,
+        "questions": [{"question": "2"}, {"question": "2", "file": "f"}],
+    }
     quiz, repeats = unite_quizzes([first, second])
     assert quiz == {**settings, "questions": first["questions"] + second["questions"]}
     assert repeats == 1

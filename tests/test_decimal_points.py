@@ -141,6 +141,7 @@ class TestDecimalPointsScoring:
         assert final_results["total_points"] == 1
         assert final_results["points_percentage"] == 30
 
+
 @pytest.mark.asyncio
 async def test_admin_overview_carries_decimal_points():
     """The admin WebSocket reports decimal total and earned points."""

@@ -379,7 +379,9 @@ def test_save_config_json_registration():
         response = requests.put(
             f"http://localhost:{port}/api/admin/config",
             cookies=cookies,
-            json={"data": {"registration": {"approve": True, "fields": ["Grade", "School"], "username_label": "Student"}}},
+            json={
+                "data": {"registration": {"approve": True, "fields": ["Grade", "School"], "username_label": "Student"}}
+            },
         )
 
         assert response.status_code == 200
@@ -509,9 +511,7 @@ def test_save_config_json_empty_data():
         assert response.status_code == 200
 
         # Now send empty data
-        response = requests.put(
-            f"http://localhost:{port}/api/admin/config", cookies=cookies, json={"data": {}}
-        )
+        response = requests.put(f"http://localhost:{port}/api/admin/config", cookies=cookies, json={"data": {}})
         assert response.status_code == 200
         data = response.json()
 
@@ -542,9 +542,7 @@ def test_save_config_json_preserves_comments_and_blank_lines():
         cookies = get_admin_session(port)
 
         # Trigger a no-op save to learn the config_path used by the server.
-        response = requests.put(
-            f"http://localhost:{port}/api/admin/config", cookies=cookies, json={"data": {}}
-        )
+        response = requests.put(f"http://localhost:{port}/api/admin/config", cookies=cookies, json={"data": {}})
         assert response.status_code == 200
         config_path = response.json()["config_path"]
 

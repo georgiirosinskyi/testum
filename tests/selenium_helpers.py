@@ -19,7 +19,6 @@ from webdriver_manager.chrome import ChromeDriverManager
 
 from conftest import get_worker_port
 
-
 # ============================================================================
 # PYTEST MARKERS AND FIXTURES
 # ============================================================================
@@ -333,9 +332,7 @@ def expand_question(browser, index):
     item = question_items(browser)[index]
     if "collapsed" in item.get_attribute("class"):
         click_js(browser, item.find_element(By.CSS_SELECTOR, ".question-number"))
-        WebDriverWait(browser, 10).until(
-            lambda d: "collapsed" not in question_items(d)[index].get_attribute("class")
-        )
+        WebDriverWait(browser, 10).until(lambda d: "collapsed" not in question_items(d)[index].get_attribute("class"))
     return question_items(browser)[index]
 
 

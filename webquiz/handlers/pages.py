@@ -76,9 +76,7 @@ async def serve_admin_page(server, request):
     downloadable_quizzes = []
     if hasattr(server.config, "quizzes") and server.config.quizzes and server.config.quizzes.quizzes:
         for quiz in server.config.quizzes.quizzes:
-            downloadable_quizzes.append(
-                {"name": quiz.name, "download_path": quiz.download_path, "folder": quiz.folder}
-            )
+            downloadable_quizzes.append({"name": quiz.name, "download_path": quiz.download_path, "folder": quiz.folder})
 
     # Read SSH public key if tunnel is configured
     tunnel_public_key = ""

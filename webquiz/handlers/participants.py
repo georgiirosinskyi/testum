@@ -217,9 +217,7 @@ async def register_user(server, request):
         )
     await server.notify_admin_user_updated(participant)
 
-    logger.info(
-        f"Registered user: {username} with ID: {participant.user_id}, requires_approval: {requires_approval}"
-    )
+    logger.info(f"Registered user: {username} with ID: {participant.user_id}, requires_approval: {requires_approval}")
 
     return web.json_response(registration_response(server, participant))
 

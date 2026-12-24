@@ -275,9 +275,8 @@ def validate_config_data(data, t, errors=None):
                     errors.append(t("section_dict", field="registration.field_options"))
                 else:
                     for label, values in options.items():
-                        if (
-                            not isinstance(values, list)
-                            or not all(isinstance(value, str) and value.strip() for value in values)
+                        if not isinstance(values, list) or not all(
+                            isinstance(value, str) and value.strip() for value in values
                         ):
                             errors.append(t("field_list_str", field=f"registration.field_options.{label}"))
             if "approve" in registration:

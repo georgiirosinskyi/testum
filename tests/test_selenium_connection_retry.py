@@ -25,7 +25,6 @@ from selenium_helpers import (
     wait_for_question_containing_text,
 )
 
-
 TWO_QUESTIONS = {
     "default.yaml": {
         "title": "Retry Quiz",

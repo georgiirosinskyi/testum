@@ -20,9 +20,19 @@ def points_server():
             # Default points (1)
             {"question": "What is 2+2?", "options": ["3", "4", "5", "6"], "correct_answer": 1},
             # Custom points (3)
-            {"question": "Hard question worth 3 points", "options": ["A", "B", "C", "D"], "correct_answer": 0, "points": 3},
+            {
+                "question": "Hard question worth 3 points",
+                "options": ["A", "B", "C", "D"],
+                "correct_answer": 0,
+                "points": 3,
+            },
             # Custom points (5)
-            {"question": "Very hard question worth 5 points", "options": ["X", "Y", "Z", "W"], "correct_answer": 2, "points": 5},
+            {
+                "question": "Very hard question worth 5 points",
+                "options": ["X", "Y", "Z", "W"],
+                "correct_answer": 2,
+                "points": 5,
+            },
         ],
     }
 
@@ -196,7 +206,8 @@ class TestQuestionPointsIntegration:
         # Answer all questions (q1 correct, q2 wrong, q3 correct)
         for q_id, answer in [(1, 1), (2, 1), (3, 2)]:
             response = requests.post(
-                f"{base_url}/api/submit-answer", json={"user_id": user_id, "question_id": q_id, "selected_answer": answer}
+                f"{base_url}/api/submit-answer",
+                json={"user_id": user_id, "question_id": q_id, "selected_answer": answer},
             )
             assert response.status_code == 200
 

@@ -247,7 +247,7 @@ def test_log_startup_environment_with_tunnel_config():
             server="tunnel.example.com",
             public_key="/path/to/public.key",
             private_key="/path/to/private.key",
-            socket_name="test_socket"
+            socket_name="test_socket",
         )
 
         log_startup_environment(config)

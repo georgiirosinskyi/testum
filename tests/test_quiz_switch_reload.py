@@ -12,7 +12,6 @@ import requests
 
 from conftest import custom_webquiz_server, get_admin_session, get_page_data
 
-
 QUIZ_A = {
     "title": "Quiz A",
     "questions": [
@@ -131,7 +130,9 @@ def test_old_page_answer_not_stored_for_new_quiz(temp_dir):
         assert response.status_code == 409
         # The student was not registered in quiz B: the username is still free
         response = requests.post(
-            f"http://localhost:{port}/api/register", json={"username": "stale"}, params={"quiz_version": current_version(port)}
+            f"http://localhost:{port}/api/register",
+            json={"username": "stale"},
+            params={"quiz_version": current_version(port)},
         )
         assert response.status_code == 200, "username must still be free"
 

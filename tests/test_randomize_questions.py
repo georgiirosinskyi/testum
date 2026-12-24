@@ -163,7 +163,7 @@ def test_randomization_with_approval_workflow(temp_dir):
         response = requests.put(
             f"http://localhost:{port}/api/admin/approve-user",
             json={"user_id": user_id},
-            cookies = get_admin_session(port),
+            cookies=get_admin_session(port),
         )
         assert response.status_code == 200
 
@@ -191,7 +191,7 @@ def test_yaml_validation_accepts_randomize_questions_boolean(temp_dir):
         response = requests.post(
             f"http://localhost:{port}/api/admin/validate-quiz",
             json={"content": yaml_content},
-            cookies = get_admin_session(port),
+            cookies=get_admin_session(port),
         )
         assert response.status_code == 200
         data = response.json()
@@ -219,7 +219,7 @@ def test_yaml_validation_rejects_non_boolean_randomize_questions(temp_dir):
         response = requests.post(
             f"http://localhost:{port}/api/admin/validate-quiz",
             json={"content": yaml_content},
-            cookies = get_admin_session(port),
+            cookies=get_admin_session(port),
         )
         assert response.status_code == 200
         data = response.json()
@@ -311,7 +311,7 @@ def test_yaml_validation_accepts_other_top_level_fields(temp_dir):
         response = requests.post(
             f"http://localhost:{port}/api/admin/validate-quiz",
             json={"content": yaml_content},
-            cookies = get_admin_session(port),
+            cookies=get_admin_session(port),
         )
         assert response.status_code == 200
         data = response.json()

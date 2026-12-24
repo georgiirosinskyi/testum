@@ -186,10 +186,7 @@ def calculate_stats(answers, question_order, marks, default_mark) -> dict:
     for idx, qid in enumerate(question_order):
         question_position[qid] = idx
 
-    sorted_answers = sorted(
-        answers,
-        key=lambda a: question_position.get(a["question_id"], float("inf"))
-    )
+    sorted_answers = sorted(answers, key=lambda a: question_position.get(a["question_id"], float("inf")))
 
     # Calculate stats from user_answers
     correct_count = 0

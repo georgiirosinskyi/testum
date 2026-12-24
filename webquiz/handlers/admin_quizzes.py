@@ -112,9 +112,7 @@ async def get_quiz(server, request):
         parsed_quiz = yaml.safe_load(quiz_content)
         return web.json_response({"filename": filename, "content": quiz_content, "parsed": parsed_quiz})
     except yaml.YAMLError as e:
-        return web.json_response(
-            {"filename": filename, "content": quiz_content, "parsed": None, "yaml_error": str(e)}
-        )
+        return web.json_response({"filename": filename, "content": quiz_content, "parsed": None, "yaml_error": str(e)})
 
 
 @admin_auth_required
@@ -167,7 +165,11 @@ async def rename_folder(server, request):
     os.rename(path, new_path)
     logger.info(f"Renamed quiz folder: {folder} -> {new_folder}")
     return web.json_response(
-        {"success": True, "folder": new_folder, "message": server._t("folder_renamed", name=folder, new_name=new_folder)}
+        {
+            "success": True,
+            "folder": new_folder,
+            "message": server._t("folder_renamed", name=folder, new_name=new_folder),
+        }
     )
 
 
@@ -282,9 +284,7 @@ async def update_quiz(server, request):
     if filename_changed:
         # Prevent renaming of currently active quiz
         if server._is_current_quiz(old_filename):
-            return web.json_response(
-                {"error": server._t("cannot_rename_active")}, status=409
-            )
+            return web.json_response({"error": server._t("cannot_rename_active")}, status=409)
 
         # Check for filename conflicts
         if os.path.exists(new_path):
@@ -315,9 +315,7 @@ async def update_quiz(server, request):
             parsed = yaml.safe_load(quiz_content)
             errors = []
             if not server._validate_quiz_data(parsed, errors):
-                return web.json_response(
-                    {"error": server._t("invalid_quiz_structure"), "errors": errors}, status=400
-                )
+                return web.json_response({"error": server._t("invalid_quiz_structure"), "errors": errors}, status=400)
         except yaml.YAMLError as e:
             return web.json_response({"error": server._t("invalid_yaml", error=str(e))}, status=400)
 
@@ -511,9 +509,7 @@ async def validate_quiz(server, request):
         if not server._validate_quiz_data(parsed, errors):
             return web.json_response({"valid": False, "errors": errors})
 
-        return web.json_response(
-            {"valid": True, "parsed": parsed, "question_count": len(parsed.get("questions", []))}
-        )
+        return web.json_response({"valid": True, "parsed": parsed, "question_count": len(parsed.get("questions", []))})
     except yaml.YAMLError as e:
         return web.json_response({"valid": False, "errors": [f"YAML syntax error: {str(e)}"]})
 

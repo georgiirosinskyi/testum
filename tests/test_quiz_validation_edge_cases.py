@@ -14,7 +14,8 @@ def test_validate_quiz_invalid_data_type_not_dict(temp_dir):
 
         # Test with list instead of dict
         response = requests.post(
-            f"http://localhost:{port}/api/admin/validate-quiz", cookies=cookies,
+            f"http://localhost:{port}/api/admin/validate-quiz",
+            cookies=cookies,
             json={"content": "- invalid\n- structure"},
         )
 

@@ -217,11 +217,13 @@ def test_approval_mode_counts_only_approved():
         # Admin approves only user1 and user2
         cookies = get_admin_session(port)
         requests.put(
-            f"http://localhost:{port}/api/admin/approve-user", cookies=cookies,
+            f"http://localhost:{port}/api/admin/approve-user",
+            cookies=cookies,
             json={"user_id": user1_id, "approved": True},
         )
         requests.put(
-            f"http://localhost:{port}/api/admin/approve-user", cookies=cookies,
+            f"http://localhost:{port}/api/admin/approve-user",
+            cookies=cookies,
             json={"user_id": user2_id, "approved": True},
         )
 

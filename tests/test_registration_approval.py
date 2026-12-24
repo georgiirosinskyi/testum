@@ -6,7 +6,6 @@ import websocket
 
 from conftest import custom_webquiz_server, get_admin_session
 
-
 # Test POST /api/register modifications (4 tests)
 
 
@@ -176,9 +175,9 @@ def test_update_registration_rejects_empty_values():
     config = {"registration": {"approve": True, "fields": ["Grade"]}}
 
     with custom_webquiz_server(config=config) as (proc, port):
-        user_id = requests.post(
-            f"http://localhost:{port}/api/register", json={"username": "Ann", "grade": "9"}
-        ).json()["user_id"]
+        user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Ann", "grade": "9"}).json()[
+            "user_id"
+        ]
         url = f"http://localhost:{port}/api/update-registration"
 
         response = requests.put(url, json={"user_id": user_id, "username": "Ann", "grade": " "})
@@ -523,4 +522,7 @@ def test_answers_and_skips_wait_for_approval():
             f"{base_url}/api/submit-answer", json={"user_id": user_id, "question_id": 1, "selected_answer": 0}
         )
         assert answer.status_code == 200
-        assert requests.post(f"{base_url}/api/skip-question", json={"user_id": user_id, "question_id": 2}).status_code == 200
+        assert (
+            requests.post(f"{base_url}/api/skip-question", json={"user_id": user_id, "question_id": 2}).status_code
+            == 200
+        )

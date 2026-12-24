@@ -13,7 +13,9 @@ import requests
 from conftest import custom_webquiz_server
 from webquiz.server import UI_DATA_MARKER, render_ui_page
 
-QUIZ = {"default.yaml": {"title": "UI Quiz", "questions": [{"question": "Q1", "options": ["A", "B"], "correct_answer": 0}]}}
+QUIZ = {
+    "default.yaml": {"title": "UI Quiz", "questions": [{"question": "Q1", "options": ["A", "B"], "correct_answer": 0}]}
+}
 
 
 def injected_data(html):
@@ -76,7 +78,14 @@ def test_admin_sections_serve_the_admin_app(temp_dir):
     """/admin/{section} and the old /files/ URL serve the same admin app with all its page data."""
     with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
         admin = injected_data(requests.get(f"http://localhost:{port}/admin/").text)
-        for path in ["/admin/quizzes", "/admin/files", "/admin/settings", "/admin/access", "/admin/projector", "/files/"]:
+        for path in [
+            "/admin/quizzes",
+            "/admin/files",
+            "/admin/settings",
+            "/admin/access",
+            "/admin/projector",
+            "/files/",
+        ]:
             response = requests.get(f"http://localhost:{port}{path}")
             assert response.status_code == 200, path
             data = injected_data(response.text)

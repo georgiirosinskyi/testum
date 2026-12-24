@@ -213,10 +213,7 @@ def test_quiz_page_not_restricted():
 def test_admin_api_from_local_ip():
     """Test admin API access from local IP."""
     with custom_webquiz_server() as (proc, port):
-        response = requests.post(
-            f"http://localhost:{port}/api/admin/auth",
-            json={"master_key": "test123"}
-        )
+        response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
 
         # Should allow access from localhost
         assert response.status_code == 200
@@ -230,9 +227,7 @@ def test_admin_api_from_public_ip():
         # Even with valid key in body, should be blocked by network check
         headers = {"X-Forwarded-For": "8.8.8.8"}
         response = requests.post(
-            f"http://localhost:{port}/api/admin/auth",
-            headers=headers,
-            json={"master_key": "test123"}
+            f"http://localhost:{port}/api/admin/auth", headers=headers, json={"master_key": "test123"}
         )
 
         # Should deny access from public IP (network restriction comes before auth)

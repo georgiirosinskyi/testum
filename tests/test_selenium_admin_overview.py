@@ -67,15 +67,18 @@ def test_menu_switches_sections_without_reload(temp_dir, browser):
         wait_for_element(browser, By.CSS_SELECTOR, '[data-testid="quiz-list"]')
         assert browser.execute_script("return window.__notReloaded") is True
 
+
 @skip_if_selenium_disabled
 def test_projector_page_shows_the_addresses_large(temp_dir, browser):
-    """"For the projector" opens a page of its own: no menu, one local address in huge letters with a QR code"""
+    """ "For the projector" opens a page of its own: no menu, one local address in huge letters with a QR code"""
     import requests
     from conftest import get_page_data
 
     with custom_webquiz_server() as (proc, port):
         admin_login(browser, port, section="access")
-        projector_url = get_page_data(requests.get(f"http://localhost:{port}/admin/access").text)["page"]["projectorUrl"]
+        projector_url = get_page_data(requests.get(f"http://localhost:{port}/admin/access").text)["page"][
+            "projectorUrl"
+        ]
         first_window = browser.current_window_handle
 
         wait_for_element(browser, By.CSS_SELECTOR, '[data-testid="projector-btn"]').click()

@@ -5,14 +5,12 @@ TRANSLATIONS = {
         # Loading state
         "loading": "Завантаження...",
         "checking_data": "Перевірка ваших даних...",
-
         # Registration
         "register_title": "Зареєструйтеся для початку тесту",
         "register_button": "Зареєструватися",
         "username_label": "Ім'я користувача",
         "please_enter_username": "Будь ласка, введіть ім'я користувача",
         "please_fill_field": 'Будь ласка, заповніть поле "{field}"',
-
         # Waiting for approval
         "waiting_title": "Очікування підтвердження",
         "waiting_description": "Ваша реєстрація очікує підтвердження адміністратором.",
@@ -25,7 +23,6 @@ TRANSLATIONS = {
         "edit_registration_title": "Редагування даних",
         "edit_registration_button": "Змінити дані",
         "cancel": "Скасувати",
-
         # Quiz interface
         "question_n_of_m": "Питання {n} з {m}",
         "submit_answer": "Відправити відповідь",
@@ -37,25 +34,20 @@ TRANSLATIONS = {
         "skip_short": "Пропустити",
         "next_button": "Далі",
         "time_is_up": "⏰ Час тесту вичерпано",
-
         # Points (Ukrainian declension)
         "points_label": "Бали:",
         "points_2_4": "бали",
         "points_other": "балів",
-
         # Answer validation
         "please_enter_answer": "Будь ласка, введіть відповідь",
         "please_select_at_least_one": "Будь ласка, оберіть хоча б одну відповідь",
         "please_select_answer": "Будь ласка, оберіть відповідь",
-
         # Answer feedback (CSS)
         "correct_answer_label": "✓ Правильна відповідь",
         "your_answer_label": "✗ Ваша відповідь",
         "also_correct_label": "✓ Теж правильна відповідь",
-
         # Answer feedback (JS)
         "correct_answer_value": "✓ Правильна відповідь: ",
-
         # Error messages
         "error_prefix": "Помилка: ",
         "registration_error": "Помилка реєстрації",
@@ -66,7 +58,6 @@ TRANSLATIONS = {
         "quiz_changed": "Тест змінено. Сторінка оновлюється...",
         "quiz_changed_reload": "Тест змінено. Будь ласка, перезавантажте сторінку.",
         "skip_error": "Помилка пропуску відповіді: ",
-
         # Results
         "result_label": "Результат:",
         "mark_label": "Оцінка:",
@@ -79,11 +70,9 @@ TRANSLATIONS = {
         "points_header": "Бали",
         "unknown": "не відомо",
         "no_question_content": "Немає контенту питання",
-
         # Show answers on completion
         "answers_available_later": "Правильні відповіді з'являться, коли всі користувачі завершать тест",
         "answers_refresh_note": "Сторінка оновиться автоматично.",
-
         # Server-side error messages (user-facing)
         "server_username_empty": "Ім'я користувача не може бути порожнім",
         "server_username_exists": "Ім'я користувача вже існує",
@@ -115,14 +104,12 @@ TRANSLATIONS = {
         # Loading state
         "loading": "Loading...",
         "checking_data": "Checking your data...",
-
         # Registration
         "register_title": "Register to start the quiz",
         "register_button": "Register",
         "username_label": "Username",
         "please_enter_username": "Please enter your username",
         "please_fill_field": 'Please fill in the "{field}" field',
-
         # Waiting for approval
         "waiting_title": "Waiting for approval",
         "waiting_description": "Your registration is pending administrator approval.",
@@ -135,7 +122,6 @@ TRANSLATIONS = {
         "edit_registration_title": "Edit your data",
         "edit_registration_button": "Edit data",
         "cancel": "Cancel",
-
         # Quiz interface
         "question_n_of_m": "Question {n} of {m}",
         "submit_answer": "Submit answer",
@@ -147,25 +133,20 @@ TRANSLATIONS = {
         "skip_short": "Skip",
         "next_button": "Next",
         "time_is_up": "⏰ Time is up",
-
         # Points
         "points_label": "Points:",
         "points_2_4": "points",
         "points_other": "points",
-
         # Answer validation
         "please_enter_answer": "Please enter an answer",
         "please_select_at_least_one": "Please select at least one answer",
         "please_select_answer": "Please select an answer",
-
         # Answer feedback (CSS)
         "correct_answer_label": "✓ Correct answer",
         "your_answer_label": "✗ Your answer",
         "also_correct_label": "✓ Also correct",
-
         # Answer feedback (JS)
         "correct_answer_value": "✓ Correct answer: ",
-
         # Error messages
         "error_prefix": "Error: ",
         "registration_error": "Registration error",
@@ -176,7 +157,6 @@ TRANSLATIONS = {
         "quiz_changed": "The quiz has changed. Reloading the page...",
         "quiz_changed_reload": "The quiz has changed. Please reload the page.",
         "skip_error": "Error skipping question: ",
-
         # Results
         "result_label": "Result:",
         "mark_label": "Grade:",
@@ -189,11 +169,9 @@ TRANSLATIONS = {
         "points_header": "Points",
         "unknown": "unknown",
         "no_question_content": "No question content",
-
         # Show answers on completion
         "answers_available_later": "The correct answers will appear when all users finish the quiz",
         "answers_refresh_note": "The page updates automatically.",
-
         # Server-side error messages (user-facing)
         "server_username_empty": "Username cannot be empty",
         "server_username_exists": "Username already exists",

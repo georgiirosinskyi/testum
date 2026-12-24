@@ -247,9 +247,7 @@ def log_startup_environment(config: WebQuizConfig):
     logger.info(f"  Custom fields: {config.registration.fields}")
 
     # CSV configuration
-    logger.info(
-        f"Extra answers-with-users CSV (per-answer + user info): {config.extra_answers_with_users_csv}"
-    )
+    logger.info(f"Extra answers-with-users CSV (per-answer + user info): {config.extra_answers_with_users_csv}")
     logger.info(f"Question navigation without skipping: {config.question_navigation}")
 
     # Tunnel configuration

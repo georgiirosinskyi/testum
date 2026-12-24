@@ -38,7 +38,7 @@ def is_valid_file_name(name: Any) -> bool:
 
 
 def run_folder_name(quiz_filename: str, now: datetime) -> str:
-    """"grade5/math.yaml" at 2026-10-15 14:30:05 -> "2026-10-15-143005-grade5_math"."""
+    """ "grade5/math.yaml" at 2026-10-15 14:30:05 -> "2026-10-15-143005-grade5_math"."""
     stem = re.sub(r"\.ya?ml$", "", quiz_filename)
     stem = re.sub(r'[/\\<>:"|?*\x00-\x1f]', "_", stem).strip(". ") or "quiz"
     return f"{now:%Y-%m-%d-%H%M%S}-{stem}"
@@ -151,14 +151,14 @@ def rows_to_xlsx(rows: List[List[str]], left_columns: Iterable[int] = ()) -> byt
                 cells.append(f'<c r="{ref}" s="{style}"/>')
         sheet_rows.append(f'<row r="{row_number}">{"".join(cells)}</row>')
     cols = "".join(
-        f'<col min="{c + 1}" max="{c + 1}" width="{min(60, max(8, w + 2))}" customWidth="1"/>' for c, w in sorted(widths.items())
+        f'<col min="{c + 1}" max="{c + 1}" width="{min(60, max(8, w + 2))}" customWidth="1"/>'
+        for c, w in sorted(widths.items())
     )
     sheet = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
         # No frozen header: Excel draws the freeze line across the whole window, past the table
-        + (f"<cols>{cols}</cols>" if cols else "")
-        + f'<sheetData>{"".join(sheet_rows)}</sheetData></worksheet>'
+        + (f"<cols>{cols}</cols>" if cols else "") + f'<sheetData>{"".join(sheet_rows)}</sheetData></worksheet>'
     )
     parts = {
         "[Content_Types].xml": (

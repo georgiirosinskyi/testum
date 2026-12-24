@@ -16,7 +16,6 @@ import requests
 
 from tests.conftest import custom_webquiz_server, latest_run_dir
 
-
 QUIZ_DATA = {
     "title": "Answers-with-users CSV Quiz",
     "show_right_answer": True,
@@ -74,9 +73,9 @@ def test_answers_with_users_csv_not_created_when_disabled():
         # Regular answers CSV should exist
         assert _find_csv(csv_dir, "answers.csv") is not None, "answers CSV should exist"
         # But the third file should NOT
-        assert _find_csv(csv_dir, "answers_with_users.csv") is None, (
-            "extra answers_with_users CSV must not be created when disabled"
-        )
+        assert (
+            _find_csv(csv_dir, "answers_with_users.csv") is None
+        ), "extra answers_with_users CSV must not be created when disabled"
 
 
 def test_answers_with_users_csv_created_when_enabled():
@@ -206,7 +205,7 @@ def test_answers_with_users_csv_config_validation_rejects_non_bool():
 
         response = requests.put(
             f"{base_url}/api/admin/config",
-            json={"content": "extra_answers_with_users_csv: \"yes\"\n"},
+            json={"content": 'extra_answers_with_users_csv: "yes"\n'},
             cookies=cookies,
         )
         assert response.status_code == 400, response.text

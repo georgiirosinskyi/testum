@@ -77,7 +77,11 @@ def test_correct_answers_excluded_from_client_data(temp_dir):
         "security_test.yaml": {
             "title": "Security Test Quiz",
             "questions": [
-                {"question": "Secret answer test?", "options": ["Wrong", "Correct!", "Also wrong"], "correct_answer": 1},
+                {
+                    "question": "Secret answer test?",
+                    "options": ["Wrong", "Correct!", "Also wrong"],
+                    "correct_answer": 1,
+                },
                 {"question": "Another secret?", "options": ["A", "B", "C", "D"], "correct_answer": 3},
                 {"question": "Text?", "checker": "assert user_answer == '42'", "correct_value": "42"},
             ],
@@ -100,9 +104,18 @@ def test_optional_fields_included(temp_dir):
             "title": "Optional Fields Test",
             "questions": [
                 {"question": "Text only question?", "options": ["A", "B"], "correct_answer": 0},
-                {"question": "Question with image?", "options": ["Yes", "No"], "correct_answer": 0, "image": "/imgs/test.jpg"},
+                {
+                    "question": "Question with image?",
+                    "options": ["Yes", "No"],
+                    "correct_answer": 0,
+                    "image": "/imgs/test.jpg",
+                },
                 {"options": ["Option 1", "Option 2"], "correct_answer": 1, "image": "/imgs/image_only.png"},
-                {"image": "/imgs/question1.png", "options": ["/imgs/a.png", "/imgs/b.png", "/imgs/c.png"], "correct_answer": 1},
+                {
+                    "image": "/imgs/question1.png",
+                    "options": ["/imgs/a.png", "/imgs/b.png", "/imgs/c.png"],
+                    "correct_answer": 1,
+                },
                 {"question": "With file", "options": ["A", "B"], "correct_answer": 0, "file": "data.xlsx", "points": 2},
             ],
         }
@@ -221,7 +234,12 @@ def test_special_characters_in_quiz_data(temp_dir):
             "questions": [
                 {
                     "question": 'What about "quotes" & <tags>? </script><script>alert(1)</script>',
-                    "options": ['Option with "quotes"', "Option with & ampersand", "Option with <html> tags", "'single'"],
+                    "options": [
+                        'Option with "quotes"',
+                        "Option with & ampersand",
+                        "Option with <html> tags",
+                        "'single'",
+                    ],
                     "correct_answer": 0,
                 }
             ],
@@ -248,16 +266,27 @@ def test_question_text_copy_prevention(temp_dir):
             requests.get(f"http://localhost:{port}/{asset}").text
             for asset in re.findall(r'href="(ui/assets/[^"]+\.css)"', html_content)
         )
-        js = requests.get(f"http://localhost:{port}/" + re.search(r'src="(ui/assets/quiz-[^"]+\.js)"', html_content).group(1)).text
+        js = requests.get(
+            f"http://localhost:{port}/" + re.search(r'src="(ui/assets/quiz-[^"]+\.js)"', html_content).group(1)
+        ).text
 
-        assert re.search(r"\.current-question\{[^}]*user-select:none", css.replace(" ", "")), "Question text not selectable"
-        assert re.search(r"\.current-question \.text-answer-input\{[^}]*user-select:text", css.replace(": ", ":")), css[:200]
+        assert re.search(
+            r"\.current-question\{[^}]*user-select:none", css.replace(" ", "")
+        ), "Question text not selectable"
+        assert re.search(r"\.current-question \.text-answer-input\{[^}]*user-select:text", css.replace(": ", ":")), css[
+            :200
+        ]
         assert "onCopy" in js, "The question container blocks the copy event"
 
 
 def test_very_long_quiz_titles(temp_dir):
     long_title = "This is a very " * 50 + "long quiz title!"
-    quiz = {"long_title.yaml": {"title": long_title, "questions": [{"question": "Q?", "options": ["A", "B"], "correct_answer": 0}]}}
+    quiz = {
+        "long_title.yaml": {
+            "title": long_title,
+            "questions": [{"question": "Q?", "options": ["A", "B"], "correct_answer": 0}],
+        }
+    }
 
     with custom_webquiz_server(quizzes=quiz) as (proc, port):
         html_content = read_index(temp_dir, port)

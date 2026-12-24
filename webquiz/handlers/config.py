@@ -82,9 +82,7 @@ async def update_config(server, request):
     # Get config file path (use the actual path that was loaded)
     config_path = server.config.config_path
     if not config_path:
-        return web.json_response(
-            {"error": server._t("no_config_file")}, status=400
-        )
+        return web.json_response({"error": server._t("no_config_file")}, status=400)
 
     # Determine format: JSON data merge or direct YAML content
     if "data" in request_data:

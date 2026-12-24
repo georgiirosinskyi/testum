@@ -90,7 +90,7 @@ def test_quiz_file_download(temp_dir):
 
         # Check Content-Disposition header for forced download
         assert "Content-Disposition" in response.headers
-        assert 'attachment' in response.headers["Content-Disposition"]
+        assert "attachment" in response.headers["Content-Disposition"]
         assert 'filename="testfile.txt"' in response.headers["Content-Disposition"]
 
 
@@ -125,7 +125,10 @@ def test_quiz_file_download_path_traversal_blocked(temp_dir):
             response = requests.get(f"http://localhost:{port}/attach/{path}")
             # Should return 400 (invalid filename) or 404 (not found after validation)
             # The important thing is that the file is NOT served with 200
-            assert response.status_code in [400, 404], f"Path traversal not blocked for: {path} (got {response.status_code})"
+            assert response.status_code in [
+                400,
+                404,
+            ], f"Path traversal not blocked for: {path} (got {response.status_code})"
             # Make sure we didn't get the secret content
             assert "secret" not in response.text.lower(), f"Path traversal allowed access to secret for: {path}"
 

@@ -14,7 +14,6 @@ import requests
 
 from conftest import custom_webquiz_server, get_admin_session, get_page_data, latest_run_dir
 
-
 FOUR_QUESTIONS = {
     "title": "Fork Quiz",
     "questions": [
@@ -184,8 +183,15 @@ def test_csv_files_use_localized_format(temp_dir):
         with open(users_csv[0], encoding="utf-8", newline="") as f:
             rows = list(csv.reader(f))
         assert rows[0] == [
-            "№", "ПІБ", "Оцінка", "Витрачено часу", "Дано відповідей",
-            "Правильні відповіді", "Всього питань", "Старт тесту", "Завершення тесту",
+            "№",
+            "ПІБ",
+            "Оцінка",
+            "Витрачено часу",
+            "Дано відповідей",
+            "Правильні відповіді",
+            "Всього питань",
+            "Старт тесту",
+            "Завершення тесту",
         ]
         assert rows[1][:3] == ["1", "Іваненко", "3"]
         assert rows[1][4:7] == ["4", "3", "4"]
@@ -195,7 +201,13 @@ def test_csv_files_use_localized_format(temp_dir):
         assert "\r\n" not in content, "CSV lines end with \\n"
         rows = list(csv.reader(content.splitlines()))
         assert rows[0] == [
-            "Дата і час", "ПІБ", "Питання", "Відповідь", "Правильна відповідь", "Результат", "Витрачено часу"
+            "Дата і час",
+            "ПІБ",
+            "Питання",
+            "Відповідь",
+            "Правильна відповідь",
+            "Результат",
+            "Витрачено часу",
         ]
         assert [row[5] for row in rows[1:]] == ["Вірно", "Вірно", "Вірно", "Помилка"]
         # Date and time of each answer first, DD.MM.YYYY HH:MM:SS

@@ -31,9 +31,7 @@ async def list_runs(server, request):
         run["current"] = run["name"] == current
         if run["current"]:
             run.update(server.run_writer.summary())
-    return web.json_response(
-        {"runs": runs, "current": current, "left_columns": sorted(left_aligned_headers(server))}
-    )
+    return web.json_response({"runs": runs, "current": current, "left_columns": sorted(left_aligned_headers(server))})
 
 
 def left_aligned_headers(server) -> set:
@@ -45,7 +43,9 @@ def left_aligned_headers(server) -> set:
     headers = {"ПІБ", "username", "Питання", "Відповідь", "Правильна відповідь"}
     headers.update({"question", "selected_answer", "correct_answer"})
     registration = getattr(server.config, "registration", None)
-    labels = list(getattr(registration, "fields", None) or []) + list(getattr(registration, "disabled_fields", None) or [])
+    labels = list(getattr(registration, "fields", None) or []) + list(
+        getattr(registration, "disabled_fields", None) or []
+    )
     for label in labels:
         headers.update({label, label.replace(" ", "_"), label.lower().replace(" ", "_")})
     return headers

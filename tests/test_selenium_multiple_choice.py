@@ -32,7 +32,6 @@ from selenium_helpers import (
     wait_for_results,
 )
 
-
 # ============================================================================
 # 1. CHECKBOX RENDERING AND INTERACTION TESTS (5 tests)
 # ============================================================================

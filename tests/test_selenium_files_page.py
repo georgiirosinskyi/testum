@@ -22,7 +22,9 @@ def test_archive_shows_run_and_its_csv(browser):
     with custom_webquiz_server(config={"language": "en"}) as (proc, port):
         base_url = f"http://localhost:{port}"
         user_id = requests.post(f"{base_url}/api/register", json={"username": "Olena"}).json()["user_id"]
-        requests.post(f"{base_url}/api/submit-answer", json={"user_id": user_id, "question_id": 1, "selected_answer": 1})
+        requests.post(
+            f"{base_url}/api/submit-answer", json={"user_id": user_id, "question_id": 1, "selected_answer": 1}
+        )
         login(browser, base_url)
 
         row = WebDriverWait(browser, 10).until(
@@ -30,12 +32,15 @@ def test_archive_shows_run_and_its_csv(browser):
         )
         assert "100%" in row.text  # one correct answer of one
         row.click()
-        files = WebDriverWait(browser, 10).until(lambda d: d.find_element(By.CSS_SELECTOR, '[data-testid="archive-files"]'))
+        files = WebDriverWait(browser, 10).until(
+            lambda d: d.find_element(By.CSS_SELECTOR, '[data-testid="archive-files"]')
+        )
         users_row = files.find_element(By.CSS_SELECTOR, '[data-testid="archive-file"][data-file="users.csv"]')
         users_row.find_element(By.XPATH, ".//button[contains(., 'View')]").click()
 
         WebDriverWait(browser, 10).until(
-            lambda d: "Olena" in d.find_element(By.CSS_SELECTOR, '[data-testid="csv-table"]').get_attribute("textContent")
+            lambda d: "Olena"
+            in d.find_element(By.CSS_SELECTOR, '[data-testid="csv-table"]').get_attribute("textContent")
         )
 
 
@@ -47,7 +52,9 @@ def test_csv_viewer_resizes_by_the_corner(browser):
     with custom_webquiz_server(config={"language": "en"}) as (proc, port):
         base_url = f"http://localhost:{port}"
         user_id = requests.post(f"{base_url}/api/register", json={"username": "Olena"}).json()["user_id"]
-        requests.post(f"{base_url}/api/submit-answer", json={"user_id": user_id, "question_id": 1, "selected_answer": 1})
+        requests.post(
+            f"{base_url}/api/submit-answer", json={"user_id": user_id, "question_id": 1, "selected_answer": 1}
+        )
         login(browser, base_url)
         browser.find_element(By.XPATH, "//div[@data-testid='archive-table']//tr[.//*[text()='Test Quiz']]").click()
         users_card = WebDriverWait(browser, 10).until(
@@ -65,7 +72,9 @@ def test_csv_viewer_resizes_by_the_corner(browser):
         def modal_size():
             return browser.find_element(By.CSS_SELECTOR, ".resizable-modal").size
 
-        WebDriverWait(browser, 5).until(lambda d: modal_size()["width"] > before["width"] + 80, message=f"{before} -> {modal_size()}")
+        WebDriverWait(browser, 5).until(
+            lambda d: modal_size()["width"] > before["width"] + 80, message=f"{before} -> {modal_size()}"
+        )
         assert modal_size()["height"] > before["height"] + 60, f"{before} -> {modal_size()}"
 
 
@@ -85,7 +94,9 @@ def test_config_form_saves_registration_fields(browser):
 
         # Enable approval and the disabled "School" field
         browser.find_element(By.ID, "cfg-reg-approve").click()
-        checkboxes = browser.find_elements(By.CSS_SELECTOR, '[data-testid="cfg-reg-fields-list"] input[type="checkbox"]')
+        checkboxes = browser.find_elements(
+            By.CSS_SELECTOR, '[data-testid="cfg-reg-fields-list"] input[type="checkbox"]'
+        )
         checkboxes[1].click()
         browser.find_element(By.XPATH, "//button[contains(., 'Зберегти налаштування')]").click()
         WebDriverWait(browser, 15).until(lambda d: d.find_elements(By.CSS_SELECTOR, ".ant-alert-success"))
@@ -109,7 +120,9 @@ def test_config_form_edits_the_values_of_a_field(browser):
         login(browser, base_url, "/admin/settings", '[data-testid="cfg-reg-fields-list"]')
 
         def values():
-            return [el.get_attribute("value") for el in browser.find_elements(By.CSS_SELECTOR, "input.cfg-reg-field-option")]
+            return [
+                el.get_attribute("value") for el in browser.find_elements(By.CSS_SELECTOR, "input.cfg-reg-field-option")
+            ]
 
         # The values are closed until the admin opens them
         assert values() == []
@@ -130,7 +143,9 @@ def test_config_form_edits_the_values_of_a_field(browser):
         WebDriverWait(browser, 15).until(lambda d: d.find_elements(By.CSS_SELECTOR, ".ant-alert-success"))
 
         html = requests.get(f"{base_url}/files/", cookies=get_admin_session(port)).text
-        options = yaml.safe_load(get_page_data(html)["page"]["configContent"])["registration"]["field_options"]["Рівень"]
+        options = yaml.safe_load(get_page_data(html)["page"]["configContent"])["registration"]["field_options"][
+            "Рівень"
+        ]
         assert options == ["третій", "четвертий"]
         quiz_page = get_page_data(requests.get(f"{base_url}/").text)["page"]
         assert quiz_page["registrationFields"][0]["options"] == options
@@ -145,13 +160,11 @@ def test_settings_export_and_import(browser, tmp_path):
         login(browser, base_url, "/admin/settings", '[data-testid="cfg-reg-fields-list"]')
 
         # The exported file is caught where the page hands it to the browser
-        browser.execute_script(
-            """
+        browser.execute_script("""
             window.__exported = null;
             const original = URL.createObjectURL;
             URL.createObjectURL = (blob) => { blob.text().then((text) => { window.__exported = text; }); return original(blob); };
-            """
-        )
+            """)
         browser.find_element(By.CSS_SELECTOR, '[data-testid="cfg-export"]').click()
         exported = WebDriverWait(browser, 10).until(lambda d: d.execute_script("return window.__exported"))
         settings = yaml.safe_load(exported)
@@ -170,12 +183,16 @@ def test_settings_export_and_import(browser, tmp_path):
         browser.execute_script("arguments[0].hidden = false;", file_input)
         file_input.send_keys(str(settings_file))
 
-        WebDriverWait(browser, 10).until(lambda d: "admin" in d.find_element(By.CSS_SELECTOR, ".ant-alert-success").text)
+        WebDriverWait(browser, 10).until(
+            lambda d: "admin" in d.find_element(By.CSS_SELECTOR, ".ant-alert-success").text
+        )
         names = [el.get_attribute("value") for el in browser.find_elements(By.CSS_SELECTOR, "input.cfg-reg-field-name")]
         assert names == ["Посада"]
 
         browser.find_element(By.XPATH, "//button[contains(., 'Зберегти налаштування')]").click()
-        WebDriverWait(browser, 15).until(lambda d: "збережено" in d.find_element(By.CSS_SELECTOR, ".ant-alert-success").text.lower())
+        WebDriverWait(browser, 15).until(
+            lambda d: "збережено" in d.find_element(By.CSS_SELECTOR, ".ant-alert-success").text.lower()
+        )
         html = requests.get(f"{base_url}/files/", cookies=get_admin_session(port)).text
         saved = yaml.safe_load(get_page_data(html)["page"]["configContent"])
         assert saved["registration"]["fields"] == ["Посада"]

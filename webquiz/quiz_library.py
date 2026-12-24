@@ -87,7 +87,9 @@ def quiz_list_entry(quizzes_path: Path, quiz_path: Path) -> dict:
             "title": data.get("title"),
             "total_questions": len(questions),
             "total_points": total_points,
-            "time_limit": time_limit if isinstance(time_limit, (int, float)) and not isinstance(time_limit, bool) else 0,
+            "time_limit": (
+                time_limit if isinstance(time_limit, (int, float)) and not isinstance(time_limit, bool) else 0
+            ),
             "randomize_questions": bool(data.get("randomize_questions", False)),
             "allow_skip_questions": bool(data.get("allow_skip_questions", False)),
             "show_right_answer": bool(data.get("show_right_answer", True)),
@@ -224,11 +226,13 @@ class QuizLibrary:
                     # Relative to imgs_dir, for example "cats/cat1.png"
                     rel_path = os.path.relpath(os.path.join(root, filename), imgs_dir)
                     rel_path = rel_path.replace("\\", "/")
-                    image_files.append({
-                        "filename": filename,
-                        "path": f"/imgs/{rel_path}",
-                        "folder": os.path.dirname(rel_path) or "imgs",
-                    })
+                    image_files.append(
+                        {
+                            "filename": filename,
+                            "path": f"/imgs/{rel_path}",
+                            "folder": os.path.dirname(rel_path) or "imgs",
+                        }
+                    )
 
         image_files.sort(key=lambda x: (x["folder"], x["filename"].lower()))
 

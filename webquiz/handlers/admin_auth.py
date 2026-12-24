@@ -147,9 +147,7 @@ async def version_check(server, request):
     running_version = get_package_version()
     file_version = get_file_version()
 
-    restart_required = (
-        running_version != "unknown" and file_version != "unknown" and running_version != file_version
-    )
+    restart_required = running_version != "unknown" and file_version != "unknown" and running_version != file_version
 
     return web.json_response(
         {"running_version": running_version, "file_version": file_version, "restart_required": restart_required}

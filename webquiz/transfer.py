@@ -77,7 +77,6 @@ HTTP_TIMEOUT = 30.0
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 
-
 class TransferError(Exception):
     """Transfer failure with a message for the admin and an HTTP status"""
 
@@ -576,9 +575,11 @@ class TransferManager:
                 case, actions, default = "new", ["save", "rename", "skip"], "save"
             elif (os.path.isdir(path) != is_run) or self._is_in_use(path):
                 case, actions, default = "in_use", ["rename", "skip"], "rename"
-            elif entry.get("sha256") and (
-                hashlib.sha256(run_archive.zip_run(path)).hexdigest() if is_run else file_sha256(path)
-            ) == entry["sha256"]:
+            elif (
+                entry.get("sha256")
+                and (hashlib.sha256(run_archive.zip_run(path)).hexdigest() if is_run else file_sha256(path))
+                == entry["sha256"]
+            ):
                 case, actions, default = "same", ["replace", "rename", "skip"], "skip"
             else:
                 case, actions, default = "different", ["replace", "rename", "skip"], "rename"

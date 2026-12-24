@@ -151,8 +151,11 @@ def run_users(users, quiz_questions):
             question_id = quiz_questions[index]
             api("POST", "/api/question-start", json={"user_id": user_id, "question_id": question_id})
             time.sleep(1.1)
-            api("POST", "/api/submit-answer",
-                json={"user_id": user_id, "question_id": question_id, "selected_answer": answer})
+            api(
+                "POST",
+                "/api/submit-answer",
+                json={"user_id": user_id, "question_id": question_id, "selected_answer": answer},
+            )
     return ids
 
 
@@ -301,7 +304,10 @@ def main():
     log = open(work / "server_output.log", "w", encoding="utf-8")
     server = subprocess.Popen(
         [sys.executable, "-m", "webquiz.cli", "--config", "webquiz.yaml", "--port", str(PORT)],
-        cwd=work, stdout=log, stderr=subprocess.STDOUT, env={**__import__("os").environ, "PYTHONUTF8": "1"},
+        cwd=work,
+        stdout=log,
+        stderr=subprocess.STDOUT,
+        env={**__import__("os").environ, "PYTHONUTF8": "1"},
     )
     try:
         wait_server()

@@ -75,12 +75,12 @@ def test_version_mismatch_detected_when_file_changed():
     # Create modified content with a different version
     modified_version = "99.99.99"
     modified_content = original_content.replace(
-        f'__version__ = "{original_version}"',
-        f'__version__ = "{modified_version}"'
+        f'__version__ = "{original_version}"', f'__version__ = "{modified_version}"'
     )
 
     # Get the actual file path for writing
     import pathlib
+
     init_path = pathlib.Path(init_file)
 
     # Start server first with original version
