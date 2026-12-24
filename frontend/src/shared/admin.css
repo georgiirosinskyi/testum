@@ -300,6 +300,25 @@ body {
   align-items: center;
 }
 
+/* Filters above a CSV table */
+.csv-filters {
+  padding-bottom: 12px;
+}
+
+.csv-filters .ant-select {
+  width: 260px;
+}
+
+@media (max-width: 768px) {
+  .csv-filters .ant-select {
+    width: 100%;
+  }
+}
+
+.csv-page {
+  padding: 16px;
+}
+
 /* File viewer: drag the modal by its title, resize it by the bottom right corner */
 .modal-drag-handle {
   cursor: move;

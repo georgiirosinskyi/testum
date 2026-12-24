@@ -358,6 +358,11 @@ export const en: Record<MessageKey, string> = {
   "files.view": "View",
   "files.download": "Download",
   "files.view_error": "Error: {error}",
+  "csv.all_questions": "All questions ({n})",
+  "csv.all_users": "All users ({n})",
+  "csv.rows": "Rows shown: {shown} of {total}",
+  "csv.no_match": "No rows match these filters",
+  "csv.new_window": "New window",
   "files.resize": "Drag to resize",
   "files.view_load_error": "Failed to load the file: {error}",
 

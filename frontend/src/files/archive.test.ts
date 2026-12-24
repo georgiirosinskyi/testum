@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { archiveFileUrl, archiveZipUrl, fileLabelKey, runStart, viewMode, visibleRuns, type ArchiveRun } from "./archive";
+import { archiveFileUrl, archiveZipUrl, csvPageUrl, fileLabelKey, parseCsvPage, runStart, viewMode, visibleRuns, type ArchiveRun } from "./archive";
 
 const run = (name: string, users: number, current = false): ArchiveRun => ({ name, users, current, files: [] });
 
@@ -12,6 +12,27 @@ describe("visibleRuns", () => {
 
   it("shows everything when asked", () => {
     expect(visibleRuns(runs, true)).toHaveLength(3);
+  });
+});
+
+describe("CSV page address", () => {
+  it("keeps the file and the filters", () => {
+    const url = new URL(csvPageUrl("2026-10-15-тест", "answers.csv", { question: "1+1 & 2?", user: "Оля" }), "http://localhost");
+    expect(parseCsvPage(url.pathname, url.search)).toEqual({
+      run: "2026-10-15-тест",
+      filename: "answers.csv",
+      filters: { question: "1+1 & 2?", user: "Оля" },
+    });
+  });
+
+  it("has no query without filters", () => {
+    expect(csvPageUrl("run", "users.csv", {})).toBe("/admin/csv/run/users.csv");
+  });
+
+  it("ignores other paths", () => {
+    expect(parseCsvPage("/admin/archive", "")).toBeNull();
+    expect(parseCsvPage("/admin/csv/run", "")).toBeNull();
+    expect(parseCsvPage("/admin/csv/run/%E0%A4%A", "")).toBeNull();
   });
 });
 

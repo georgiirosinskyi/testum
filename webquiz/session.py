@@ -234,7 +234,12 @@ def answer_record(question, selected_text: str, is_correct: bool, time_taken: fl
         "time_taken": time_taken,
         "points": points,
         "earned_points": points if is_correct else 0,
+        "is_text": "checker" in question,  # The answer was typed: shown as plain text, never as HTML
     }
+
+
+# Keys of an answer record that tell whether the answer was right
+CORRECTNESS_KEYS = {"correct_answer", "is_correct", "earned_points", "checker_error"}
 
 
 class QuizRun:
@@ -499,7 +504,7 @@ class QuizRun:
         }
         if not (self.quiz.show_right_answer or (self.quiz.show_answers_on_completion and all_completed)):
             results["test_results"] = [
-                {key: value for key, value in result.items() if key not in ("correct_answer", "is_correct")}
+                {key: value for key, value in result.items() if key not in CORRECTNESS_KEYS}
                 for result in results["test_results"]
             ]
         return results

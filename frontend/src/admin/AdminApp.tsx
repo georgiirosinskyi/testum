@@ -14,6 +14,8 @@ import { t, type MessageKey } from "../shared/i18n";
 import { getPageData, getServerData } from "../shared/serverData";
 import { ConfigEditor } from "../files/ConfigEditor";
 import { ArchivePage } from "../files/ArchivePage";
+import { CsvPage } from "../files/CsvPage";
+import { parseCsvPage } from "../files/archive";
 import { OverviewPage } from "./OverviewPage";
 import { QuizEditor, type EditorTarget } from "./QuizEditor";
 import { QuizzesCard } from "./QuizzesCard";
@@ -284,11 +286,14 @@ function AdminShell() {
 }
 
 export function AdminApp() {
-  // A static page: no WebSocket, no messages popping up on the screen
+  // Pages of their own, without the menu, the WebSocket and its messages
+  const csv = parseCsvPage(window.location.pathname, window.location.search);
   const projector = sectionFromPath(window.location.pathname) === "projector";
   return (
     <AdminAuth title={t("auth.title")} isTrustedIp={page.isTrustedIp}>
-      {projector ? (
+      {csv ? (
+        <CsvPage run={csv.run} filename={csv.filename} filters={csv.filters} leftColumns={page.csvLeftColumns} />
+      ) : projector ? (
         <ProjectorPage url={page.projectorUrl} quizTitle={page.currentQuizTitle} />
       ) : (
         <AdminShell />

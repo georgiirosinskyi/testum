@@ -22,6 +22,8 @@ export interface FinalResults {
     is_correct?: boolean;
     points?: number;
     earned_points?: number;
+    // The answer was typed by the user
+    is_text?: boolean;
   }[];
 }
 
@@ -33,9 +35,10 @@ export interface ClientResult {
   selectedAnswer: string;
   isCorrect: boolean | null;
   correctAnswer: string | null;
+  isText: boolean;
 }
 
-// Question text may contain HTML written by the quiz author
+// Question and option texts may contain HTML written by the quiz author; never use it for text typed by a user
 function Html({ html, className }: { html: string; className?: string }) {
   return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
 }
@@ -74,9 +77,11 @@ function QuestionCell({ question, image, file, fallback }: { question?: string; 
   );
 }
 
-// Several answers are joined with " | "; image answers are shown as images
-function AnswerCell({ answer }: { answer?: string }) {
+// Several answers are joined with " | "; image answers are shown as images.
+// The answer to a text question is shown exactly as it was typed
+function AnswerCell({ answer, plain }: { answer?: string; plain?: boolean }) {
   if (!answer) return null;
+  if (plain) return <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{answer}</span>;
   const parts = answer.includes("|") ? answer.split("|").map((part) => part.trim()) : [answer];
   const render = (part: string) =>
     isImagePath(part) ? (
@@ -111,6 +116,7 @@ interface Row {
   answer?: string;
   correctAnswer?: string | null;
   isCorrect: boolean | null | undefined;
+  isText?: boolean;
   // Correct answer hint under a wrong answer
   showHint: boolean;
   points?: string;
@@ -129,12 +135,12 @@ function AnswerWithHint({ row, t }: { row: Row; t: Record<string, string> }) {
   return (
     <>
       <span className={correctnessClass(row.isCorrect)}>
-        <AnswerCell answer={row.answer} />
+        <AnswerCell answer={row.answer} plain={row.isText} />
       </span>
       {row.showHint && (
         <div className="correct-answer-hint">
           {t.result_correct_header}
-          <AnswerCell answer={row.correctAnswer || undefined} />
+          <AnswerCell answer={row.correctAnswer || undefined} plain={row.isText} />
         </div>
       )}
     </>
@@ -155,6 +161,8 @@ function ResultsList({
 }) {
   const mobile = Grid.useBreakpoint().md === false;
   const unknown = numbered ? t.unknown : "—";
+  // While the correct answers are hidden the server does not say which answers were right: no column of "unknown"
+  const withCorrect = rows.some((row) => row.isCorrect !== undefined && row.isCorrect !== null);
 
   if (mobile) {
     return (
@@ -172,7 +180,7 @@ function ResultsList({
               </div>
               <Flex gap={4} align="center">
                 {withPoints && row.points && <Tag style={{ marginInlineEnd: 0 }}>{row.points}</Tag>}
-                <CorrectMark isCorrect={row.isCorrect} unknown={unknown} />
+                {withCorrect && <CorrectMark isCorrect={row.isCorrect} unknown={unknown} />}
               </Flex>
             </Flex>
             <div className="result-answer">
@@ -211,13 +219,17 @@ function ResultsList({
           ),
         },
         { key: "answer", title: t.your_answer_header, render: (_, row) => <AnswerWithHint row={row} t={t} /> },
-        {
-          key: "correct",
-          title: numbered ? t.correct_header_alt : t.correct_header,
-          align: "center",
-          width: 110,
-          render: (_, row) => <CorrectMark isCorrect={row.isCorrect} unknown={unknown} />,
-        },
+        ...(withCorrect
+          ? [
+              {
+                key: "correct",
+                title: numbered ? t.correct_header_alt : t.correct_header,
+                align: "center" as const,
+                width: 110,
+                render: (_: unknown, row: Row) => <CorrectMark isCorrect={row.isCorrect} unknown={unknown} />,
+              },
+            ]
+          : []),
         ...(withPoints
           ? [{ key: "points", title: t.points_header, width: 80, align: "center" as const, dataIndex: "points" }]
           : []),
@@ -262,9 +274,14 @@ export function FinalResultsView({
     answer: row.selected_answer,
     correctAnswer: row.correct_answer,
     isCorrect: row.is_correct,
+    isText: row.is_text,
     showHint:
       row.is_correct === false && !!row.correct_answer && !!row.selected_answer && (showRightAnswer || hasCorrectAnswers),
-    points: `${formatPoints(row.earned_points !== undefined ? row.earned_points : row.is_correct ? row.points || 1 : 0)}/${formatPoints(row.points || 1)}`,
+    // While the correct answers are hidden: only what the question is worth
+    points:
+      row.is_correct === undefined
+        ? formatPoints(row.points || 1)
+        : `${formatPoints(row.earned_points ?? (row.is_correct ? row.points || 1 : 0))}/${formatPoints(row.points || 1)}`,
   }));
 
   return (
@@ -318,6 +335,7 @@ export function ClientResultsView({
     answer: result.selectedAnswer,
     correctAnswer: result.correctAnswer,
     isCorrect: result.isCorrect,
+    isText: result.isText,
     showHint: result.isCorrect === false && !!result.correctAnswer && showRightAnswer,
   }));
   return (

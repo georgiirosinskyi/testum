@@ -402,7 +402,7 @@ questions:
 - The admin quiz editor refuses such a value with a message naming the question, so nothing is rounded silently
 - Points are tracked and displayed in:
   - Admin overview: shows earned points / total points for each user
-  - Final results: displays points earned along with correct/incorrect count
+  - Final results: displays points earned along with correct/incorrect count (while correct answers are hidden, the question list shows only what each question is worth)
   - Users CSV: includes `earned_points` and `total_points` columns
 - Questions worth something other than 1 point show a trophy indicator (🏆) during the quiz
 
@@ -754,7 +754,7 @@ webquiz --master-key secret123
 Admin app (one page with a menu at the top):
 - `/admin/` - **Overview**: the current quiz (switch, restart, edit, open answers) and a live table of all participants with status, progress per question, points, grade, time left and approval buttons; a click on a row shows each answer the participant gave next to the correct one
 - `/admin/quizzes` - Quiz files as a tree by folders (the `quizzes` folder itself on top, empty folders too), with question count, points, time limit and settings of each quiz: switch, edit, duplicate, unite, delete, download quiz sets; create, rename and delete folders and subfolders, a new quiz goes into the selected folder (the file name field takes the name alone)
-- `/admin/archive` (also `/files/`, `/admin/files`) - Archive: every quiz run with its date, quiz, number of questions and users, share of correct answers and average time per question; a record expands to its files under readable names (answers, users, server log last): view (a resizable window you can drag by its title, as wide as the table up to 90% of the screen), download CSV or XLSX, or download all files of the record as one zip; sending records to another server
+- `/admin/archive` (also `/files/`, `/admin/files`) - Archive: every quiz run with its date, quiz, number of questions and users, share of correct answers and average time per question; a record expands to its files under readable names (answers, users, server log last): view (a resizable window you can drag by its title, as wide as the table up to 90% of the screen; CSV tables can be filtered by question and by user, refreshed while the quiz runs and opened in a new browser window that keeps the filters in its address), download CSV or XLSX, or download all files of the record as one zip; sending records to another server
 - `/admin/settings` - Configuration (form or YAML); the form settings can be exported to `webquiz-settings.yaml` and imported into the form on another server
 - `/admin/access` - URLs for other devices and the SSH tunnel; **For the projector** opens `/admin/projector`, one local network address in huge letters with a QR code for a projector or a TV
 

@@ -356,6 +356,11 @@ export const uk = {
   "files.view": "Переглянути",
   "files.download": "Завантажити",
   "files.view_error": "Помилка: {error}",
+  "csv.all_questions": "Усі питання ({n})",
+  "csv.all_users": "Усі користувачі ({n})",
+  "csv.rows": "Показано рядків: {shown} з {total}",
+  "csv.no_match": "Немає рядків для цих фільтрів",
+  "csv.new_window": "Нове вікно",
   "files.resize": "Потягніть, щоб змінити розмір",
   "files.view_load_error": "Не вдалося завантажити файл: {error}",
 

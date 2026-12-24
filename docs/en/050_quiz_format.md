@@ -73,6 +73,10 @@ Determines whether to show correct answers after **all** students complete the q
 - **`true`** — correct answers are dynamically revealed only after all students finish the quiz
 - **`false`** (default) — correct answers are never shown (if `show_right_answer: false`)
 
+While the correct answers are hidden, the question list on the results screen shows only how many points a question is worth, not how many were earned for it. The total score is always shown.
+
+Write `true` or `false` **without quotes**: `"false"` is text, and the admin panel does not save such a quiz.
+
 ```
 show_right_answer: false            # Hide answers during quiz
 show_answers_on_completion: true    # Reveal after all complete

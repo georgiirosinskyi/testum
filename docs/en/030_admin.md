@@ -138,6 +138,11 @@ Click a record to see its files. They are shown as cards, three in a row (one on
 
 The table view window is as wide as the table, up to 90% of the screen. Drag it by its title, and drag its bottom right corner to resize it.
 
+Above a CSV table there are filters **by question** and **by user** (when the file has these columns). They work together, and the number of shown rows is next to them. Click the cross in a filter to clear it.
+
+- **Refresh** — reads the file again while the quiz is running; the chosen filters stay.
+- **New window** — opens the table in a separate browser window with the same filters. They are kept in the page address, so a page refresh or a bookmark keeps them.
+
 Records without users (for example after saving the settings, which restarts the quiz) are hidden; the **Show records without users** switch shows them too.
 
 Old files from the `data/` and `logs/` folders of earlier versions are not moved and not shown in the archive; they stay on disk as they were.

@@ -517,3 +517,24 @@ questions:
         data = response.json()
         assert data["valid"] is False
         assert any("title" in error and "рядком" in error for error in data["errors"])
+
+
+def test_validate_quiz_show_answers_on_completion_must_be_boolean(temp_dir):
+    """A quoted "false" is text, which would count as true"""
+    quiz = """title: Quiz
+show_answers_on_completion: %s
+questions:
+  - question: "Q?"
+    options: ["A", "B"]
+    correct_answer: 0"""
+    with custom_webquiz_server() as (proc, port):
+        cookies = get_admin_session(port)
+
+        def validate(value):
+            url = f"http://localhost:{port}/api/admin/validate-quiz"
+            return requests.post(url, cookies=cookies, json={"content": quiz % value}).json()
+
+        quoted = validate('"false"')
+        assert quoted["valid"] is False
+        assert any("show_answers_on_completion" in error for error in quoted["errors"])
+        assert validate("false")["valid"] is True

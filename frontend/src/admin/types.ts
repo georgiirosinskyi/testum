@@ -9,6 +9,8 @@ export interface AdminPageData {
   // The projector page: the one local address picked for it and the current quiz title, when it was opened
   projectorUrl?: string | null;
   currentQuizTitle?: string | null;
+  // Left-aligned headers of the CSV table page
+  csvLeftColumns?: string[];
   configPath: string | null;
   configContent: string | null;
   configData: ConfigData | null;

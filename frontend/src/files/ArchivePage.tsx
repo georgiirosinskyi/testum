@@ -83,6 +83,8 @@ function RunFiles({
                       title: `${title} · ${run.name}`,
                       mode: viewMode(file.name),
                       leftColumns,
+                      run: run.name,
+                      filename: file.name,
                     })
                   }
                 >

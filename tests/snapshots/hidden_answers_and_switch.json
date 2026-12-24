@@ -151,7 +151,7 @@
               "selected_answer": "A",
               "time_taken": "<seconds>",
               "points": 1,
-              "earned_points": 1
+              "is_text": false
             },
             {
               "question": "Two",
@@ -161,7 +161,7 @@
               "selected_answer": "y",
               "time_taken": "<seconds>",
               "points": 1,
-              "earned_points": 0
+              "is_text": true
             }
           ],
           "correct_count": 1,
@@ -236,7 +236,8 @@
               "is_correct": true,
               "time_taken": "<seconds>",
               "points": 1,
-              "earned_points": 1
+              "earned_points": 1,
+              "is_text": false
             },
             {
               "question": "Two",
@@ -248,7 +249,8 @@
               "is_correct": false,
               "time_taken": "<seconds>",
               "points": 1,
-              "earned_points": 0
+              "earned_points": 0,
+              "is_text": true
             }
           ],
           "correct_count": 1,

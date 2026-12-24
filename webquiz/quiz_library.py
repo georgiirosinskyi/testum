@@ -106,6 +106,8 @@ def unite_quizzes(quizzes_data):
     """
     # Every setting of the first quiz, also ones added to the format later
     united_quiz = {"title": "United Quiz", **quizzes_data[0], "questions": []}
+    # Not a setting of a quiz: it belongs to a question and stays there
+    united_quiz.pop("min_correct", None)
 
     # Combine questions from all quizzes
     seen_questions = set()  # Track duplicate questions by text+file

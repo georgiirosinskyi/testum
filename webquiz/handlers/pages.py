@@ -16,6 +16,7 @@ from ..utils import (
     pick_projector_ip,
     render_ui_page,
 )
+from .archive import left_aligned_headers
 
 logger = logging.getLogger(__name__)
 
@@ -106,6 +107,8 @@ async def serve_admin_page(server, request):
         # one local address, the current quiz title
         "projectorUrl": projector_url(server, interfaces),
         "currentQuizTitle": server.run.quiz.title if server.current_quiz_file else None,
+        # For the page of one archive CSV (/admin/csv/{run}/{file})
+        "csvLeftColumns": sorted(left_aligned_headers(server)),
         **config_page_data(server.config.config_path),  # Config file for the settings form
     }
     return render_ui_page(server.templates.get("ui/admin.html"), server._ui_page_data(page))

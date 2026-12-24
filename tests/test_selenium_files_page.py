@@ -219,3 +219,67 @@ def test_quiz_page_has_dark_background_by_default(browser):
         assert color == "rgb(31, 41, 55)"
         assert browser.execute_script("return document.body.style.backgroundImage") == ""
         assert "dark-background" in browser.find_element(By.TAG_NAME, "body").get_attribute("class")
+
+
+@skip_if_selenium_disabled
+def test_csv_table_filters_reload_and_new_window(browser):
+    """Filters by question and user, reading the file again, and the table in its own window"""
+    quiz = {
+        "default.yaml": {
+            "title": "Filters",
+            "questions": [
+                {"question": "First?", "options": ["A", "B"], "correct_answer": 0},
+                {"question": "Second?", "options": ["A", "B"], "correct_answer": 0},
+            ],
+        }
+    }
+
+    def pick(test_id, text):
+        browser.find_element(By.CSS_SELECTOR, f'[data-testid="{test_id}"]').click()
+        option = f"//div[contains(@class, 'ant-select-item-option')][@title='{text}']"
+        WebDriverWait(browser, 10).until(lambda d: d.find_element(By.XPATH, option)).click()
+
+    def wait_for_count(text):
+        WebDriverWait(browser, 10).until(
+            lambda d: d.find_element(By.CSS_SELECTOR, '[data-testid="csv-row-count"]').text == text
+        )
+
+    with custom_webquiz_server(config={"language": "en"}, quizzes=quiz) as (proc, port):
+        base_url = f"http://localhost:{port}"
+
+        def answer(user_id, question_id):
+            data = {"user_id": user_id, "question_id": question_id, "selected_answer": 0}
+            assert requests.post(f"{base_url}/api/submit-answer", json=data).status_code == 200
+
+        ids = {}
+        for name in ("Olena", "Petro"):
+            ids[name] = requests.post(f"{base_url}/api/register", json={"username": name}).json()["user_id"]
+            answer(ids[name], 1)
+
+        login(browser, base_url)
+        browser.find_element(By.XPATH, "//div[@data-testid='archive-table']//tr[.//*[text()='Filters']]").click()
+        card = WebDriverWait(browser, 10).until(
+            lambda d: d.find_element(By.CSS_SELECTOR, '[data-testid="archive-file"][data-file="answers.csv"]')
+        )
+        card.find_element(By.XPATH, ".//button[contains(., 'View')]").click()
+        wait_for_count("Rows shown: 2 of 2")
+        wait_for_modal(browser)
+
+        pick("csv-user-filter", "Olena")
+        wait_for_count("Rows shown: 1 of 2")
+        table = browser.find_element(By.CSS_SELECTOR, '[data-testid="csv-table"]').get_attribute("textContent")
+        assert "Olena" in table and "Petro" not in table
+
+        # The filter stays after reading the file again
+        answer(ids["Olena"], 2)
+        browser.find_element(By.CSS_SELECTOR, '[data-testid="csv-reload"]').click()
+        wait_for_count("Rows shown: 2 of 3")
+        pick("csv-question-filter", "Second?")
+        wait_for_count("Rows shown: 1 of 3")
+
+        # The page of the table starts with the same filters and keeps them after a refresh
+        browser.get(browser.find_element(By.CSS_SELECTOR, '[data-testid="csv-new-window"]').get_attribute("href"))
+        WebDriverWait(browser, 10).until(lambda d: d.find_elements(By.CSS_SELECTOR, '[data-testid="csv-page"]'))
+        wait_for_count("Rows shown: 1 of 3")
+        browser.refresh()
+        wait_for_count("Rows shown: 1 of 3")

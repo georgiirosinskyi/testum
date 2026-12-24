@@ -1,8 +1,9 @@
-import { useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { Alert, Empty, Modal, Spin, Table } from "antd";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { Alert, App, Modal, Spin } from "antd";
 import { apiText } from "../shared/api";
 import { t } from "../shared/i18n";
 import { csvColumnWidths, parseCsv } from "../shared/format";
+import { CsvTable } from "./CsvTable";
 
 export interface ViewRequest {
   url: string;
@@ -10,6 +11,9 @@ export interface ViewRequest {
   mode: "text" | "table";
   // Headers of free-text columns (name, registration fields, question and answers): left-aligned, the rest centered
   leftColumns?: string[];
+  // The archive file of a table, for its own page
+  run?: string;
+  filename?: string;
 }
 
 // Room the modal needs around the table: the content padding (24px on each side) and the table's scrollbar
@@ -24,39 +28,12 @@ export function viewerWidth(tableWidth: number | null, windowWidth: number): num
   return Math.max(Math.min(MIN_WIDTH, max), Math.min(tableWidth + MODAL_PADDING, max));
 }
 
-function CsvTable({ text, leftColumns = [], height }: { text: string; leftColumns?: string[]; height: number | null }) {
-  const rows = parseCsv(text);
-  if (rows.length === 0) return <Empty description={t("common.no_data")} />;
-  const [header, ...body] = rows;
-  // Fixed widths: with a fixed header antd draws the header and the body as two tables,
-  // which only stay aligned when every column has a width
-  const widths = csvColumnWidths(rows);
-  return (
-    <Table
-      data-testid="csv-table"
-      size="small"
-      bordered
-      pagination={false}
-      tableLayout="fixed"
-      // A resized modal gives its body height to the table; 40px is the header row
-      scroll={{ x: widths.reduce((sum, width) => sum + width, 0), y: height ? Math.max(height - 40, 60) : "calc(80vh - 160px)" }}
-      rowKey="__row"
-      dataSource={body.map((row, index) => ({ __row: index, ...Object.fromEntries(row.map((cell, i) => [i, cell])) }))}
-      columns={widths.map((width, i) => ({
-        key: i,
-        dataIndex: String(i),
-        title: header[i] ?? "",
-        width,
-        align: leftColumns.includes(header[i] ?? "") ? ("left" as const) : ("center" as const),
-        // Headers are always centered
-        onHeaderCell: () => ({ style: { textAlign: "center" as const } }),
-        ellipsis: { showTitle: true },
-      }))}
-    />
-  );
-}
-
 export function FileViewerModal({ request, onClose }: { request: ViewRequest | null; onClose: () => void }) {
+  const { message } = App.useApp();
+  const [reloading, setReloading] = useState(false);
+  // The file shown now: an answer to a reload of an earlier one is dropped
+  const shown = useRef(request);
+  shown.current = request;
   const [content, setContent] = useState<{ text?: string; error?: string } | null>(null);
   // Offset after dragging by the title, and the size after resizing by the corner (null: not resized yet)
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -71,6 +48,22 @@ export function FileViewerModal({ request, onClose }: { request: ViewRequest | n
       .then((result) => setContent(result.ok ? { text: result.text } : { error: t("files.view_error", { error: result.error || "" }) }))
       .catch((error) => setContent({ error: t("files.view_load_error", { error: error.message }) }));
   }, [request]);
+
+  // Reads the file again (the current run keeps growing); the filters and the old rows stay meanwhile
+  const reload = async () => {
+    if (!request) return;
+    setReloading(true);
+    try {
+      const result = await apiText(request.url);
+      if (shown.current !== request) return;
+      if (result.ok) setContent({ text: result.text });
+      else message.error(t("files.view_error", { error: result.error || "" }));
+    } catch (error) {
+      message.error(t("files.view_load_error", { error: (error as Error).message }));
+    } finally {
+      setReloading(false);
+    }
+  };
 
   const rows = request?.mode === "table" && content?.text ? parseCsv(content.text) : [];
   const tableWidth = rows.length > 0 ? csvColumnWidths(rows).reduce((sum, width) => sum + width, 0) : null;
@@ -133,7 +126,15 @@ export function FileViewerModal({ request, onClose }: { request: ViewRequest | n
       ) : content.error ? (
         <Alert type="error" title={content.error} />
       ) : request?.mode === "table" ? (
-        <CsvTable text={content.text || ""} leftColumns={request.leftColumns} height={size?.height ?? null} />
+        <CsvTable
+          text={content.text || ""}
+          leftColumns={request.leftColumns}
+          height={size ? `${size.height}px` : "80vh - 80px"}
+          run={request.run}
+          filename={request.filename}
+          reloading={reloading}
+          onReload={reload}
+        />
       ) : (
         <pre className="file-content" data-testid="file-content">
           {content.text}

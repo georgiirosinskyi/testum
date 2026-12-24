@@ -37,6 +37,39 @@ export const archiveFileUrl = (run: string, filename: string, download?: "file" 
   `/api/admin/archive/${encodeURIComponent(run)}/${encodeURIComponent(filename)}` +
   (download === "xlsx" ? "?download=1&format=xlsx" : download ? "?download=1" : "");
 
+// Filters of the CSV table view: a question text and a user's name
+export interface CsvFilters {
+  question?: string;
+  user?: string;
+}
+
+// The table view of a CSV file as a page of its own; the filters are kept in its address
+const CSV_PAGE = "/admin/csv/";
+
+export function csvPageUrl(run: string, filename: string, filters: CsvFilters = {}): string {
+  const params = new URLSearchParams();
+  if (filters.question) params.set("question", filters.question);
+  if (filters.user) params.set("user", filters.user);
+  const query = params.toString();
+  return `${CSV_PAGE}${encodeURIComponent(run)}/${encodeURIComponent(filename)}${query ? `?${query}` : ""}`;
+}
+
+export function parseCsvPage(pathname: string, search: string): { run: string; filename: string; filters: CsvFilters } | null {
+  if (!pathname.startsWith(CSV_PAGE)) return null;
+  const parts = pathname.slice(CSV_PAGE.length).split("/");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const params = new URLSearchParams(search);
+  try {
+    return {
+      run: decodeURIComponent(parts[0]),
+      filename: decodeURIComponent(parts[1]),
+      filters: { question: params.get("question") || undefined, user: params.get("user") || undefined },
+    };
+  } catch {
+    return null; // a broken %-sequence
+  }
+}
+
 // All files of a run in one zip
 export const archiveZipUrl = (run: string) => `/api/admin/archive-zip/${encodeURIComponent(run)}`;
 

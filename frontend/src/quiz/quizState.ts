@@ -130,6 +130,7 @@ function clientResult(question: QuizQuestion, answer: Answer, feedback: Feedback
           : options[answer],
     isCorrect: feedback ? feedback.isCorrect : null,
     correctAnswer: null,
+    isText: typeof answer === "string",
   };
 }
 

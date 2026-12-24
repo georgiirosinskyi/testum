@@ -397,7 +397,7 @@ def test_unite_with_yaml_extension_in_name(temp_dir):
 
 
 def test_unite_preserves_optional_config_fields(temp_dir):
-    """Test description, min_correct, show_answers_on_completion preserved."""
+    """Description and show_answers_on_completion are preserved; min_correct belongs to a question and is not copied."""
     quizzes = {
         "quiz1.yaml": {
             "title": "Quiz 1",
@@ -430,7 +430,7 @@ def test_unite_preserves_optional_config_fields(temp_dir):
             united_quiz = yaml.safe_load(f)
 
         assert united_quiz["description"] == "Test description"
-        assert united_quiz["min_correct"] == 2
+        assert "min_correct" not in united_quiz
         assert united_quiz["show_answers_on_completion"] is True
 
 

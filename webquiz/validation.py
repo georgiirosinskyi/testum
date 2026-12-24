@@ -161,6 +161,9 @@ def validate_quiz_data(data, t, errors=None):
     if "randomize_questions" in data and not isinstance(data["randomize_questions"], bool):
         errors.append(t("quiz_field_bool", field="randomize_questions"))
 
+    if "show_answers_on_completion" in data and not isinstance(data["show_answers_on_completion"], bool):
+        errors.append(t("quiz_field_bool", field="show_answers_on_completion"))
+
     if "show_final_list" in data and not isinstance(data["show_final_list"], bool):
         errors.append(t("quiz_field_bool", field="show_final_list"))
 

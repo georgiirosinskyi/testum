@@ -584,7 +584,8 @@
               "is_correct": true,
               "time_taken": "<seconds>",
               "points": 1,
-              "earned_points": 1
+              "earned_points": 1,
+              "is_text": false
             },
             {
               "question": "Кілька, з комою і \"лапками\"",
@@ -596,7 +597,8 @@
               "is_correct": true,
               "time_taken": "<seconds>",
               "points": 2.5,
-              "earned_points": 2.5
+              "earned_points": 2.5,
+              "is_text": false
             },
             {
               "question": "Мінімум один",
@@ -608,7 +610,8 @@
               "is_correct": true,
               "time_taken": "<seconds>",
               "points": 1,
-              "earned_points": 1
+              "earned_points": 1,
+              "is_text": false
             },
             {
               "question": "Перевірка кодом",
@@ -620,7 +623,8 @@
               "is_correct": true,
               "time_taken": "<seconds>",
               "points": 0.1,
-              "earned_points": 0.1
+              "earned_points": 0.1,
+              "is_text": true
             },
             {
               "question": "Точний збіг",
@@ -632,7 +636,8 @@
               "is_correct": true,
               "time_taken": "<seconds>",
               "points": 0.2,
-              "earned_points": 0.2
+              "earned_points": 0.2,
+              "is_text": true
             }
           ],
           "correct_count": 5,
@@ -689,7 +694,8 @@
               "is_correct": false,
               "time_taken": "<seconds>",
               "points": 1,
-              "earned_points": 0
+              "earned_points": 0,
+              "is_text": false
             },
             {
               "question": "Кілька, з комою і \"лапками\"",
@@ -701,7 +707,8 @@
               "is_correct": false,
               "time_taken": "<seconds>",
               "points": 2.5,
-              "earned_points": 0
+              "earned_points": 0,
+              "is_text": false
             },
             {
               "question": "Мінімум один",
@@ -713,7 +720,8 @@
               "is_correct": false,
               "time_taken": -1,
               "points": 1,
-              "earned_points": 0
+              "earned_points": 0,
+              "is_text": false
             },
             {
               "question": "Перевірка кодом",
@@ -726,6 +734,7 @@
               "time_taken": "<seconds>",
               "points": 0.1,
               "earned_points": 0,
+              "is_text": true,
               "checker_error": "invalid literal for int() with base 10: 'сорок'"
             },
             {
@@ -738,7 +747,8 @@
               "is_correct": false,
               "time_taken": -1,
               "points": 0.2,
-              "earned_points": 0
+              "earned_points": 0,
+              "is_text": true
             }
           ],
           "correct_count": 0,

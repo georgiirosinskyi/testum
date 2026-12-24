@@ -465,3 +465,39 @@ def test_no_students_edge_case():
         assert verify_response.status_code == 200
         data = verify_response.json()
         assert data["valid"] is False
+
+
+def test_question_results_do_not_tell_correctness_while_hidden():
+    """Earned points and checker errors would tell which answers were right"""
+    quiz_data = {
+        "default.yaml": {
+            "title": "Hidden points",
+            "show_right_answer": False,
+            "show_answers_on_completion": True,
+            "questions": [
+                {"question": "Q1", "options": ["A", "B"], "correct_answer": 0, "points": 2},
+                {"question": "Q2", "checker": "assert int(user_answer) == 4", "correct_value": "4", "points": 3},
+            ],
+        }
+    }
+    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+        base_url = f"http://localhost:{port}"
+        ids = [requests.post(f"{base_url}/api/register", json={"username": n}).json()["user_id"] for n in ("a", "b")]
+
+        def finish(user_id):
+            for question_id, answer in ((1, 0), (2, "5")):
+                data = {"user_id": user_id, "question_id": question_id, "selected_answer": answer}
+                assert requests.post(f"{base_url}/api/submit-answer", json=data).status_code == 200
+
+        def results():
+            return requests.get(f"{base_url}/api/verify-user/{ids[0]}").json()["final_results"]
+
+        finish(ids[0])
+        hidden = results()
+        assert hidden["earned_points"] == 2  # the total stays
+        for row in hidden["test_results"]:
+            assert not {"is_correct", "correct_answer", "earned_points", "checker_error"} & set(row)
+        assert [row["points"] for row in hidden["test_results"]] == [2, 3]
+
+        finish(ids[1])
+        assert [row["earned_points"] for row in results()["test_results"]] == [2, 0]
