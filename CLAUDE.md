@@ -255,7 +255,7 @@ webquiz-stress-test -c 50
 ## Release
 **Trigger**: GitHub Actions → "Release and Deploy to PyPI" → Enter version (X.Y.Z)
 
-**Process**: Build frontend (Node 22, `npm ci && npm run build`) → Build binaries (Linux, macOS Intel/ARM64, Windows) → Build Windows installer (Inno Setup) → Update versions → Generate PDFs (uk/en) → Publish to PyPI → Create GitHub release with 9 assets (2 Python packages + 4 zipped binaries + 1 Windows installer + 2 PDFs) → Deploy GitHub Pages
+**Process**: Build frontend (Node 22, `npm ci && npm run build`) → Build binaries (Linux, macOS Intel/ARM64, Windows) and start each one (`.github/scripts/check_binary.py`: `/` and `/admin/` must answer 200, else no release) → Build Windows installer (Inno Setup) → Update versions → Generate PDFs (uk/en) → Publish to PyPI → Create GitHub release with 9 assets (2 Python packages + 4 zipped binaries + 1 Windows installer + 2 PDFs) → Deploy GitHub Pages
 
 **Note**: macOS builds on separate runners (macos-15-intel Intel, macos-15 ARM64)
 

@@ -127,6 +127,9 @@ jobs:
       if: runner.os == 'Windows'
       run: move dist\webquiz.exe dist\${{ matrix.binary_name }}
 
+    - name: Check that the binary starts
+      run: python .github/scripts/check_binary.py dist/${{ matrix.binary_name }}
+
     - name: Create zip archive (Linux/macOS)
       if: runner.os != 'Windows'
       run: |
