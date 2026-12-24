@@ -8,6 +8,14 @@ import os
 import yaml
 from contextlib import contextmanager
 
+
+def pytest_collection_modifyitems(items):
+    """Mark the tests that open a browser, so `-m selenium` runs only them."""
+    for item in items:
+        if "browser" in getattr(item, "fixturenames", ()):
+            item.add_marker(pytest.mark.selenium)
+
+
 # Test servers listen on IPv4 only. On Windows "localhost" resolves to ::1 first,
 # and every refused IPv6 attempt costs ~2s before the IPv4 fallback, so tests
 # resolve "localhost" to IPv4 only.

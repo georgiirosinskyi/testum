@@ -64,6 +64,9 @@ def browser():
         # Cleanup
         driver.quit()
     except Exception as e:
+        # On CI a skip would turn the selenium job green without a single test run
+        if os.getenv("CI"):
+            raise
         pytest.skip(f"Chrome/Chromium browser not available: {e}")
 
 

@@ -94,6 +94,9 @@ Control test behavior with environment variables:
 # Skip Selenium tests entirely (useful for CI environments without browser)
 SKIP_SELENIUM=true pytest tests/ -v
 
+# Run only Selenium tests
+pytest tests/ -v -m selenium
+
 # Show browser window during tests (for debugging and development)
 SHOW_BROWSER=true pytest tests/test_user_journey_selenium.py -v
 

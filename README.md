@@ -328,7 +328,7 @@ The project has **900+ Python tests** in more than 70 files, covering among othe
 - **Selenium Tests**: End-to-end browser testing
 - **Auto-Advance**: Automatic progression behavior
 
-GitHub Actions runs the tests on every push and pull request to `master`: Python 3.11, 3.12 and 3.13, Selenium and coverage on 3.11.
+GitHub Actions runs the tests on every push and pull request to `master`: Python 3.11, 3.12 and 3.13 without a browser (coverage on 3.11), and the Selenium tests in a separate `selenium` job.
 
 ## 🔥 Stress Testing
 

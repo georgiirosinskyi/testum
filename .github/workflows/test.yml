@@ -58,7 +58,7 @@ jobs:
       run: |
         poetry run pytest tests/ -v --tb=short --cov=testum --cov-report=term-missing --cov-report=xml
       env:
-        SKIP_SELENIUM: "false"
+        SKIP_SELENIUM: "true"
         PYTEST_XDIST_WORKER: gw${{ strategy.job-index }}
 
     - name: Run tests without coverage (Python 3.12+)
@@ -68,3 +68,52 @@ jobs:
       env:
         SKIP_SELENIUM: "true"
         PYTEST_XDIST_WORKER: gw${{ strategy.job-index }}
+
+  # The pages in Chrome: slow and the same for every Python version, so they run once
+  selenium:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: frontend/package-lock.json
+
+    - name: Build frontend
+      working-directory: frontend
+      run: |
+        npm ci
+        npm run build
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install Poetry
+      # pip instead of snok/install-poetry: its installer download (install.python-poetry.org) answers 403
+      run: |
+        python -m pip install poetry==2.5.3
+        poetry config virtualenvs.create true
+        poetry config virtualenvs.in-project true
+
+    - name: Load cached venv
+      id: cached-poetry-dependencies
+      uses: actions/cache@v3
+      with:
+        path: .venv
+        key: venv-${{ runner.os }}-3.11-${{ hashFiles('**/poetry.lock') }}
+
+    - name: Install dependencies
+      run: |
+        poetry install --no-interaction --no-ansi
+
+    - name: Run Selenium tests
+      run: |
+        poetry run python -m pytest tests/ -v --tb=short -m selenium
+      env:
+        SKIP_SELENIUM: "false"

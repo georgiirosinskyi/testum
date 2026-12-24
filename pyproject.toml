@@ -81,6 +81,9 @@ norecursedirs = [
     "testum",
 ]
 asyncio_mode = "auto"
+markers = [
+    "selenium: tests of the pages in Chrome (set for every test that uses the browser fixture)",
+]
 
 [tool.poetry.urls]
 "Bug Tracker" = "https://github.com/georgiirosinskyi/testum/issues"
