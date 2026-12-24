@@ -6,7 +6,7 @@ import requests
 from conftest import custom_webquiz_server
 from webquiz.config import WebQuizConfig
 from webquiz.handlers.admin_auth import LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS, is_master_key, login_wait_seconds
-from webquiz.server import TestingServer
+from webquiz.server import QuizServer
 
 QUIZ = {
     "title": "Validation",
@@ -93,7 +93,7 @@ def test_successful_login_forgets_wrong_keys():
 
 
 def test_login_wait_ends_with_the_window_and_is_per_address(monkeypatch):
-    server = TestingServer(WebQuizConfig())
+    server = QuizServer(WebQuizConfig())
     now = 1000.0
     monkeypatch.setattr("webquiz.handlers.admin_auth.time.monotonic", lambda: now)
     server.login_failures["10.0.0.1"] = [now] * LOGIN_MAX_FAILURES
@@ -118,6 +118,6 @@ def test_login_wait_ends_with_the_window_and_is_per_address(monkeypatch):
     ],
 )
 def test_master_key_comparison(master_key, provided, expected):
-    server = TestingServer(WebQuizConfig())
+    server = QuizServer(WebQuizConfig())
     server.master_key = master_key
     assert is_master_key(server, provided) is expected

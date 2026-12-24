@@ -75,9 +75,9 @@ HANDLER_MODULES = (
 )
 
 
-class TestingServer:
+class QuizServer:
     def __init__(self, config: WebQuizConfig):
-        """Initialize testing server with configuration.
+        """Initialize the server with its configuration.
 
         Args:
             config: WebQuizConfig object with server settings
@@ -723,7 +723,7 @@ class TestingServer:
 async def create_app(config: WebQuizConfig):
     """Create and configure the application"""
 
-    server = TestingServer(config)
+    server = QuizServer(config)
 
     # The log goes into the folder of the current run (startup lines wait for the first run)
     logging.basicConfig(

@@ -11,7 +11,7 @@ import requests
 
 from webquiz.checker_runner import checker_violation, run_checker
 from webquiz.config import WebQuizConfig
-from webquiz.server import TestingServer
+from webquiz.server import QuizServer
 from tests.conftest import custom_webquiz_server
 
 ESCAPES = [
@@ -51,7 +51,7 @@ def test_ordinary_checkers_are_allowed(code):
 
 
 def test_quiz_validation_rejects_a_forbidden_checker():
-    server = TestingServer(WebQuizConfig())
+    server = QuizServer(WebQuizConfig())
     errors = []
     quiz = {"questions": [{"question": "Q", "correct_value": "1", "checker": "().__class__"}]}
     assert server._validate_quiz_data(quiz, errors) is False
