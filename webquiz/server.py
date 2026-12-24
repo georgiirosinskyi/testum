@@ -11,7 +11,6 @@ import shutil
 import random
 import secrets
 import math
-import re
 import time
 from datetime import datetime, timedelta
 from urllib.parse import quote
@@ -38,6 +37,7 @@ from .grading import (
     sort_marks,
     validate_answer,
 )
+from .quiz_library import QuizLibrary, is_safe_filename, unite_quizzes, with_quiz_extension, write_quiz_file
 from .run_writer import RunData, RunWriter
 from .utils import (  # noqa: F401 (some names are only re-exported for the CLI and the tests)
     UI_DATA_MARKER,
@@ -226,6 +226,7 @@ class TestingServer:
         """
         self.config = config
         self.quizzes_dir = config.paths.quizzes_dir
+        self.library = QuizLibrary(self.quizzes_dir)  # Quiz files and folders
         self.master_key = config.admin.master_key
         self.admin_config = config.admin  # Store admin config for IP whitelist access
         self.current_quiz_file = None  # Will be set when quiz is selected
@@ -475,135 +476,13 @@ class TestingServer:
         except Exception as e:
             logger.error(f"Failed to restart quiz after config change: {e}")
 
-    def _resolve_quiz_path(self, filename):
-        """Return the absolute path of a quiz file, or None when the name is not a quiz inside quizzes_dir.
-
-        Quizzes may live in subfolders, so the name is a relative path ("grade5/math.yaml");
-        backslashes are accepted as separators.
-        """
-        if not filename or not isinstance(filename, str):
-            return None
-        name = filename.replace("\\", "/")
-        if not name.endswith((".yaml", ".yml")) or name.startswith("/") or os.path.isabs(name):
-            return None
-        base = os.path.realpath(self.quizzes_dir)
-        path = os.path.realpath(os.path.join(base, *name.split("/")))
-        if os.path.commonpath([base, path]) != base or path == base:
-            return None
-        return path
-
-    @staticmethod
-    def _with_quiz_extension(filename):
-        """Append .yaml unless the name already ends with .yaml or .yml."""
-        return filename if filename.endswith((".yaml", ".yml")) else filename + ".yaml"
-
-    @staticmethod
-    def _ensure_parent_dir(path):
-        """Create the folder a new quiz file goes into (quizzes may live in subfolders)."""
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-
-    def _quiz_relative_name(self, path):
-        """Return the quiz name relative to quizzes_dir with forward slashes."""
-        return Path(os.path.relpath(path, self.quizzes_dir)).as_posix()
-
     def _current_quiz_name(self):
         """Return the active quiz name relative to quizzes_dir (forward slashes), or None."""
-        return self._quiz_relative_name(self.current_quiz_file) if self.current_quiz_file else None
+        return self.library.relative_name(self.current_quiz_file) if self.current_quiz_file else None
 
     def _is_current_quiz(self, filename):
-        path = self._resolve_quiz_path(filename)
+        path = self.library.resolve(filename)
         return bool(self.current_quiz_file and path) and os.path.realpath(self.current_quiz_file) == path
-
-    @staticmethod
-    def _quiz_list_entry(quizzes_path: Path, quiz_path: Path) -> dict:
-        """One quiz of the admin list: name, title and the settings shown next to it (None when unreadable)."""
-        info = {"filename": quiz_path.relative_to(quizzes_path).as_posix(), "title": None}
-        try:
-            with open(quiz_path, "r", encoding="utf-8") as f:
-                data = yaml.safe_load(f)
-        except Exception:
-            return info
-        if not isinstance(data, dict):
-            return info
-        questions = data.get("questions")
-        questions = [q for q in questions if isinstance(q, dict)] if isinstance(questions, list) else []
-        try:
-            total_points = sum_points(q.get("points", 1) for q in questions)
-        except (TypeError, ValueError):
-            total_points = None
-        time_limit = data.get("time_limit", 0)
-        info.update(
-            {
-                "title": data.get("title"),
-                "total_questions": len(questions),
-                "total_points": total_points,
-                "time_limit": time_limit if isinstance(time_limit, (int, float)) and not isinstance(time_limit, bool) else 0,
-                "randomize_questions": bool(data.get("randomize_questions", False)),
-                "allow_skip_questions": bool(data.get("allow_skip_questions", False)),
-                "show_right_answer": bool(data.get("show_right_answer", True)),
-                "show_answers_on_completion": bool(data.get("show_answers_on_completion", False)),
-                "show_final_list": bool(data.get("show_final_list", True)),
-            }
-        )
-        return info
-
-    async def list_available_quizzes(self):
-        """List all available quiz files in quizzes directory (subfolders included) with titles and settings.
-
-        Returns:
-            List of dicts (see _quiz_list_entry) sorted by filename
-        """
-        quiz_files = {}
-        quizzes_path = Path(self.quizzes_dir)
-        if quizzes_path.exists():
-            for pattern in ("*.yaml", "*.yml"):
-                for quiz_path in quizzes_path.rglob(pattern):
-                    if "imgs" in quiz_path.parts or "attach" in quiz_path.parts:
-                        continue
-                    filename = quiz_path.relative_to(quizzes_path).as_posix()
-                    if filename not in quiz_files:
-                        quiz_files[filename] = self._quiz_list_entry(quizzes_path, quiz_path)
-        return sorted(quiz_files.values(), key=lambda x: x["filename"])
-
-    # Folders of quizzes/ that hold images and attachments, not quizzes
-    MEDIA_FOLDERS = ("imgs", "attach")
-
-    def list_quiz_folders(self):
-        """All folders under quizzes/ ("grade5/", "grade5/algebra/"), empty ones included, without imgs/ and attach/."""
-        folders = []
-        for root, dirs, _files in os.walk(self.quizzes_dir):
-            relative = Path(os.path.relpath(root, self.quizzes_dir))
-            if relative == Path("."):
-                dirs[:] = [name for name in dirs if name not in self.MEDIA_FOLDERS]
-                continue
-            folders.append(relative.as_posix() + "/")
-        return sorted(folders)
-
-    def _resolve_new_folder(self, folder):
-        """Absolute path and "a/b/" name of a folder to create, or None when the name is not allowed."""
-        if not isinstance(folder, str):
-            return None
-        name = folder.replace("\\", "/").strip()
-        if name.startswith("/"):
-            return None
-        parts = name.rstrip("/").split("/")
-        if any(not self._is_valid_folder_part(part) for part in parts) or parts[0] in self.MEDIA_FOLDERS:
-            return None
-        base = os.path.realpath(self.quizzes_dir)
-        path = os.path.realpath(os.path.join(base, *parts))
-        if os.path.commonpath([base, path]) != base or path == base:
-            return None
-        return path, "/".join(parts) + "/"
-
-    @staticmethod
-    def _is_valid_folder_part(part):
-        # Names Windows accepts too: no reserved characters, no trailing dot or space, not "." or ".."
-        return (
-            bool(part.strip())
-            and part not in (".", "..")
-            and not part.endswith((".", " "))
-            and not re.search(r'[<>:"/\\|?*\x00-\x1f]', part)
-        )
 
     async def switch_quiz(self, quiz_filename: str):
         """Switch to a different quiz file and reset server state.
@@ -617,10 +496,10 @@ class TestingServer:
         Raises:
             ValueError: If quiz file doesn't exist
         """
-        resolved_path = self._resolve_quiz_path(quiz_filename)
+        resolved_path = self.library.resolve(quiz_filename)
         if not resolved_path or not os.path.exists(resolved_path):
             raise ValueError(f"Quiz file not found: {quiz_filename}")
-        quiz_filename = self._quiz_relative_name(resolved_path)
+        quiz_filename = self.library.relative_name(resolved_path)
         quiz_path = os.path.join(self.quizzes_dir, *quiz_filename.split("/"))
 
         async with self.run_writer.lock:
@@ -669,7 +548,7 @@ class TestingServer:
         index_path = f"{self.static_dir}/index.html"
 
         # Get list of available quizzes for display
-        available_quizzes = await self.list_available_quizzes()
+        available_quizzes = self.library.list_quizzes()
         quiz_list_html = ""
         for quiz in available_quizzes:
             if quiz["title"]:
@@ -831,7 +710,7 @@ class TestingServer:
             logger.info(f"Created quizzes directory: {self.quizzes_dir}")
 
         # Get available quiz files
-        available_quizzes = await self.list_available_quizzes()
+        available_quizzes = self.library.list_quizzes()
         quiz_filenames = [q["filename"] for q in available_quizzes]
 
         if not available_quizzes:
@@ -2120,11 +1999,11 @@ class TestingServer:
         Returns:
             JSON response with list of quiz files and current quiz
         """
-        quizzes = await self.list_available_quizzes()
+        quizzes = self.library.list_quizzes()
         return web.json_response(
             {
                 "quizzes": quizzes,
-                "folders": self.list_quiz_folders(),
+                "folders": self.library.list_folders(),
                 "current_quiz": self._current_quiz_name(),
                 "force_all_completed": self.force_all_completed,
                 "show_answers_on_completion": self.show_answers_on_completion,
@@ -2392,7 +2271,7 @@ class TestingServer:
             JSON response with quiz content (raw YAML and parsed)
         """
         filename = request.match_info["filename"]
-        quiz_path = self._resolve_quiz_path(filename)
+        quiz_path = self.library.resolve(filename)
         if not quiz_path:
             return web.json_response({"error": self._t("invalid_quiz_filename")}, status=400)
 
@@ -2417,7 +2296,7 @@ class TestingServer:
     async def admin_create_folder(self, request):
         """Create a folder (subfolders too) in quizzes/ for new quizzes: {folder: "grade5/algebra"}."""
         data = await request.json()
-        resolved = self._resolve_new_folder(data.get("folder"))
+        resolved = self.library.resolve_folder(data.get("folder"))
         if not resolved:
             return web.json_response({"error": self._t("invalid_folder_name")}, status=400)
         path, folder = resolved
@@ -2429,7 +2308,7 @@ class TestingServer:
 
     def _existing_folder(self, folder):
         """(path, "a/b/") of an existing quiz folder, or a json error response (quizzes/ itself is not allowed)."""
-        resolved = self._resolve_new_folder(folder)
+        resolved = self.library.resolve_folder(folder)
         if not resolved:
             return web.json_response({"error": self._t("invalid_folder_name")}, status=400)
         if not os.path.isdir(resolved[0]):
@@ -2452,7 +2331,7 @@ class TestingServer:
         parent = folder[: folder.rstrip("/").rfind("/") + 1]
         if not isinstance(new_name, str) or not new_name.strip() or "/" in new_name or "\\" in new_name:
             return web.json_response({"error": self._t("invalid_folder_name")}, status=400)
-        resolved = self._resolve_new_folder(parent + new_name.strip())
+        resolved = self.library.resolve_folder(parent + new_name.strip())
         if not resolved:
             return web.json_response({"error": self._t("invalid_folder_name")}, status=400)
         new_path, new_folder = resolved
@@ -2500,8 +2379,8 @@ class TestingServer:
         if not filename:
             return web.json_response({"error": self._t("filename_required")}, status=400)
 
-        filename = self._with_quiz_extension(filename).replace("\\", "/")
-        quiz_path = self._resolve_quiz_path(filename)
+        filename = with_quiz_extension(filename).replace("\\", "/")
+        quiz_path = self.library.resolve(filename)
         if not quiz_path:
             return web.json_response({"error": self._t("invalid_quiz_filename")}, status=400)
 
@@ -2533,12 +2412,7 @@ class TestingServer:
             except yaml.YAMLError as e:
                 return web.json_response({"error": self._t("invalid_yaml", error=str(e))}, status=400)
 
-        # Write the quiz file with fsync for SD card/slow storage reliability
-        self._ensure_parent_dir(quiz_path)
-        async with aiofiles.open(quiz_path, "w", encoding="utf-8") as f:
-            await f.write(quiz_content)
-            await f.flush()
-            os.fsync(f.fileno())
+        await write_quiz_file(quiz_path, quiz_content)
 
         logger.info(f"Created new quiz: {filename}")
         return web.json_response(
@@ -2569,8 +2443,8 @@ class TestingServer:
         if not (new_filename.endswith(".yaml") or new_filename.endswith(".yml")):
             new_filename += ".yaml"
 
-        old_path = self._resolve_quiz_path(old_filename)
-        new_path = self._resolve_quiz_path(new_filename)
+        old_path = self.library.resolve(old_filename)
+        new_path = self.library.resolve(new_filename)
         if not old_path or not new_path:
             return web.json_response({"error": self._t("invalid_quiz_filename")}, status=400)
 
@@ -2621,15 +2495,11 @@ class TestingServer:
             except yaml.YAMLError as e:
                 return web.json_response({"error": self._t("invalid_yaml", error=str(e))}, status=400)
 
-        # Write updated content with fsync for SD card/slow storage reliability
-        async with aiofiles.open(quiz_path, "w", encoding="utf-8") as f:
-            await f.write(quiz_content)
-            await f.flush()
-            os.fsync(f.fileno())
+        await write_quiz_file(quiz_path, quiz_content)
 
         # Rename file if filename changed (only for inactive quizzes)
         if filename_changed:
-            self._ensure_parent_dir(new_path)
+            os.makedirs(os.path.dirname(new_path), exist_ok=True)
             os.rename(old_path, new_path)
             logger.info(f"Renamed quiz: {old_filename} -> {new_filename}")
 
@@ -2664,7 +2534,7 @@ class TestingServer:
             JSON response with success status and backup filename
         """
         filename = request.match_info["filename"]
-        quiz_path = self._resolve_quiz_path(filename)
+        quiz_path = self.library.resolve(filename)
         if not quiz_path:
             return web.json_response({"error": self._t("invalid_quiz_filename")}, status=400)
 
@@ -2725,8 +2595,8 @@ class TestingServer:
             )
 
         # Add .yaml extension if not present
-        new_name = self._with_quiz_extension(new_name).replace("\\", "/")
-        new_quiz_path = self._resolve_quiz_path(new_name)
+        new_name = with_quiz_extension(new_name).replace("\\", "/")
+        new_quiz_path = self.library.resolve(new_name)
         if not new_quiz_path:
             return web.json_response({"error": self._t("invalid_quiz_filename")}, status=400)
 
@@ -2740,7 +2610,7 @@ class TestingServer:
         # Load and validate all quizzes
         quizzes_data = []
         for filename in quiz_filenames:
-            quiz_path = self._resolve_quiz_path(filename)
+            quiz_path = self.library.resolve(filename)
             if not quiz_path or not os.path.exists(quiz_path):
                 return web.json_response(
                     {"error": self._t("unite_not_found", name=filename)},
@@ -2769,48 +2639,9 @@ class TestingServer:
                     status=400,
                 )
 
-        # Take config from first quiz
-        united_quiz = {
-            "title": quizzes_data[0].get("title", "United Quiz"),
-            "questions": [],
-        }
+        united_quiz, duplicate_count = unite_quizzes(quizzes_data)
 
-        # Copy optional config fields from first quiz
-        optional_fields = [
-            "description",
-            "show_right_answer",
-            "randomize_questions",
-            "min_correct",
-            "show_answers_on_completion",
-            "show_final_list",
-        ]
-        for field in optional_fields:
-            if field in quizzes_data[0]:
-                united_quiz[field] = quizzes_data[0][field]
-
-        # Combine questions from all quizzes
-        seen_questions = set()  # Track duplicate questions by text+file
-        duplicate_count = 0
-
-        for quiz_data in quizzes_data:
-            for question in quiz_data.get("questions", []):
-                # Check for duplicate by question text and file
-                question_text = question.get("question", "") or question.get("image", "")
-                question_file = question.get("file", "")
-                question_key = (question_text, question_file)
-                if question_key in seen_questions:
-                    duplicate_count += 1
-                else:
-                    seen_questions.add(question_key)
-
-                united_quiz["questions"].append(question)
-
-        # Write the new quiz file with fsync for reliability
-        self._ensure_parent_dir(new_quiz_path)
-        async with aiofiles.open(new_quiz_path, "w", encoding="utf-8") as f:
-            await f.write(yaml.dump(united_quiz, default_flow_style=False, allow_unicode=True))
-            await f.flush()
-            os.fsync(f.fileno())
+        await write_quiz_file(new_quiz_path, yaml.dump(united_quiz, default_flow_style=False, allow_unicode=True))
 
         logger.info(
             f"United {len(quiz_filenames)} quizzes into '{new_name}': " f"{len(united_quiz['questions'])} questions"
@@ -2909,29 +2740,9 @@ class TestingServer:
         Returns:
             JSON response with list of image files and their paths
         """
-        imgs_dir = os.path.join(self.quizzes_dir, "imgs")
         # The real folder, shown when there are no images so the admin knows where to put them
-        directory = os.path.abspath(imgs_dir)
-        if not os.path.exists(imgs_dir):
-            return web.json_response({"images": [], "directory": directory})
-
-        image_files = []
-        for root, dirs, files in os.walk(imgs_dir):
-            dirs.sort()  # Обходимо папки в алфавітному порядку
-            for filename in files:
-                if filename.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".bmp", ".svg")):
-                    # Відносний шлях від imgs_dir, наприклад "cats/cat1.png"
-                    rel_path = os.path.relpath(os.path.join(root, filename), imgs_dir)
-                    rel_path = rel_path.replace("\\", "/")  # Windows сумісність
-                    image_files.append({
-                        "filename": filename,
-                        "path": f"/imgs/{rel_path}",
-                        "folder": os.path.dirname(rel_path) or "imgs",
-                    })
-
-        image_files.sort(key=lambda x: (x["folder"], x["filename"].lower()))
-
-        return web.json_response({"images": image_files, "directory": directory})
+        directory = os.path.abspath(os.path.join(self.quizzes_dir, "imgs"))
+        return web.json_response({"images": self.library.list_images(), "directory": directory})
 
     @admin_auth_required
     async def admin_list_files(self, request):
@@ -2940,28 +2751,8 @@ class TestingServer:
         Returns:
             JSON response with list of files (filename, path, size)
         """
-        files_dir = os.path.join(self.quizzes_dir, "attach")
-        directory = os.path.abspath(files_dir)
-        if not os.path.exists(files_dir):
-            return web.json_response({"files": [], "directory": directory})
-
-        file_list = []
-        for filename in os.listdir(files_dir):
-            file_path = os.path.join(files_dir, filename)
-            if os.path.isfile(file_path):
-                file_size = os.path.getsize(file_path)
-                file_list.append(
-                    {
-                        "filename": filename,
-                        "path": f"/attach/{filename}",
-                        "size": file_size,
-                    }
-                )
-
-        # Sort alphabetically by filename (case-insensitive)
-        file_list.sort(key=lambda x: x["filename"].lower())
-
-        return web.json_response({"files": file_list, "directory": directory})
+        directory = os.path.abspath(os.path.join(self.quizzes_dir, "attach"))
+        return web.json_response({"files": self.library.list_attachments(), "directory": directory})
 
     @admin_auth_required
     async def admin_list_checker_templates(self, request):
@@ -2992,7 +2783,7 @@ class TestingServer:
         filename = request.match_info["filename"]
 
         # Validate filename (prevent path traversal)
-        if not self._is_safe_filename(filename):
+        if not is_safe_filename(filename):
             return web.json_response({"error": self._t("invalid_filename")}, status=400)
 
         files_dir = os.path.join(self.quizzes_dir, "attach")
@@ -3091,9 +2882,6 @@ class TestingServer:
                     # Move everything from source to quizzes directory
                     logger.info(f"Moving contents from {source_path} to {self.quizzes_dir}")
                     shutil.copytree(source_path, self.quizzes_dir, dirs_exist_ok=True)
-
-                    # Update the quiz list
-                    await self.list_available_quizzes()
 
                     return web.json_response({"success": True, "message": self._t("quiz_downloaded", name=name)})
 
@@ -3484,7 +3272,7 @@ class TestingServer:
     @admin_auth_required
     async def admin_download_quiz_file(self, request):
         """Download a quiz YAML file (the name may include subfolders, URL-encoded)."""
-        quiz_path = self._resolve_quiz_path(request.match_info["filename"])
+        quiz_path = self.library.resolve(request.match_info["filename"])
         if not quiz_path or not os.path.isfile(quiz_path):
             return web.json_response({"error": self._t("quiz_not_found")}, status=404)
         filename = os.path.basename(quiz_path)
@@ -3495,38 +3283,6 @@ class TestingServer:
                 "Content-Type": "text/yaml; charset=utf-8",
             },
         )
-
-    def _is_safe_filename(self, filename):
-        """Check if filename is safe (no path traversal attempts).
-
-        Validates against path traversal, null bytes, special names, and length.
-
-        Args:
-            filename: Filename to validate
-
-        Returns:
-            True if safe, False otherwise
-        """
-        if not filename:
-            return False
-
-        # Check for path traversal attempts
-        if ".." in filename or "/" in filename or "\\" in filename:
-            return False
-
-        # Check for null bytes
-        if "\0" in filename:
-            return False
-
-        # Check for special filenames
-        if filename in [".", ".."]:
-            return False
-
-        # Check for overly long filenames
-        if len(filename) > 255:
-            return False
-
-        return True
 
     async def serve_index_page(self, request):
         """Serve the index.html page from static directory.
