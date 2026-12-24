@@ -231,28 +231,22 @@ Daemon mode works on Linux and macOS only.
 
 ## 🚀 Release Management
 
-This project uses GitHub Actions for automated versioning, PyPI deployment, and GitHub Release creation.
+A release is prepared locally and built by GitHub Actions, started with a button. The workflow commits nothing to the repository.
 
 ### Creating a New Release
 
-1. **Go to GitHub Actions** in the repository
-2. **Select "Release and Deploy to PyPI" workflow**
-3. **Click "Run workflow"**
-4. **Enter the new version** (e.g., `1.0.6`, `2.0.0`)
-5. **Click "Run workflow"**
+1. **Prepare the version.** Run `/release-notes` in Claude Code. It writes the section of the new version in `CHANGELOG.md` from the changes since the last release, sets the version in `pyproject.toml` and `testum/__init__.py`, and commits the three files as `Version X.Y.Z`. All of this can be done by hand too; the section starts with `## X.Y.Z — YYYY-MM-DD`
+2. **Read the section**: it becomes the text of the GitHub release
+3. **Push the commit to `master`**
+4. **Start the build**: GitHub → Actions → "Release and Deploy to PyPI" → "Run workflow" on `master`. There is no version to enter
 
-The action will automatically:
-- ✅ Update version in `pyproject.toml` and `testum/__init__.py`
-- ✅ Commit the version changes
-- ✅ Create a git tag with the version
-- ✅ Build the binaries (Linux, macOS Intel and Apple Silicon, Windows) and check that each one starts
-- ✅ Build the Windows installer
-- ✅ Build the package using Poetry
-- ✅ Generate the PDF documentation (Ukrainian and English)
-- ✅ Publish to PyPI
-- 🆕 **Create a GitHub Release** with built artifacts
+The workflow then:
+- Checks that both files have the same version, `CHANGELOG.md` has its section, the commit is in `master`, and neither GitHub nor PyPI has this version yet
+- Runs the tests (the same jobs as the **Tests** workflow) and, at the same time, builds the binaries and checks that each one starts, and builds the Windows installer
+- Builds the Python package and the PDF documentation
+- Creates a draft of the GitHub release with all the files, publishes the package to PyPI, then publishes the release, which creates the tag `vX.Y.Z`
 
-The release workflow does not run the tests: make sure the **Tests** workflow passed before starting it.
+A run that was cancelled or failed before the PyPI upload leaves at most a draft of the release: fix the problem and start it again with the same version. If it failed after the upload, use "Re-run failed jobs" in the same run, because PyPI does not accept a version twice.
 
 ### What's included in GitHub Releases
 
@@ -262,9 +256,7 @@ Each release automatically includes:
 - 🖥️ **Zipped binaries** for Linux, macOS Intel, macOS Apple Silicon and Windows
 - 💿 **Windows installer** (`testum-windows-setup.exe`)
 - 📖 **PDF documentation** in Ukrainian and English
-- 📝 **Formatted release notes** with installation instructions
-- 🔗 **Links to commit history** for detailed changelog
-- 📋 **Installation commands** for the specific version
+- 📝 **Release notes**: the section from `CHANGELOG.md` and the installation instructions from `.github/release_install.md`
 
 ### Prerequisites for Release Deployment
 
