@@ -108,6 +108,7 @@ admin:
 ```
 
 - **master_key** — access key to the administrative interface.
+  After 10 wrong keys within a minute, login from that IP address is refused until the minute passes.
   If a key **is specified**, the administrator can open the control panel from any device on the network by entering this key.
   If a key **is not specified**, the admin panel will be accessible **only from local addresses** (for example, `127.0.0.1` or `localhost`), and in this case, entering a key **is not required**.
 

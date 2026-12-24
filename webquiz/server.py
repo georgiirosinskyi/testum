@@ -16,6 +16,7 @@ import random
 import secrets
 import math
 import re
+import time
 from datetime import datetime, timedelta
 from urllib.parse import quote
 from pathlib import Path
@@ -154,7 +155,7 @@ def get_package_version() -> str:
 def get_file_version() -> str:
     """Read the webquiz package version directly from the __init__.py file.
 
-    This evaluates the file to extract the __version__ variable, detecting if
+    The file is parsed, not executed, to find the __version__ string, detecting if
     the package was updated while the server is running.
 
     Returns:
@@ -167,13 +168,8 @@ def get_file_version() -> str:
         init_file = pkg_resources.files("webquiz") / "__init__.py"
         content = init_file.read_text(encoding="utf-8")
 
-        # Execute the file content to extract __version__
-        namespace = {}
-        exec(content, namespace)
-
-        if "__version__" in namespace:
-            return namespace["__version__"]
-        return "unknown"
+        match = re.search(r"""^__version__\s*=\s*["']([^"']+)["']""", content, re.MULTILINE)
+        return match.group(1) if match else "unknown"
     except Exception as e:
         logger.debug(f"Failed to read version from file: {e}")
         return "unknown"
@@ -197,6 +193,10 @@ POINTS_DECIMAL_PLACES = 2
 
 #: Answers arriving this many seconds after the time limit are still accepted (slow or retried requests)
 TIME_LIMIT_GRACE_SECONDS = 10
+
+#: Wrong master keys accepted from one IP address within LOGIN_WINDOW_SECONDS before it has to wait
+LOGIN_MAX_FAILURES = 10
+LOGIN_WINDOW_SECONDS = 60
 
 #: Grade rules used when a quiz has no ``marks``
 DEFAULT_MARKS = [
@@ -702,6 +702,11 @@ async def error_middleware(request, handler):
         return web.json_response({"error": str(e)}, status=500)
 
 
+def is_index(value) -> bool:
+    """True for an integer (JSON true/false are not integers here, although bool is an int in Python)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 class TestingServer:
     def __init__(self, config: WebQuizConfig):
         """Initialize testing server with configuration.
@@ -780,6 +785,7 @@ class TestingServer:
 
         # Admin session storage for cookie-based authentication
         self.admin_sessions: Dict[str, datetime] = {}  # session_token -> creation_time
+        self.login_failures: Dict[str, List[float]] = {}  # IP -> times (monotonic) of recent wrong master keys
 
         # Load translations based on language config
         self.translations = get_translations(config.language)
@@ -2113,6 +2119,33 @@ class TestingServer:
         # Store both state and time_taken
         self.live_stats[user_id][question_id] = {"state": state, "time_taken": time_taken}
 
+    def _bad_request(self, field: Optional[str] = None) -> web.HTTPBadRequest:
+        """400 response (to raise) for a malformed request body of the student API."""
+        if field is None:
+            error = self.translations["server_invalid_json"]
+        else:
+            error = self.translations["server_invalid_field"].format(field=field)
+        return web.HTTPBadRequest(text=json.dumps({"error": error}), content_type="application/json")
+
+    async def _read_json_object(self, request) -> dict:
+        """Request body as a dictionary; raises 400 for anything else."""
+        try:
+            data = await request.json()
+        except ValueError:  # Not JSON or not UTF-8
+            raise self._bad_request()
+        if not isinstance(data, dict):
+            raise self._bad_request()
+        return data
+
+    async def _read_question_request(self, request) -> dict:
+        """Request body with a valid ``user_id`` and ``question_id``; raises 400 otherwise."""
+        data = await self._read_json_object(request)
+        if not isinstance(data.get("user_id"), str):
+            raise self._bad_request("user_id")
+        if not is_index(data.get("question_id")):
+            raise self._bad_request("question_id")
+        return data
+
     async def register_user(self, request):
         """Register a new user.
 
@@ -2125,8 +2158,11 @@ class TestingServer:
         Returns:
             JSON response with user_id and registration status
         """
-        data = await request.json()
-        username = data["username"].strip()
+        data = await self._read_json_object(request)
+        username = data.get("username", "")
+        if not isinstance(username, str):
+            raise self._bad_request("username")
+        username = username.strip()
 
         # The quiz page sends a random token with each registration and repeats the request
         # when the connection drops. If the first attempt got through, return that user.
@@ -2146,14 +2182,9 @@ class TestingServer:
             if existing_user["username"] == username:
                 return web.json_response({"error": self.translations["server_username_exists"]}, status=400)
 
-        # Generate unique 6-digit user ID
-        max_attempts = 100
-        for _ in range(max_attempts):
-            user_id = str(100000 + secrets.randbelow(900000))
-            if user_id not in self.users:
-                break
-        else:
-            return web.json_response({"error": self.translations["server_user_id_generation_failed"]}, status=500)
+        # The ID is all a request needs to act as this user, so it must be impossible to guess.
+        # Hex, because Excel takes a CSV cell that starts with "-" (token_urlsafe) for a formula.
+        user_id = secrets.token_hex(16)
 
         # Check if approval is required
         requires_approval = hasattr(self.config, "registration") and self.config.registration.approve
@@ -2175,7 +2206,7 @@ class TestingServer:
                 # Convert field label to field name (lowercase, sanitized)
                 field_name = field_label.lower().replace(" ", "_")
                 # Get value from request data
-                field_value = data.get(field_name, "").strip()
+                field_value = str(data.get(field_name) or "").strip()
                 if not field_value:
                     return web.json_response({"error": self.translations["server_field_empty"].format(field=field_label)}, status=400)
                 if not self._is_field_option(field_label, field_value):
@@ -2262,11 +2293,13 @@ class TestingServer:
         Returns:
             JSON response with success status and updated user data
         """
-        data = await request.json()
+        data = await self._read_json_object(request)
         user_id = data.get("user_id")
 
         if not user_id:
             return web.json_response({"error": self._t("user_id_required")}, status=400)
+        if not isinstance(user_id, str):
+            raise self._bad_request("user_id")
 
         # Check if user exists
         if user_id not in self.users:
@@ -2342,7 +2375,7 @@ class TestingServer:
         if not self.allow_skip_questions:
             return web.json_response({"error": self.translations["server_skip_forbidden"]}, status=403)
 
-        data = await request.json()
+        data = await self._read_question_request(request)
         user_id = data["user_id"]
         question_id = data["question_id"]
 
@@ -2410,9 +2443,11 @@ class TestingServer:
         Returns:
             JSON response with feedback (conditionally includes correctness)
         """
-        data = await request.json()
+        data = await self._read_question_request(request)
         user_id = data["user_id"]
         question_id = data["question_id"]
+        if "selected_answer" not in data:
+            raise self._bad_request("selected_answer")
         selected_answer = data["selected_answer"]
 
         # Find user by user_id
@@ -2460,6 +2495,12 @@ class TestingServer:
         # Check if this is a text input question (has checker)
         is_text_question = "checker" in question
         checker_error = None
+
+        # A choice question takes an option index or a list of them
+        if not is_text_question:
+            indices = selected_answer if isinstance(selected_answer, list) else [selected_answer]
+            if not all(is_index(index) for index in indices):
+                raise self._bad_request("selected_answer")
 
         # Check if answer is correct (handle single, multiple, and text answers)
         if is_text_question:
@@ -2614,9 +2655,13 @@ class TestingServer:
         Returns:
             JSON response with success status
         """
-        data = await request.json()
+        data = await self._read_json_object(request)
         user_id = data.get("user_id")
+        if not isinstance(user_id, str):
+            raise self._bad_request("user_id")
         reason = data.get("reason", "manual")
+        if not isinstance(reason, str):
+            raise self._bad_request("reason")
 
         logger.info(f"Test is finished for user_id {user_id}, reason: {reason}")
 
@@ -2743,7 +2788,7 @@ class TestingServer:
         Returns:
             JSON response with success status
         """
-        data = await request.json()
+        data = await self._read_question_request(request)
         user_id = data["user_id"]
         question_id = data["question_id"]
 
@@ -3103,13 +3148,37 @@ class TestingServer:
             }
         )
 
+    def _is_master_key(self, provided_key) -> bool:
+        """Compare with the master key in constant time (str() because YAML may hold a number)."""
+        if not isinstance(provided_key, str):
+            return False
+        # surrogatepass: JSON may carry lone surrogates, which plain UTF-8 refuses to encode
+        return secrets.compare_digest(
+            provided_key.encode("utf-8", "surrogatepass"), str(self.master_key).encode("utf-8", "surrogatepass")
+        )
+
+    def _login_wait_seconds(self, client_ip: str) -> int:
+        """Seconds this address has to wait before the next login attempt, 0 when it may try now."""
+        now = time.monotonic()
+        # Forget old failures of every address, so the dictionary does not grow
+        self.login_failures = {
+            ip: recent
+            for ip, failures in self.login_failures.items()
+            if (recent := [moment for moment in failures if now - moment < LOGIN_WINDOW_SECONDS])
+        }
+        failures = self.login_failures.get(client_ip, [])
+        if len(failures) < LOGIN_MAX_FAILURES:
+            return 0
+        return max(1, math.ceil(failures[-LOGIN_MAX_FAILURES] + LOGIN_WINDOW_SECONDS - now))
+
     @local_network_only
     async def admin_auth(self, request):
         """Authenticate admin with master key and create session.
 
         Validates master key from request body,
         creates a new session token, and sets it as a cookie.
-        Trusted IPs bypass master key validation.
+        Trusted IPs bypass master key validation. After LOGIN_MAX_FAILURES wrong keys
+        an address gets 429 (even with the right key) until LOGIN_WINDOW_SECONDS pass.
 
         Returns:
             JSON response confirming authentication succeeded with session cookie
@@ -3123,7 +3192,8 @@ class TestingServer:
             if not self.master_key:
                 return web.json_response({"error": self._t("admin_disabled")}, status=403)
 
-            # Get master key from request body only
+            # Get master key from request body only (read before the limit check, so that
+            # parallel requests cannot all pass the check while their bodies arrive)
             provided_key = None
             try:
                 data = await request.json()
@@ -3133,8 +3203,20 @@ class TestingServer:
             except Exception as e:
                 logger.exception(f"Unexpected error reading admin auth request body: {e}")
 
-            if not provided_key or provided_key != self.master_key:
+            wait_seconds = self._login_wait_seconds(client_ip)
+            if wait_seconds:
+                logger.warning(f"Too many wrong master keys from {client_ip}, login refused for {wait_seconds} s")
+                return web.json_response(
+                    {"error": self._t("login_too_many_attempts", seconds=wait_seconds)},
+                    status=429,
+                    headers={"Retry-After": str(wait_seconds)},
+                )
+
+            if not self._is_master_key(provided_key):
+                self.login_failures.setdefault(client_ip, []).append(time.monotonic())
                 return web.json_response({"error": self.translations["server_invalid_master_key"]}, status=401)
+
+            self.login_failures.pop(client_ip, None)
 
         # Generate a new session token
         session_token = secrets.token_urlsafe(32)

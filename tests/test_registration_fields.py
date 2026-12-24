@@ -94,7 +94,7 @@ def test_csv_files_share_the_run_folder(temp_dir):
 
 
 def test_user_id_format():
-    """Test that user_id is 6 digits"""
+    """Test that user_id is a long random hex string (it cannot be guessed)"""
     with custom_webquiz_server() as (proc, port):
         base_url = f"http://localhost:{port}"
 
@@ -103,10 +103,8 @@ def test_user_id_format():
         assert response.status_code == 200
         user_id = response.json()["user_id"]
 
-        # Check user_id is 6 digits
-        assert len(user_id) == 6
-        assert user_id.isdigit()
-        assert 100000 <= int(user_id) <= 999999
+        assert len(user_id) == 32
+        int(user_id, 16)
 
 
 def test_user_id_uniqueness():

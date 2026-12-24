@@ -578,6 +578,8 @@ Repeated requests are safe on the server side, even when the first attempt got t
 - **`POST /api/register`**: the page sends a random `registration_token`; a repeated registration with the same token returns the user created by the first attempt instead of failing with "username already exists"
 - **`POST /api/question-start`**: a notice for a question the student already answered is ignored, so it cannot restart timing
 
+A malformed request to these endpoints (not a JSON object, a missing field, a wrong type, for example text as the answer to a choice question) gets `400` and records nothing. The `user_id` from registration is a random 32-character string: whoever knows it acts as that user, so treat it as a secret.
+
 ### SSH Tunnel for Public Access
 
 WebQuiz can expose your local server to the internet via an SSH reverse tunnel, making it accessible from a public URL. This is useful for:
@@ -851,6 +853,7 @@ pip install -r requirements.txt
 - Ensure you started server with `--master-key` option
 - Or set `WEBQUIZ_MASTER_KEY` environment variable
 - Check that you're using the correct master key
+- After 10 wrong keys within a minute, login from that IP address is refused (`429`) until the minute passes
 
 **Tests failing:**
 - Always run tests in virtual environment: `source venv/bin/activate`

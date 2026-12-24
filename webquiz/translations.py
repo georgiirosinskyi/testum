@@ -108,7 +108,8 @@ TRANSLATIONS = {
         "server_invalid_master_key": "Недійсний або відсутній головний ключ",
         "server_update_not_found": "Користувача не знайдено",
         "server_update_after_approval": "Після підтвердження дані реєстрації змінити не можна",
-        "server_user_id_generation_failed": "Не вдалося створити унікальний ідентифікатор користувача",
+        "server_invalid_json": "Некоректний запит: очікується JSON-об'єкт",
+        "server_invalid_field": "Некоректне або відсутнє поле запиту: {field}",
     },
     "en": {
         # Loading state
@@ -217,7 +218,8 @@ TRANSLATIONS = {
         "server_invalid_master_key": "Invalid or missing master key",
         "server_update_not_found": "User not found",
         "server_update_after_approval": "Cannot update registration data after approval",
-        "server_user_id_generation_failed": "Could not generate unique user ID",
+        "server_invalid_json": "Invalid request: a JSON object is expected",
+        "server_invalid_field": "Invalid or missing request field: {field}",
     },
 }
 
@@ -242,6 +244,7 @@ ADMIN_TRANSLATIONS = {
         # Access and session
         "admin_disabled": "Функції адміністратора вимкнено: не задано ключ адміністратора",
         "auth_success": "Вхід виконано",
+        "login_too_many_attempts": "Забагато невдалих спроб входу. Спробуйте ще раз через {seconds} с",
         "session_valid": "Сесія дійсна",
         "invalid_json": "Неправильний JSON",
         "invalid_request": "Неправильний запит",
@@ -402,6 +405,7 @@ ADMIN_TRANSLATIONS = {
         # Access and session
         "admin_disabled": "Admin functionality disabled - no master key set",
         "auth_success": "Admin authentication successful",
+        "login_too_many_attempts": "Too many failed login attempts. Try again in {seconds} s",
         "session_valid": "Session is valid",
         "invalid_json": "Invalid JSON",
         "invalid_request": "Invalid request",
