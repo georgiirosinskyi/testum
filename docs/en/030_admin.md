@@ -71,7 +71,7 @@ Click a row to see every question of the participant: the answer they gave (gree
   The current active quiz is marked with a green **current** tag; its name is also shown above the table.
 
   Click a row to select a quiz, tick the checkboxes (or **Ctrl+click** / **Cmd+click** on macOS) to select several, and double-click a row to open it in the editor.
-  With one quiz selected, the buttons **Switch** (**Restart current** for the active quiz), **Edit**, **Duplicate** and **Delete** are available. **Download** saves the YAML files of the selected quizzes to your computer. **Edit YAML** opens the quiz text for direct editing: **Validate YAML** shows the errors, **Save** writes the file (a `.backup` copy is made first, the active quiz is reloaded). With several quizzes selected, **Unite quizzes** appears instead of Switch/Edit/Duplicate. The active quiz cannot be deleted.
+  With one quiz selected, the buttons **Switch** (**Restart current** for the active quiz), **Edit**, **Duplicate** and **Delete** are available. **Download** saves the YAML files of the selected quizzes to your computer. **Edit YAML** opens the quiz text for direct editing: **Validate YAML** shows the errors, **Save** writes the file (a `.backup` copy is made first, the active quiz is reloaded). With several quizzes selected, **Unite quizzes** appears instead of Switch/Edit/Duplicate. The new quiz gets the questions of all selected quizzes and every setting of the first one (time limit, skipping and grades included). The active quiz cannot be deleted.
 
   You can switch between quizzes or create new ones.
 

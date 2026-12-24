@@ -104,24 +104,8 @@ def unite_quizzes(quizzes_data):
     Returns:
         (quiz, number of questions that repeat an earlier one by text and file)
     """
-    # Take config from first quiz
-    united_quiz = {
-        "title": quizzes_data[0].get("title", "United Quiz"),
-        "questions": [],
-    }
-
-    # Copy optional config fields from first quiz
-    optional_fields = [
-        "description",
-        "show_right_answer",
-        "randomize_questions",
-        "min_correct",
-        "show_answers_on_completion",
-        "show_final_list",
-    ]
-    for field in optional_fields:
-        if field in quizzes_data[0]:
-            united_quiz[field] = quizzes_data[0][field]
+    # Every setting of the first quiz, also ones added to the format later
+    united_quiz = {"title": "United Quiz", **quizzes_data[0], "questions": []}
 
     # Combine questions from all quizzes
     seen_questions = set()  # Track duplicate questions by text+file
@@ -169,11 +153,17 @@ class QuizLibrary:
         name = filename.replace("\\", "/")
         if not name.endswith((".yaml", ".yml")) or name.startswith("/") or os.path.isabs(name):
             return None
+        return self._path_inside(name.split("/"))
+
+    def _path_inside(self, parts):
+        """Absolute path of a name inside the folder, or None when it leads out of it (or is the folder itself)."""
         base = os.path.realpath(self.directory)
-        path = os.path.realpath(os.path.join(base, *name.split("/")))
-        if os.path.commonpath([base, path]) != base or path == base:
+        try:
+            path = os.path.realpath(os.path.join(base, *parts))
+            inside = os.path.commonpath([base, path]) == base and path != base
+        except ValueError:  # Another drive on Windows ("Z:quiz.yaml")
             return None
-        return path
+        return path if inside else None
 
     def relative_name(self, path):
         """Return the quiz name relative to the folder with forward slashes."""
@@ -218,11 +208,8 @@ class QuizLibrary:
         parts = name.rstrip("/").split("/")
         if any(not is_valid_folder_part(part) for part in parts) or parts[0] in MEDIA_FOLDERS:
             return None
-        base = os.path.realpath(self.directory)
-        path = os.path.realpath(os.path.join(base, *parts))
-        if os.path.commonpath([base, path]) != base or path == base:
-            return None
-        return path, "/".join(parts) + "/"
+        path = self._path_inside(parts)
+        return (path, "/".join(parts) + "/") if path else None
 
     def list_images(self) -> list:
         """Images in imgs/ and its subfolders: file name, path for a quiz ("/imgs/cats/1.png") and folder."""
