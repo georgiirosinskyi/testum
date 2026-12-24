@@ -33,7 +33,7 @@ A modern web-based quiz and testing system built with Python and aiohttp that al
 - Python 3.11-3.14
 - Poetry (recommended) or pip
 - Git
-- Node.js 20+ (only to build the web pages from a git checkout; the PyPI package and the binaries ship them built)
+- Node.js 22.12+ (only to build the web pages from a git checkout; the PyPI package and the binaries ship them built)
 
 ### Installation with Poetry (Recommended)
 

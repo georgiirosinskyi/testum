@@ -101,7 +101,7 @@ source venv/bin/activate && python -m pytest tests/ -v --cov=webquiz --cov-repor
 
 # Note: Use pytest-cov (--cov) not "coverage run" for subprocess tracking
 
-# Frontend (Node 20+): build before running the server or the Python tests
+# Frontend (Node 22.12+): build before running the server or the Python tests
 cd frontend && npm ci && npm run build   # into webquiz/ui/
 cd frontend && npm test                  # Vitest
 cd frontend && npm run dev               # :5173, proxies /api and /ws to WEBQUIZ_URL (default :8080)

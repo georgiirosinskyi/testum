@@ -12,14 +12,14 @@ export default defineConfig({
   plugins: [react()],
   base: "/ui/",
   build: {
-    outDir: resolve(__dirname, "../webquiz/ui"),
+    outDir: resolve(import.meta.dirname, "../webquiz/ui"),
     emptyOutDir: true,
     // Shared chunks every page reuses from cache: React and antd with the rest of the libraries
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       input: {
-        admin: resolve(__dirname, "admin.html"),
-        quiz: resolve(__dirname, "quiz.html"),
+        admin: resolve(import.meta.dirname, "admin.html"),
+        quiz: resolve(import.meta.dirname, "quiz.html"),
       },
       output: {
         manualChunks: (id) => {

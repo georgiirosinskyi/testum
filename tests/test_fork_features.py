@@ -272,7 +272,8 @@ def test_quiz_page_has_fork_elements(temp_dir):
         script = re.search(r'src="(ui/assets/quiz-[^"]+\.js)"', html).group(1)
         js = requests.get(f"http://localhost:{port}/{script}").text
         for element_id in ["timer", "nav", "skip-question-btn"]:
-            assert f'id:"{element_id}"' in js, element_id
+            # The minifier may write the string with any quotes, also as a template literal
+            assert re.search(rf'id:["\'`]{element_id}["\'`]', js), element_id
         assert "progress-bar" not in js, "The progress bar was removed in this fork"
         assert get_page_data(html)["page"]["translations"]["skip_question"] == "Пропустити питання"
         # The background is a color from the config now, not a picture
