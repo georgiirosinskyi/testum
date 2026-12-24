@@ -34,7 +34,7 @@ WebQuiz - Python/aiohttp quiz system with multi-quiz management, real-time WebSo
 - `frontend/` - Vite multi-page app: `quiz.html`, `admin.html` + `src/{quiz,admin,files,shared}`; Vitest tests next to the code (`*.test.ts`). `admin.html` is the whole admin app (`src/admin/AdminApp.tsx`), `src/files/` holds its Archive/Settings sections
 - `webquiz/ui/` - built pages (git-ignored, shipped in the wheel and the binary)
 - `webquiz/templates/` - quiz_selection_required.html, template_error.html (small server-rendered pages)
-- `tests/` - Test suite
+- `tests/` - Test suite. `test_snapshots.py` records whole quiz runs over HTTP/WebSocket (API responses, admin overview, archive, CSV files) and compares them with `tests/snapshots/*.json`; after an intended change run it with `UPDATE_SNAPSHOTS=1` and review the diff
 - `docs/uk/`, `docs/en/` - Documentation (compiled to PDF with version)
 - `docs/screenshots.py` - Retakes the pictures in `docs/imgs/` (demo server in a temp folder on :8099, demo quizzes and users through the API, headless Chrome; example address `192.168.1.100:8080` via `url_format`). Both languages use the Ukrainian pictures
 - `gh-pages/index.html` - GitHub Pages download page template (version placeholder: `{{VERSION}}`)

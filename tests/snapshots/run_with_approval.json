@@ -1,0 +1,1074 @@
+[
+  {
+    "step": "quiz page data",
+    "result": {
+      "title": "Знімок",
+      "questions": [
+        {
+          "id": 1,
+          "options": [
+            "A",
+            "B",
+            "C"
+          ],
+          "is_multiple_choice": false,
+          "points": 1,
+          "question": "Один варіант"
+        },
+        {
+          "id": 2,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "is_multiple_choice": true,
+          "points": 2.5,
+          "min_correct": 2,
+          "question": "Кілька, з комою і \"лапками\""
+        },
+        {
+          "id": 3,
+          "options": [
+            "A",
+            "B",
+            "C"
+          ],
+          "is_multiple_choice": true,
+          "points": 1,
+          "min_correct": 1,
+          "question": "Мінімум один"
+        },
+        {
+          "id": 4,
+          "type": "text",
+          "default_value": "0",
+          "points": 0.1,
+          "question": "Перевірка кодом"
+        },
+        {
+          "id": 5,
+          "type": "text",
+          "default_value": "",
+          "points": 0.2,
+          "question": "Точний збіг",
+          "file": "/attach/data.txt"
+        }
+      ],
+      "showRightAnswer": true,
+      "showFinalList": true,
+      "questionNavigation": false,
+      "usernameLabel": "Ім'я користувача",
+      "registrationFields": [
+        {
+          "label": "Клас",
+          "name": "клас",
+          "options": [
+            "9",
+            "10"
+          ]
+        },
+        {
+          "label": "Номер школи",
+          "name": "номер_школи"
+        }
+      ],
+      "background": {
+        "color": "#1f2937",
+        "image": ""
+      }
+    }
+  },
+  {
+    "step": "Олена: register",
+    "result": {
+      "status": 200,
+      "body": {
+        "username": "Олена",
+        "user_id": "<id of Олена>",
+        "message": "User registered successfully",
+        "requires_approval": true,
+        "approved": false,
+        "time_limit": 0,
+        "allow_skip_questions": true,
+        "quiz_start_time": "<datetime>"
+      }
+    }
+  },
+  {
+    "step": "Петро: register",
+    "result": {
+      "status": 200,
+      "body": {
+        "username": "Петро",
+        "user_id": "<id of Петро>",
+        "message": "User registered successfully",
+        "requires_approval": true,
+        "approved": false,
+        "time_limit": 0,
+        "allow_skip_questions": true,
+        "quiz_start_time": "<datetime>"
+      }
+    }
+  },
+  {
+    "step": "Чекає: register",
+    "result": {
+      "status": 200,
+      "body": {
+        "username": "Чекає",
+        "user_id": "<id of Чекає>",
+        "message": "User registered successfully",
+        "requires_approval": true,
+        "approved": false,
+        "time_limit": 0,
+        "allow_skip_questions": true,
+        "quiz_start_time": "<datetime>"
+      }
+    }
+  },
+  {
+    "step": "register: the name is taken",
+    "result": {
+      "status": 400,
+      "body": {
+        "error": "Ім'я користувача вже існує"
+      }
+    }
+  },
+  {
+    "step": "register: not in the list",
+    "result": {
+      "status": 400,
+      "body": {
+        "error": "Виберіть значення поля \"Клас\" зі списку"
+      }
+    }
+  },
+  {
+    "step": "Олена: verify-user before approval",
+    "result": {
+      "status": 200,
+      "body": {
+        "valid": true,
+        "user_id": "<id of Олена>",
+        "username": "Олена",
+        "approved": false,
+        "requires_approval": true,
+        "user_data": {
+          "user_id": "<id of Олена>",
+          "username": "Олена",
+          "registered_at": "<datetime>",
+          "approved": false,
+          "skipped_questions": [],
+          "time_limit": 0,
+          "allow_skip_questions": true,
+          "клас": "9",
+          "номер_школи": "5"
+        },
+        "message": "User waiting for approval"
+      }
+    }
+  },
+  {
+    "step": "Олена: submit-answer question_id=1 selected_answer=1",
+    "result": {
+      "status": 403,
+      "body": {
+        "error": "Тест ще не розпочато: зачекайте на підтвердження адміністратора"
+      }
+    }
+  },
+  {
+    "step": "Олена: skip-question question_id=1",
+    "result": {
+      "status": 403,
+      "body": {
+        "error": "Тест ще не розпочато: зачекайте на підтвердження адміністратора"
+      }
+    }
+  },
+  {
+    "step": "Олена: finish-test",
+    "result": {
+      "status": 400,
+      "body": {
+        "error": "Тест ще не розпочато"
+      }
+    }
+  },
+  {
+    "step": "Петро: update-registration username=\"Петро П.\"",
+    "result": {
+      "status": 200,
+      "body": {
+        "success": true,
+        "message": "Registration data updated successfully",
+        "user_data": {
+          "user_id": "<id of Петро>",
+          "username": "Петро П.",
+          "registered_at": "<datetime>",
+          "approved": false,
+          "skipped_questions": [],
+          "time_limit": 0,
+          "allow_skip_questions": true,
+          "клас": "10",
+          "номер_школи": "5"
+        }
+      }
+    }
+  },
+  {
+    "step": "approve Олена",
+    "result": {
+      "status": 200,
+      "body": {
+        "success": true,
+        "message": "Користувача підтверджено",
+        "user_id": "<id of Олена>"
+      }
+    }
+  },
+  {
+    "step": "approve Петро",
+    "result": {
+      "status": 200,
+      "body": {
+        "success": true,
+        "message": "Користувача підтверджено",
+        "user_id": "<id of Петро>"
+      }
+    }
+  },
+  {
+    "step": "Петро: update-registration username=\"Пізно\"",
+    "result": {
+      "status": 400,
+      "body": {
+        "error": "Після підтвердження дані реєстрації змінити не можна"
+      }
+    }
+  },
+  {
+    "step": "Олена: submit-answer question_id=1 selected_answer=1",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully",
+        "is_correct": true,
+        "correct_answer": 1,
+        "is_multiple_choice": false
+      }
+    }
+  },
+  {
+    "step": "Олена: submit-answer question_id=1 selected_answer=1",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully",
+        "is_correct": true,
+        "correct_answer": 1,
+        "is_multiple_choice": false
+      }
+    }
+  },
+  {
+    "step": "Олена: submit-answer question_id=1 selected_answer=2",
+    "result": {
+      "status": 409,
+      "body": {
+        "error": "Ви вже відповіли на це питання"
+      }
+    }
+  },
+  {
+    "step": "Олена: submit-answer question_id=3 selected_answer=[1]",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully",
+        "is_correct": true,
+        "correct_answer": [
+          0,
+          1
+        ],
+        "is_multiple_choice": true
+      }
+    }
+  },
+  {
+    "step": "Олена: skip-question question_id=2",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": 0,
+        "message": "Answer skipped successfully"
+      }
+    }
+  },
+  {
+    "step": "Олена: verify-user in the middle",
+    "result": {
+      "status": 200,
+      "body": {
+        "valid": true,
+        "user_id": "<id of Олена>",
+        "username": "Олена",
+        "approved": true,
+        "next_question_index": 2,
+        "total_questions": 5,
+        "last_answered_question_id": 2,
+        "test_completed": false,
+        "quiz_start_time": "<datetime>",
+        "time_limit": 0,
+        "remaining_seconds": null,
+        "allow_skip_questions": true,
+        "answered_questions": {
+          "1": 1,
+          "3": [
+            1
+          ]
+        },
+        "skipped_questions": [
+          2
+        ]
+      }
+    }
+  },
+  {
+    "step": "archive list",
+    "result": {
+      "runs": [
+        {
+          "name": "<run date>-grade 9_full",
+          "quiz": "grade 9/full.yaml",
+          "title": "Знімок",
+          "started_at": "<datetime>",
+          "total_questions": 5,
+          "users": 3,
+          "answers": 2,
+          "correct_percent": 100,
+          "avg_time_per_question": "<seconds>",
+          "files": [
+            {
+              "name": "users.csv",
+              "size": "<size>"
+            },
+            {
+              "name": "answers.csv",
+              "size": "<size>"
+            },
+            {
+              "name": "answers_with_users.csv",
+              "size": "<size>"
+            },
+            {
+              "name": "server.log",
+              "size": "<size>"
+            }
+          ],
+          "current": true
+        }
+      ],
+      "current": "<run date>-grade 9_full",
+      "left_columns": [
+        "correct_answer",
+        "question",
+        "selected_answer",
+        "username",
+        "Відповідь",
+        "Клас",
+        "Номер школи",
+        "Номер_школи",
+        "ПІБ",
+        "Питання",
+        "Правильна відповідь",
+        "клас",
+        "номер_школи"
+      ]
+    }
+  },
+  {
+    "step": "file <run date>-grade 9_full/users.csv",
+    "result": [
+      "№,ПІБ,Клас,Номер_школи,Оцінка,Витрачено часу,Дано відповідей,Правильні відповіді,Всього питань,Старт тесту,Завершення тесту\n",
+      "1,Олена,9,5,7,<duration>,2,2,5,<datetime>,\n",
+      "2,Петро П.,10,5,1,<duration>,0,0,5,<datetime>,\n",
+      "3,Чекає,9,7,1,<duration>,0,0,5,,\n"
+    ]
+  },
+  {
+    "step": "file <run date>-grade 9_full/answers.csv",
+    "result": [
+      "Дата і час,ПІБ,Питання,Відповідь,Правильна відповідь,Результат,Витрачено часу\n",
+      "<datetime>,Олена,Один варіант,B,B,Вірно,<duration>\n",
+      "<datetime>,Олена,Мінімум один,B,A|B,Вірно,<duration>\n"
+    ]
+  },
+  {
+    "step": "file <run date>-grade 9_full/answers_with_users.csv",
+    "result": [
+      "user_id,username,клас,номер_школи,question,selected_answer,correct_answer,is_correct,time_taken_seconds\r\n",
+      "<id of Олена>,Олена,9,5,Один варіант,B,B,True,<seconds>\r\n",
+      "<id of Олена>,Олена,9,5,Мінімум один,B,A|B,True,<seconds>\r\n"
+    ]
+  },
+  {
+    "step": "Олена: submit-answer question_id=2 selected_answer=[2, 0]",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully",
+        "is_correct": true,
+        "correct_answer": [
+          0,
+          2
+        ],
+        "is_multiple_choice": true
+      }
+    }
+  },
+  {
+    "step": "Олена: submit-answer question_id=4 selected_answer=\" 42 \"",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully",
+        "is_correct": true,
+        "is_text_question": true,
+        "correct_value": "42"
+      }
+    }
+  },
+  {
+    "step": "Олена: submit-answer question_id=5 selected_answer=\"Київ\"",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully",
+        "is_correct": true,
+        "is_text_question": true,
+        "correct_value": "Київ"
+      }
+    }
+  },
+  {
+    "step": "Петро: submit-answer question_id=1 selected_answer=0",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully",
+        "is_correct": false,
+        "correct_answer": 1,
+        "is_multiple_choice": false
+      }
+    }
+  },
+  {
+    "step": "Петро: submit-answer question_id=2 selected_answer=[0, 1]",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully",
+        "is_correct": false,
+        "correct_answer": [
+          0,
+          2
+        ],
+        "is_multiple_choice": true
+      }
+    }
+  },
+  {
+    "step": "Петро: submit-answer question_id=4 selected_answer=\"сорок\"",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully",
+        "is_correct": false,
+        "is_text_question": true,
+        "correct_value": "42",
+        "checker_error": "invalid literal for int() with base 10: 'сорок'"
+      }
+    }
+  },
+  {
+    "step": "Петро: skip-question question_id=5",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": 0,
+        "message": "Answer skipped successfully"
+      }
+    }
+  },
+  {
+    "step": "Петро: submit-answer question_id=99 selected_answer=1",
+    "result": {
+      "status": 404,
+      "body": {
+        "error": "Питання не знайдено"
+      }
+    }
+  },
+  {
+    "step": "Петро: finish-test reason=\"timeout\"",
+    "result": {
+      "status": 200,
+      "body": {
+        "status": "success"
+      }
+    }
+  },
+  {
+    "step": "Петро: submit-answer question_id=3 selected_answer=[0]",
+    "result": {
+      "status": 409,
+      "body": {
+        "error": "Ви вже відповіли на це питання"
+      }
+    }
+  },
+  {
+    "step": "Олена: verify-user finished",
+    "result": {
+      "status": 200,
+      "body": {
+        "valid": true,
+        "user_id": "<id of Олена>",
+        "username": "Олена",
+        "approved": true,
+        "next_question_index": 5,
+        "total_questions": 5,
+        "last_answered_question_id": 5,
+        "test_completed": true,
+        "quiz_start_time": "<datetime>",
+        "time_limit": 0,
+        "remaining_seconds": null,
+        "allow_skip_questions": true,
+        "answered_questions": {
+          "1": 1,
+          "3": [
+            1
+          ],
+          "2": [
+            2,
+            0
+          ],
+          "4": " 42 ",
+          "5": "Київ"
+        },
+        "skipped_questions": [
+          2
+        ],
+        "final_results": {
+          "test_results": [
+            {
+              "question": "Один варіант",
+              "question_id": 1,
+              "image": null,
+              "file": null,
+              "selected_answer": "B",
+              "correct_answer": "B",
+              "is_correct": true,
+              "time_taken": "<seconds>",
+              "points": 1,
+              "earned_points": 1
+            },
+            {
+              "question": "Кілька, з комою і \"лапками\"",
+              "question_id": 2,
+              "image": null,
+              "file": null,
+              "selected_answer": "A|C",
+              "correct_answer": "A|C",
+              "is_correct": true,
+              "time_taken": "<seconds>",
+              "points": 2.5,
+              "earned_points": 2.5
+            },
+            {
+              "question": "Мінімум один",
+              "question_id": 3,
+              "image": null,
+              "file": null,
+              "selected_answer": "B",
+              "correct_answer": "A|B",
+              "is_correct": true,
+              "time_taken": "<seconds>",
+              "points": 1,
+              "earned_points": 1
+            },
+            {
+              "question": "Перевірка кодом",
+              "question_id": 4,
+              "image": null,
+              "file": null,
+              "selected_answer": " 42 ",
+              "correct_answer": "42",
+              "is_correct": true,
+              "time_taken": "<seconds>",
+              "points": 0.1,
+              "earned_points": 0.1
+            },
+            {
+              "question": "Точний збіг",
+              "question_id": 5,
+              "image": null,
+              "file": "/attach/data.txt",
+              "selected_answer": "Київ",
+              "correct_answer": "Київ",
+              "is_correct": true,
+              "time_taken": "<seconds>",
+              "points": 0.2,
+              "earned_points": 0.2
+            }
+          ],
+          "correct_count": 5,
+          "total_count": 5,
+          "percentage": 100,
+          "mark": 12,
+          "earned_points": 4.8,
+          "total_points": 4.8,
+          "points_percentage": 100,
+          "total_time": "<seconds>",
+          "all_completed": true,
+          "show_answers_on_completion": false
+        }
+      }
+    }
+  },
+  {
+    "step": "Петро: verify-user finished",
+    "result": {
+      "status": 200,
+      "body": {
+        "valid": true,
+        "user_id": "<id of Петро>",
+        "username": "Петро П.",
+        "approved": true,
+        "next_question_index": 5,
+        "total_questions": 5,
+        "last_answered_question_id": 5,
+        "test_completed": true,
+        "quiz_start_time": "<datetime>",
+        "time_limit": 0,
+        "remaining_seconds": null,
+        "allow_skip_questions": true,
+        "answered_questions": {
+          "1": 0,
+          "2": [
+            0,
+            1
+          ],
+          "4": "сорок"
+        },
+        "skipped_questions": [
+          5
+        ],
+        "final_results": {
+          "test_results": [
+            {
+              "question": "Один варіант",
+              "question_id": 1,
+              "image": null,
+              "file": null,
+              "selected_answer": "A",
+              "correct_answer": "B",
+              "is_correct": false,
+              "time_taken": "<seconds>",
+              "points": 1,
+              "earned_points": 0
+            },
+            {
+              "question": "Кілька, з комою і \"лапками\"",
+              "question_id": 2,
+              "image": null,
+              "file": null,
+              "selected_answer": "A|B",
+              "correct_answer": "A|C",
+              "is_correct": false,
+              "time_taken": "<seconds>",
+              "points": 2.5,
+              "earned_points": 0
+            },
+            {
+              "question": "Мінімум один",
+              "question_id": 3,
+              "image": null,
+              "file": null,
+              "selected_answer": "",
+              "correct_answer": "A|B",
+              "is_correct": false,
+              "time_taken": -1,
+              "points": 1,
+              "earned_points": 0
+            },
+            {
+              "question": "Перевірка кодом",
+              "question_id": 4,
+              "image": null,
+              "file": null,
+              "selected_answer": "сорок",
+              "correct_answer": "42",
+              "is_correct": false,
+              "time_taken": "<seconds>",
+              "points": 0.1,
+              "earned_points": 0,
+              "checker_error": "invalid literal for int() with base 10: 'сорок'"
+            },
+            {
+              "question": "Точний збіг",
+              "question_id": 5,
+              "image": null,
+              "file": "/attach/data.txt",
+              "selected_answer": "",
+              "correct_answer": "Київ",
+              "is_correct": false,
+              "time_taken": -1,
+              "points": 0.2,
+              "earned_points": 0
+            }
+          ],
+          "correct_count": 0,
+          "total_count": 3,
+          "percentage": 0,
+          "mark": 1,
+          "earned_points": 0,
+          "total_points": 4.8,
+          "points_percentage": 0,
+          "total_time": "<seconds>",
+          "all_completed": true,
+          "show_answers_on_completion": false
+        }
+      }
+    }
+  },
+  {
+    "step": "admin overview",
+    "result": {
+      "type": "initial_state",
+      "quiz": {
+        "filename": "grade 9/full.yaml",
+        "title": "Знімок",
+        "total_questions": 5,
+        "total_points": 4.8,
+        "time_limit": 0,
+        "randomize_questions": false,
+        "allow_skip_questions": true,
+        "show_answers_on_completion": false,
+        "force_all_completed": false,
+        "requires_approval": true,
+        "field_options": {
+          "клас": [
+            "9",
+            "10"
+          ]
+        },
+        "questions": [
+          {
+            "id": 1,
+            "question": "Один варіант",
+            "image": null,
+            "points": 1,
+            "correct_answer": [
+              "B"
+            ]
+          },
+          {
+            "id": 2,
+            "question": "Кілька, з комою і \"лапками\"",
+            "image": null,
+            "points": 2.5,
+            "correct_answer": [
+              "A",
+              "C"
+            ]
+          },
+          {
+            "id": 3,
+            "question": "Мінімум один",
+            "image": null,
+            "points": 1,
+            "correct_answer": [
+              "A",
+              "B"
+            ]
+          },
+          {
+            "id": 4,
+            "question": "Перевірка кодом",
+            "image": null,
+            "points": 0.1,
+            "correct_answer": [
+              "42"
+            ]
+          },
+          {
+            "id": 5,
+            "question": "Точний збіг",
+            "image": null,
+            "points": 0.2,
+            "correct_answer": [
+              "Київ"
+            ]
+          }
+        ]
+      },
+      "users": [
+        {
+          "user_id": "<id of Олена>",
+          "username": "Олена",
+          "registration_fields": {
+            "клас": "9",
+            "номер_школи": "5"
+          },
+          "status": "completed",
+          "registered_at": "<datetime>",
+          "answered": 5,
+          "correct": 5,
+          "skipped": 1,
+          "earned_points": 4.8,
+          "mark": 12,
+          "points_percentage": 100,
+          "elapsed_seconds": "<seconds>",
+          "remaining_seconds": null,
+          "question_order": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "live_stats": {
+            "1": {
+              "state": "ok",
+              "time_taken": "<seconds>"
+            },
+            "3": {
+              "state": "ok",
+              "time_taken": "<seconds>"
+            },
+            "2": {
+              "state": "ok",
+              "time_taken": "<seconds>"
+            },
+            "4": {
+              "state": "ok",
+              "time_taken": "<seconds>"
+            },
+            "5": {
+              "state": "ok",
+              "time_taken": "<seconds>"
+            }
+          },
+          "answers": {
+            "1": [
+              "B"
+            ],
+            "3": [
+              "B"
+            ],
+            "2": [
+              "A",
+              "C"
+            ],
+            "4": [
+              " 42 "
+            ],
+            "5": [
+              "Київ"
+            ]
+          }
+        },
+        {
+          "user_id": "<id of Петро>",
+          "username": "Петро П.",
+          "registration_fields": {
+            "клас": "10",
+            "номер_школи": "5"
+          },
+          "status": "time_up",
+          "registered_at": "<datetime>",
+          "answered": 3,
+          "correct": 0,
+          "skipped": 1,
+          "earned_points": 0,
+          "mark": 1,
+          "points_percentage": 0,
+          "elapsed_seconds": "<seconds>",
+          "remaining_seconds": null,
+          "question_order": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "live_stats": {
+            "1": {
+              "state": "fail",
+              "time_taken": "<seconds>"
+            },
+            "2": {
+              "state": "fail",
+              "time_taken": "<seconds>"
+            },
+            "4": {
+              "state": "fail",
+              "time_taken": "<seconds>"
+            },
+            "5": {
+              "state": "fail",
+              "time_taken": 0
+            },
+            "3": {
+              "state": "fail",
+              "time_taken": 0
+            }
+          },
+          "answers": {
+            "1": [
+              "A"
+            ],
+            "2": [
+              "A",
+              "B"
+            ],
+            "4": [
+              "сорок"
+            ]
+          }
+        },
+        {
+          "user_id": "<id of Чекає>",
+          "username": "Чекає",
+          "registration_fields": {
+            "клас": "9",
+            "номер_школи": "7"
+          },
+          "status": "pending",
+          "registered_at": "<datetime>",
+          "answered": 0,
+          "correct": 0,
+          "skipped": 0,
+          "earned_points": 0,
+          "mark": null,
+          "points_percentage": null,
+          "elapsed_seconds": null,
+          "remaining_seconds": null,
+          "question_order": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "live_stats": {},
+          "answers": {}
+        }
+      ]
+    }
+  },
+  {
+    "step": "archive list",
+    "result": {
+      "runs": [
+        {
+          "name": "<run date>-grade 9_full",
+          "quiz": "grade 9/full.yaml",
+          "title": "Знімок",
+          "started_at": "<datetime>",
+          "total_questions": 5,
+          "users": 3,
+          "answers": 8,
+          "correct_percent": 62,
+          "avg_time_per_question": "<seconds>",
+          "files": [
+            {
+              "name": "users.csv",
+              "size": "<size>"
+            },
+            {
+              "name": "answers.csv",
+              "size": "<size>"
+            },
+            {
+              "name": "answers_with_users.csv",
+              "size": "<size>"
+            },
+            {
+              "name": "server.log",
+              "size": "<size>"
+            }
+          ],
+          "current": true
+        }
+      ],
+      "current": "<run date>-grade 9_full",
+      "left_columns": [
+        "correct_answer",
+        "question",
+        "selected_answer",
+        "username",
+        "Відповідь",
+        "Клас",
+        "Номер школи",
+        "Номер_школи",
+        "ПІБ",
+        "Питання",
+        "Правильна відповідь",
+        "клас",
+        "номер_школи"
+      ]
+    }
+  },
+  {
+    "step": "file <run date>-grade 9_full/users.csv",
+    "result": [
+      "№,ПІБ,Клас,Номер_школи,Оцінка,Витрачено часу,Дано відповідей,Правильні відповіді,Всього питань,Старт тесту,Завершення тесту\n",
+      "1,Олена,9,5,12,<duration>,5,5,5,<datetime>,<datetime>\n",
+      "2,Петро П.,10,5,1,<duration>,3,0,5,<datetime>,<datetime>\n",
+      "3,Чекає,9,7,1,<duration>,0,0,5,,\n"
+    ]
+  },
+  {
+    "step": "file <run date>-grade 9_full/answers.csv",
+    "result": [
+      "Дата і час,ПІБ,Питання,Відповідь,Правильна відповідь,Результат,Витрачено часу\n",
+      "<datetime>,Олена,Один варіант,B,B,Вірно,<duration>\n",
+      "<datetime>,Олена,Мінімум один,B,A|B,Вірно,<duration>\n",
+      "<datetime>,Олена,\"Кілька, з комою і \"\"лапками\"\"\",A|C,A|C,Вірно,<duration>\n",
+      "<datetime>,Олена,Перевірка кодом, 42 ,42,Вірно,<duration>\n",
+      "<datetime>,Олена,Точний збіг,Київ,Київ,Вірно,<duration>\n",
+      "<datetime>,Петро П.,Один варіант,A,B,Помилка,<duration>\n",
+      "<datetime>,Петро П.,\"Кілька, з комою і \"\"лапками\"\"\",A|B,A|C,Помилка,<duration>\n",
+      "<datetime>,Петро П.,Перевірка кодом,сорок,42,Помилка,<duration>\n"
+    ]
+  },
+  {
+    "step": "file <run date>-grade 9_full/answers_with_users.csv",
+    "result": [
+      "user_id,username,клас,номер_школи,question,selected_answer,correct_answer,is_correct,time_taken_seconds\r\n",
+      "<id of Олена>,Олена,9,5,Один варіант,B,B,True,<seconds>\r\n",
+      "<id of Олена>,Олена,9,5,Мінімум один,B,A|B,True,<seconds>\r\n",
+      "<id of Олена>,Олена,9,5,\"Кілька, з комою і \"\"лапками\"\"\",A|C,A|C,True,<seconds>\r\n",
+      "<id of Олена>,Олена,9,5,Перевірка кодом, 42 ,42,True,<seconds>\r\n",
+      "<id of Олена>,Олена,9,5,Точний збіг,Київ,Київ,True,<seconds>\r\n",
+      "<id of Петро>,Петро П.,10,5,Один варіант,A,B,False,<seconds>\r\n",
+      "<id of Петро>,Петро П.,10,5,\"Кілька, з комою і \"\"лапками\"\"\",A|B,A|C,False,<seconds>\r\n",
+      "<id of Петро>,Петро П.,10,5,Перевірка кодом,сорок,42,False,<seconds>\r\n"
+    ]
+  }
+]

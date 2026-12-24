@@ -1,0 +1,517 @@
+[
+  {
+    "step": "select the quiz",
+    "result": {
+      "status": 200,
+      "body": {
+        "success": true,
+        "message": "Switched to quiz: hidden.yaml",
+        "current_quiz": "hidden.yaml",
+        "csv_file": "answers.csv",
+        "run": "<run date>-hidden"
+      }
+    }
+  },
+  {
+    "step": "quiz page data",
+    "result": {
+      "title": "Hidden answers",
+      "questions": [
+        {
+          "id": 1,
+          "options": [
+            "A",
+            "B"
+          ],
+          "is_multiple_choice": false,
+          "points": 1,
+          "question": "One"
+        },
+        {
+          "id": 2,
+          "type": "text",
+          "default_value": "",
+          "points": 1,
+          "question": "Two"
+        }
+      ],
+      "showRightAnswer": false,
+      "showFinalList": true,
+      "questionNavigation": false,
+      "usernameLabel": "Username",
+      "registrationFields": [],
+      "background": {
+        "color": "#1f2937",
+        "image": ""
+      }
+    }
+  },
+  {
+    "step": "Ann: register",
+    "result": {
+      "status": 200,
+      "body": {
+        "username": "Ann",
+        "user_id": "<id of Ann>",
+        "message": "User registered successfully",
+        "requires_approval": false,
+        "approved": true,
+        "time_limit": 600,
+        "allow_skip_questions": false,
+        "quiz_start_time": "<datetime>",
+        "question_order": [
+          1,
+          2
+        ]
+      }
+    }
+  },
+  {
+    "step": "Bob: register",
+    "result": {
+      "status": 200,
+      "body": {
+        "username": "Bob",
+        "user_id": "<id of Bob>",
+        "message": "User registered successfully",
+        "requires_approval": false,
+        "approved": true,
+        "time_limit": 600,
+        "allow_skip_questions": false,
+        "quiz_start_time": "<datetime>",
+        "question_order": [
+          1,
+          2
+        ]
+      }
+    }
+  },
+  {
+    "step": "Ann: skip-question question_id=1",
+    "result": {
+      "status": 403,
+      "body": {
+        "error": "Skipping questions is not allowed"
+      }
+    }
+  },
+  {
+    "step": "Ann: submit-answer question_id=1 selected_answer=0",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully"
+      }
+    }
+  },
+  {
+    "step": "Ann: submit-answer question_id=2 selected_answer=\"y\"",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully"
+      }
+    }
+  },
+  {
+    "step": "Ann: verify-user finished, the answers are hidden",
+    "result": {
+      "status": 200,
+      "body": {
+        "valid": true,
+        "user_id": "<id of Ann>",
+        "username": "Ann",
+        "approved": true,
+        "next_question_index": 2,
+        "total_questions": 2,
+        "last_answered_question_id": 2,
+        "test_completed": true,
+        "quiz_start_time": "<datetime>",
+        "time_limit": 600,
+        "remaining_seconds": "<seconds>",
+        "allow_skip_questions": false,
+        "answered_questions": {
+          "1": 0,
+          "2": "y"
+        },
+        "skipped_questions": [],
+        "question_order": [
+          1,
+          2
+        ],
+        "final_results": {
+          "test_results": [
+            {
+              "question": "One",
+              "question_id": 1,
+              "image": null,
+              "file": null,
+              "selected_answer": "A",
+              "time_taken": "<seconds>",
+              "points": 1,
+              "earned_points": 1
+            },
+            {
+              "question": "Two",
+              "question_id": 2,
+              "image": null,
+              "file": null,
+              "selected_answer": "y",
+              "time_taken": "<seconds>",
+              "points": 1,
+              "earned_points": 0
+            }
+          ],
+          "correct_count": 1,
+          "total_count": 2,
+          "percentage": 50,
+          "mark": 2,
+          "earned_points": 1,
+          "total_points": 2,
+          "points_percentage": 50,
+          "total_time": "<seconds>",
+          "all_completed": false,
+          "show_answers_on_completion": true
+        }
+      }
+    }
+  },
+  {
+    "step": "Bob: submit-answer question_id=1 selected_answer=1",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully"
+      }
+    }
+  },
+  {
+    "step": "Bob: submit-answer question_id=2 selected_answer=\"x\"",
+    "result": {
+      "status": 200,
+      "body": {
+        "time_taken": "<seconds>",
+        "message": "Answer submitted successfully"
+      }
+    }
+  },
+  {
+    "step": "Ann: verify-user everyone finished, the answers are shown",
+    "result": {
+      "status": 200,
+      "body": {
+        "valid": true,
+        "user_id": "<id of Ann>",
+        "username": "Ann",
+        "approved": true,
+        "next_question_index": 2,
+        "total_questions": 2,
+        "last_answered_question_id": 2,
+        "test_completed": true,
+        "quiz_start_time": "<datetime>",
+        "time_limit": 600,
+        "remaining_seconds": "<seconds>",
+        "allow_skip_questions": false,
+        "answered_questions": {
+          "1": 0,
+          "2": "y"
+        },
+        "skipped_questions": [],
+        "question_order": [
+          1,
+          2
+        ],
+        "final_results": {
+          "test_results": [
+            {
+              "question": "One",
+              "question_id": 1,
+              "image": null,
+              "file": null,
+              "selected_answer": "A",
+              "correct_answer": "A",
+              "is_correct": true,
+              "time_taken": "<seconds>",
+              "points": 1,
+              "earned_points": 1
+            },
+            {
+              "question": "Two",
+              "question_id": 2,
+              "image": null,
+              "file": null,
+              "selected_answer": "y",
+              "correct_answer": "x",
+              "is_correct": false,
+              "time_taken": "<seconds>",
+              "points": 1,
+              "earned_points": 0
+            }
+          ],
+          "correct_count": 1,
+          "total_count": 2,
+          "percentage": 50,
+          "mark": 2,
+          "earned_points": 1,
+          "total_points": 2,
+          "points_percentage": 50,
+          "total_time": "<seconds>",
+          "all_completed": true,
+          "show_answers_on_completion": true
+        }
+      }
+    }
+  },
+  {
+    "step": "admin overview",
+    "result": {
+      "type": "initial_state",
+      "quiz": {
+        "filename": "hidden.yaml",
+        "title": "Hidden answers",
+        "total_questions": 2,
+        "total_points": 2,
+        "time_limit": 600,
+        "randomize_questions": true,
+        "allow_skip_questions": false,
+        "show_answers_on_completion": true,
+        "force_all_completed": false,
+        "requires_approval": false,
+        "field_options": {},
+        "questions": [
+          {
+            "id": 1,
+            "question": "One",
+            "image": null,
+            "points": 1,
+            "correct_answer": [
+              "A"
+            ]
+          },
+          {
+            "id": 2,
+            "question": "Two",
+            "image": null,
+            "points": 1,
+            "correct_answer": [
+              "x"
+            ]
+          }
+        ]
+      },
+      "users": [
+        {
+          "user_id": "<id of Ann>",
+          "username": "Ann",
+          "registration_fields": {},
+          "status": "completed",
+          "registered_at": "<datetime>",
+          "answered": 2,
+          "correct": 1,
+          "skipped": 0,
+          "earned_points": 1,
+          "mark": 2,
+          "points_percentage": 50,
+          "elapsed_seconds": "<seconds>",
+          "remaining_seconds": null,
+          "question_order": [
+            1,
+            2
+          ],
+          "live_stats": {
+            "1": {
+              "state": "ok",
+              "time_taken": "<seconds>"
+            },
+            "2": {
+              "state": "fail",
+              "time_taken": "<seconds>"
+            }
+          },
+          "answers": {
+            "1": [
+              "A"
+            ],
+            "2": [
+              "y"
+            ]
+          }
+        },
+        {
+          "user_id": "<id of Bob>",
+          "username": "Bob",
+          "registration_fields": {},
+          "status": "completed",
+          "registered_at": "<datetime>",
+          "answered": 2,
+          "correct": 1,
+          "skipped": 0,
+          "earned_points": 1,
+          "mark": 2,
+          "points_percentage": 50,
+          "elapsed_seconds": "<seconds>",
+          "remaining_seconds": null,
+          "question_order": [
+            1,
+            2
+          ],
+          "live_stats": {
+            "1": {
+              "state": "fail",
+              "time_taken": "<seconds>"
+            },
+            "2": {
+              "state": "ok",
+              "time_taken": "<seconds>"
+            }
+          },
+          "answers": {
+            "1": [
+              "B"
+            ],
+            "2": [
+              "x"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "step": "switch the quiz",
+    "result": {
+      "status": 200,
+      "body": {
+        "success": true,
+        "message": "Switched to quiz: other.yaml",
+        "current_quiz": "other.yaml",
+        "csv_file": "answers.csv",
+        "run": "<run date>-other"
+      }
+    }
+  },
+  {
+    "step": "Ann: verify-user after the switch",
+    "result": {
+      "status": 200,
+      "body": {
+        "valid": false,
+        "message": "User ID not found"
+      }
+    }
+  },
+  {
+    "step": "admin overview",
+    "result": {
+      "type": "initial_state",
+      "quiz": {
+        "filename": "other.yaml",
+        "title": "Other",
+        "total_questions": 1,
+        "total_points": 1,
+        "time_limit": 0,
+        "randomize_questions": false,
+        "allow_skip_questions": false,
+        "show_answers_on_completion": false,
+        "force_all_completed": false,
+        "requires_approval": false,
+        "field_options": {},
+        "questions": [
+          {
+            "id": 1,
+            "question": "One",
+            "image": null,
+            "points": 1,
+            "correct_answer": [
+              "A"
+            ]
+          }
+        ]
+      },
+      "users": []
+    }
+  },
+  {
+    "step": "archive list",
+    "result": {
+      "runs": [
+        {
+          "name": "<run date>-other",
+          "quiz": "other.yaml",
+          "title": "Other",
+          "started_at": "<datetime>",
+          "total_questions": 1,
+          "users": 0,
+          "answers": 0,
+          "correct_percent": null,
+          "avg_time_per_question": null,
+          "files": [
+            {
+              "name": "server.log",
+              "size": "<size>"
+            }
+          ],
+          "current": true
+        },
+        {
+          "name": "<run date>-hidden",
+          "quiz": "hidden.yaml",
+          "title": "Hidden answers",
+          "started_at": "<datetime>",
+          "total_questions": 2,
+          "users": 2,
+          "answers": 4,
+          "correct_percent": 50,
+          "avg_time_per_question": "<seconds>",
+          "files": [
+            {
+              "name": "users.csv",
+              "size": "<size>"
+            },
+            {
+              "name": "answers.csv",
+              "size": "<size>"
+            },
+            {
+              "name": "server.log",
+              "size": "<size>"
+            }
+          ],
+          "current": false
+        }
+      ],
+      "current": "<run date>-other",
+      "left_columns": [
+        "correct_answer",
+        "question",
+        "selected_answer",
+        "username",
+        "Відповідь",
+        "ПІБ",
+        "Питання",
+        "Правильна відповідь"
+      ]
+    }
+  },
+  {
+    "step": "file <run date>-hidden/users.csv",
+    "result": [
+      "№,ПІБ,Оцінка,Витрачено часу,Дано відповідей,Правильні відповіді,Всього питань,Старт тесту,Завершення тесту\n",
+      "1,Ann,2,<duration>,2,1,2,<datetime>,<datetime>\n",
+      "2,Bob,2,<duration>,2,1,2,<datetime>,<datetime>\n"
+    ]
+  },
+  {
+    "step": "file <run date>-hidden/answers.csv",
+    "result": [
+      "Дата і час,ПІБ,Питання,Відповідь,Правильна відповідь,Результат,Витрачено часу\n",
+      "<datetime>,Ann,One,A,A,Вірно,<duration>\n",
+      "<datetime>,Ann,Two,y,x,Помилка,<duration>\n",
+      "<datetime>,Bob,One,B,A,Помилка,<duration>\n",
+      "<datetime>,Bob,Two,x,x,Вірно,<duration>\n"
+    ]
+  }
+]
