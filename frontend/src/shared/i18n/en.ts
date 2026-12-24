@@ -389,7 +389,7 @@ export const en: Record<MessageKey, string> = {
     "Language of the quiz page (registration, buttons, errors, results) and of the admin pages. The admin pages switch after a page reload.",
   "settings.extra_csv": "Generate an extra CSV with answers and user data",
   "settings.extra_csv_hint":
-    "A third CSV file <quiz>_NNNN.answers_with_users.csv: each answer with user_id, username and registration fields. Takes effect on the next quiz switch or restart.",
+    "A third CSV file answers_with_users.csv in the archive folder of the run: each answer with user_id, username and registration fields. Takes effect on the next quiz switch or restart.",
   "settings.navigation": "Question navigation when skipping is off",
   "settings.navigation_hint":
     "Numbered buttons on the quiz page to go back to opened questions. Quizzes that allow skipping always have them. Takes effect at once.",

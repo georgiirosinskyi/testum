@@ -6,7 +6,7 @@ In this section, you'll learn how to effectively use AI for:
 - **Analyzing CSV files** with quiz results (with privacy considerations)
 - **Generating quizzes** from text documents, Word files, and other formats
 
-> ⚠️ **Important about privacy:** WebQuiz splits data into two files — one contains answers without names (anonymous), the other — user statistics. This allows safe AI analysis of results without disclosing students' personal data.
+> ⚠️ **Important about privacy:** all WebQuiz CSV files contain personal data — **both `answers.csv` and `users.csv` have names** (the "ПІБ" column). Before you give a file to AI, delete this column or replace the names with codes (see **How to Remove Names** below).
 
 ---
 
@@ -39,61 +39,70 @@ WebQuiz stores quiz results in **two separate CSV files**:
 
 Both are in the folder of the archive record, for example `archive/2026-10-15-143005-history/`; download them in the **Archive** section.
 
-This separation ensures **anonymity during analysis** — you can share the answers file with AI without revealing student names.
+The column headers are always in Ukrainian; the tables below translate them. **Both files contain names**, so neither of them is anonymous.
 
 ---
 
-#### Answers CSV File
+#### Answers File (answers.csv)
 
 **Structure:**
 
-| user_id | question | selected_answer | correct_answer | is_correct | time_taken_seconds |
-|---------|----------|-----------------|-----------------|-----------|-------------------|
-| 123456 | What is 2+2? | 4 | 4 | True | 15.3 |
-| 123456 | Capital of France | Paris | Paris | True | 8.7 |
-| 654321 | What is 2+2? | 3 | 4 | False | 22.1 |
+| Дата і час | ПІБ | Питання | Відповідь | Правильна відповідь | Результат | Витрачено часу |
+|------------|-----|---------|-----------|---------------------|-----------|----------------|
+| 15.10.2026 14:31:20 | John | What is 2+2? | 4 | 4 | Вірно | 00:00:15 |
+| 15.10.2026 14:31:29 | John | Capital of France | Paris | Paris | Вірно | 00:00:08 |
+| 15.10.2026 14:31:42 | Mary | What is 2+2? | 3 | 4 | Помилка | 00:00:22 |
 
 **Fields:**
-- `user_id` — random unique identifier, 32 characters (not linked to name; shortened in the examples)
-- `question` — question text
-- `selected_answer` — student's answer
-- `correct_answer` — correct answer
-- `is_correct` — `True` or `False` (answer correctness)
-- `time_taken_seconds` — time taken to answer (seconds)
+- `Дата і час` — date and time of the answer
+- `ПІБ` — the name the user gave at registration
+- `Питання` — question text
+- `Відповідь` — the user's answer
+- `Правильна відповідь` — correct answer
+- `Результат` — `Вірно` (correct) or `Помилка` (incorrect)
+- `Витрачено часу` — time taken to answer (HH:MM:SS)
 
-> ✅ **Safe for AI:** This file **does not contain names** and can be safely uploaded to ChatGPT or Claude for analysis.
+> ⚠️ **Contains personal data:** the "ПІБ" column has names. Delete it before uploading to AI services.
 
 ---
 
-#### Users CSV File
+#### Users File (users.csv)
 
-**Structure:**
+**Structure** (an example with the registration field "Group"):
 
-| user_id | username | email | group | registered_at | total_questions_asked | correct_answers | earned_points | total_points | total_time |
-|---------|----------|-------|-------|---------------|-----------------------|-----------------|---------------|--------------|-----------|
-| 123456 | John | john@example.com | 10-A | 2024-12-12T10:30:45 | 20 | 18 | 18 | 20 | 12:45 |
-| 654321 | Mary | mary@example.com | 10-B | 2024-12-12T10:35:10 | 20 | 20 | 20 | 20 | 8:30 |
+| № | ПІБ | Group | Оцінка | Витрачено часу | Дано відповідей | Правильні відповіді | Всього питань | Старт тесту | Завершення тесту |
+|---|-----|-------|--------|----------------|-----------------|---------------------|---------------|-------------|------------------|
+| 1 | John | 10-A | 4 | 00:12:45 | 20 | 18 | 20 | 15.10.2026 14:31:05 | 15.10.2026 14:43:50 |
+| 2 | Mary | 10-B | 5 | 00:08:30 | 20 | 20 | 20 | 15.10.2026 14:31:20 | 15.10.2026 14:39:50 |
 
 **Fields:**
-- `user_id` — the same identifier as in answers file
-- `username` — student's name
-- **Custom fields** (email, group, etc.) — depends on `registration.fields` configuration
-- `registered_at` — registration timestamp
-- `total_questions_asked` — number of questions answered by student
-- `correct_answers` — number of correct answers
-- `earned_points` — points earned
-- `total_points` — maximum possible points
-- `total_time` — total quiz completion time (MM:SS format)
+- `№` — row number
+- `ПІБ` — the user's name, the same as in the answers file
+- **Registration fields** (group, school, etc.) — depend on `registration.fields` in the configuration
+- `Оцінка` — grade by the percentage of earned points (the points themselves are not in the file)
+- `Витрачено часу` — total quiz completion time (HH:MM:SS)
+- `Дано відповідей` — number of questions the user answered
+- `Правильні відповіді` — number of correct answers
+- `Всього питань` — number of questions in the quiz
+- `Старт тесту`, `Завершення тесту` — start and end, date and time
 
-> ⚠️ **Contains personal data:** This file contains names and potentially other personal information. Be careful when uploading to AI services.
+> ⚠️ **Contains personal data:** this file contains names and possibly other personal data from the registration fields.
 
 ---
 
-#### Combining Data via user_id
+#### How to Remove Names
 
-If you need **detailed analysis of specific students**, you can combine both files via the `user_id` column. However, for most AI analyses, the answers file alone (anonymous analysis) is sufficient.
+1. Download the file in the **Archive** section and open it in Excel or Google Sheets.
+2. **To analyze questions**, delete the "ПІБ" column in `answers.csv` — names are not needed for this.
+3. **To analyze individual users**, replace the names with codes ("Student 1", "Student 2"). If you share both files, use the same codes in them.
+4. Delete registration fields that can identify a person (email, phone).
+5. Look through the answers to text questions: users could have written something personal in them.
 
-> **Tip:** For most AI analyses, only the answers file (`answers.csv`) without the users file is sufficient — it's safer and simpler.
+#### Combining the Files
+
+The "ПІБ" column is in both files and names are unique within one run, so the files are combined by it. A ready combination is the third file `answers_with_users.csv` (the `extra_answers_with_users_csv` option): it has English headers, and every row starts with `user_id`, `username` and the registration fields. It contains names too.
+
+> **Tip:** For most AI analyses `answers.csv` without the "ПІБ" column is sufficient — it's safer and simpler.
 
 ---
 
@@ -111,12 +120,12 @@ Below are practical scenarios for using AI to analyze quiz results.
 
 ```
 I have a CSV file with quiz results. File structure:
-- user_id — student identifier
-- question — question text
-- selected_answer — student's answer
-- correct_answer — correct answer
-- is_correct — True (correct) or False (incorrect)
-- time_taken_seconds — time taken to answer in seconds
+- Дата і час — date and time of the answer
+- Питання — question text
+- Відповідь — student's answer
+- Правильна відповідь — correct answer
+- Результат — "Вірно" (correct) or "Помилка" (incorrect)
+- Витрачено часу — time taken to answer, HH:MM:SS
 
 Analyze the data and determine:
 1. The 5 most difficult questions (highest error rate)
@@ -125,7 +134,7 @@ Analyze the data and determine:
 
 Here's the data:
 
-[paste CSV content]
+[paste answers.csv without the "ПІБ" column]
 ```
 
 **Expected result:**
@@ -160,13 +169,14 @@ Recommendation: The first two questions should be reformulated or hints should b
 
 ```
 I have a CSV file with student statistics. Structure:
-- user_id — identifier
-- username — student name
-- total_questions_asked — number of questions
-- correct_answers — number of correct answers
-- earned_points — points earned
-- total_points — maximum points
-- total_time — time in MM:SS format
+- № — number of the student
+- ПІБ — student code (names are replaced)
+- Оцінка — grade by the percentage of earned points
+- Витрачено часу — completion time, HH:MM:SS
+- Дано відповідей — number of questions the student answered
+- Правильні відповіді — number of correct answers
+- Всього питань — number of questions in the quiz
+- Старт тесту, Завершення тесту — start and end, date and time
 
 Analyze the data and determine:
 1. Students with results below 60% (need additional help)
@@ -176,7 +186,7 @@ Analyze the data and determine:
 
 Here's the data:
 
-[paste users.csv content]
+[paste users.csv with codes instead of names]
 ```
 
 **Expected result:**
@@ -185,20 +195,20 @@ Here's the data:
 Performance Analysis:
 
 📉 Need help (< 60%):
-- John (45%, 9/20 points, time: 15:30)
-- Peter (55%, 11/20 points, time: 8:45) — too little time, possibly guessing
+- Student 1 (45%, 9/20 correct, time: 00:15:30)
+- Student 2 (55%, 11/20 correct, time: 00:04:45) — too little time, possibly guessing
 
 ⚡ Quick submissions (< 5 min):
-- Peter (8:45) — 55% result, likely didn't read questions carefully
+- Student 2 (00:04:45) — 55% result, likely didn't read questions carefully
 
 🏆 Excellent performers (> 90%):
-- Mary (100%, 20/20 points, time: 12:30)
-- Helen (95%, 19/20 points, time: 11:45)
+- Student 3 (100%, 20/20 correct, time: 00:12:30)
+- Student 4 (95%, 19/20 correct, time: 00:11:45)
 
-📊 Group average result: 75% (15/20 points)
+📊 Group average result: 75% (15/20 correct)
 ```
 
-> ⚠️ **Warning:** The `users.csv` file contains student names. If you don't want to share names with AI, replace the `username` column with anonymous identifiers before uploading.
+> ⚠️ **Warning:** The `users.csv` file contains student names and registration fields. Replace the names in the "ПІБ" column with codes and delete registration fields you don't need before uploading.
 
 ---
 
@@ -211,7 +221,7 @@ Performance Analysis:
 ```
 I have a file with student answers. Analyze which incorrect answers students choose most frequently and explain possible reasons for errors.
 
-CSV structure: user_id, question, selected_answer, correct_answer, is_correct, time_taken_seconds
+CSV structure: Дата і час, Питання, Відповідь, Правильна відповідь, Результат, Витрачено часу
 
 Pay special attention to:
 1. Popular incorrect answers (which options are chosen more frequently than others)
@@ -256,7 +266,7 @@ Assessment criteria:
 - Optimal questions: 50-80% correct answers
 - Problematic questions: large time variation (SD > 15 seconds)
 
-CSV structure: user_id, question, selected_answer, correct_answer, is_correct, time_taken_seconds
+CSV structure: Дата і час, Питання, Відповідь, Правильна відповідь, Результат, Витрачено часу
 
 Here's the data:
 
@@ -397,7 +407,7 @@ Requirements:
 - Use 0-based indexing for correct_answer
 - Preserve all questions and answer options
 - Add title based on topic
-- If Google Forms had multiple correct answers, use type: multiple
+- If Google Forms had multiple correct answers, write correct_answer as a list of indexes, for example [0, 2]
 
 Format:
 
@@ -423,8 +433,8 @@ I have a quiz in Moodle XML format. Convert it to WebQuiz YAML.
 
 Consider:
 - <question type="multichoice"> → single correct answer question
-- <question type="multichoice" single="false"> → multiple choice (type: multiple)
-- Fraction="100" indicates correct answer
+- <question type="multichoice" single="false"> → several correct answers (correct_answer is a list of indexes, for example [0, 2])
+- Fraction="100" indicates correct answer; in questions with several correct answers, every option with a positive fraction
 - Use 0-based indexing for correct_answer
 
 Here's the XML:
@@ -501,7 +511,7 @@ For each question, determine:
 - Difficulty category: easy (>80%), medium (50-80%), difficult (<50%)
 - Average time to answer
 
-Data (CSV with columns: user_id, question, selected_answer, correct_answer, is_correct, time_taken_seconds):
+Data (CSV with columns: Дата і час, Питання, Відповідь, Правильна відповідь, Результат, Витрачено часу):
 
 [paste CSV]
 
@@ -529,13 +539,13 @@ Find students who:
 3. Spent very little time (<8 minutes on 20 questions) — possibly guessing
 
 For each group, provide:
-- Student name (username)
-- Result (correct_answers / total_questions_asked)
-- Completion time (total_time)
+- Student code (ПІБ)
+- Result (Правильні відповіді / Всього питань)
+- Completion time (Витрачено часу)
 
-Data (CSV with columns: user_id, username, total_questions_asked, correct_answers, earned_points, total_points, total_time):
+Data (CSV with columns: №, ПІБ, [registration fields], Оцінка, Витрачено часу, Дано відповідей, Правильні відповіді, Всього питань, Старт тесту, Завершення тесту; the ПІБ column has codes instead of names):
 
-[paste users.csv]
+[paste users.csv with codes instead of names]
 ```
 
 ---
@@ -549,7 +559,7 @@ Analyze time spent by students on each question. Find:
 2. Questions students answer very quickly (<5 seconds) — possibly too easy or guessing
 3. Questions with large time variation (standard deviation >15 seconds) — ambiguous question
 
-Data (CSV: user_id, question, selected_answer, correct_answer, is_correct, time_taken_seconds):
+Data (CSV: Дата і час, Питання, Відповідь, Правильна відповідь, Результат, Витрачено часу):
 
 [paste CSV]
 ```
@@ -568,9 +578,9 @@ Look for:
 
 Consider: WebQuiz can randomize question order (randomize_questions: true), so check if matches are random.
 
-Data (CSV: user_id, question, selected_answer, correct_answer, is_correct, time_taken_seconds):
+Data (CSV: Дата і час, ПІБ, Питання, Відповідь, Правильна відповідь, Результат, Витрачено часу; the ПІБ column has the student code):
 
-[paste CSV]
+[paste answers.csv with codes instead of names]
 ```
 
 ---
@@ -591,10 +601,10 @@ Include:
 Data:
 
 Answers CSV:
-[paste answers.csv]
+[paste answers.csv with codes instead of names]
 
 Users CSV:
-[paste users.csv]
+[paste users.csv with the same codes]
 ```
 
 ---
@@ -644,7 +654,7 @@ Requirements:
 - Use 0-based indexing
 - Preserve original question order
 - Add title based on form name
-- If form had "Multiple answers", use type: multiple
+- If form had "Multiple answers", write correct_answer as a list of indexes, for example [0, 2]
 
 Output format: WebQuiz YAML
 ```
@@ -683,7 +693,8 @@ Format: WebQuiz YAML
 Add 3 text questions with open-ended answers to existing quiz.
 
 Requirements:
-- Use checker field for answer validation
+- Use checker field for answer validation: Python code with the user_answer variable; the answer is correct when the code raises no error (assert)
+- Do not use return or import; call math functions through math, for example math.sqrt
 - default_value field for initial value in text field
 - correct_value field to display correct answer
 - points field (2-3 points for text questions)
@@ -691,14 +702,14 @@ Requirements:
 Example format:
 
   - question: "What is the distance from Kyiv to Lviv?"
-    checker: "return distance(answer) == 540"
+    checker: "assert distance(user_answer) == 540000"
     default_value: ""
     correct_value: "540 km"
     points: 2
 
 Functions for checker:
 - to_int(str) — convert to integer
-- distance(str) — parse distance ("540km", "540 km", "540")
+- distance(str) — parse distance, the result is in meters ("540km" and "540 km" = 540000, "540" = 540)
 - direction_angle(str) — parse direction angle ("20-30" = 2030)
 
 Existing quiz:
@@ -845,7 +856,7 @@ Content:
 - Use versioning (e.g., `test_v1.yaml`, `test_v2.yaml`)
 
 ✅ **Be careful with personal data:**
-- Don't upload `users.csv` to public AI without necessity
+- Don't upload `answers.csv`, `users.csv` or `answers_with_users.csv` with names to public AI
 - Anonymize data before sharing with AI
 - Follow your school/institution's policy on personal data
 
@@ -861,19 +872,19 @@ Content:
 > ⚠️ **Critically important:** When working with student data, always follow your institution's privacy policy and legislation (GDPR, personal data protection laws).
 
 **Safe actions:**
-- ✅ Upload **answers.csv** (doesn't contain names) for AI analysis
-- ✅ Anonymize `users.csv` before sharing (remove `username` column)
+- ✅ Upload **answers.csv** after deleting the "ПІБ" column
+- ✅ Anonymize `users.csv` before sharing (replace "ПІБ" with codes, delete registration fields)
 - ✅ Use AI to generate quizzes from public materials
 - ✅ Analyze aggregated statistics without linking to specific students
 
 **Unsafe actions:**
-- ❌ Upload `users.csv` with names and personal data to public AI services without permission
+- ❌ Upload `answers.csv`, `users.csv` or `answers_with_users.csv` with names and personal data to public AI services without permission
 - ❌ Share quiz results with third parties without consent
 - ❌ Store personal data in ChatGPT prompts (they may be used for training)
 
 **Recommendations:**
 - Before using AI for student data analysis, check your school's policy
-- If in doubt, use only anonymous data (answers.csv without users.csv)
+- If in doubt, use only `answers.csv` without the "ПІБ" column
 - Consider using local AI models (Ollama, LM Studio) for sensitive data
 
 ---

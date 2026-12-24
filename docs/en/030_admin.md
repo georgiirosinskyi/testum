@@ -27,7 +27,7 @@ The **current quiz** card at the top shows the quiz title (the file name only wh
 
 - The drop-down list switches to another quiz and **Restart** starts the current quiz again. Both ask for confirmation, because they clear all participants.
 - **Edit** opens the current quiz in the editor.
-- **Open answers for all** is shown for quizzes with `show_answers_on_completion: true` (see **Answer Management** below).
+- **Open answers for everyone** is shown for quizzes with `show_answers_on_completion: true` (see **Answer Management** below).
 
 The table below lists every participant and changes as they answer:
 
@@ -51,7 +51,7 @@ Click a row to see every question of the participant: the answer they gave (gree
   - You don't want to wait for stragglers and are ready to show answers to everyone
 
   **How it works:**
-  1. Click the **"Show Answers for All"** button
+  1. Click the **"Open answers for everyone"** button
   2. Confirm the action in the dialog box
   3. All students (including those who haven't finished yet) will see the correct answers after completing the test
   4. New students who register later will also see the answers
@@ -271,7 +271,7 @@ The menu at the top of the admin app leads to every section. The participant pag
 ### Package Version Check
 
 The admin panel automatically checks if the WebQuiz package has been updated while the server is running.
-If a new version is detected (for example, after updating via `pip install --upgrade webquiz`), a notification will appear at the bottom of the panel:
+If a new version is detected (for example, after updating via `pip install --upgrade webquizplus`), a notification will appear at the bottom of the panel:
 
 - **"New version installed (vX.Y)" + "Restart Required"** — means a new version of the package has been installed, but the server is still running the old version.
 

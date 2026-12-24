@@ -5,9 +5,9 @@ description = "A modern web-based quiz and testing system built with Python and 
 authors = ["Oleksandr Liabakh <oduvan@gmail.com>"]
 license = "MIT"
 readme = "README.md"
-homepage = "https://github.com/oduvan/webquiz"
-repository = "https://github.com/oduvan/webquiz"
-documentation = "https://github.com/oduvan/webquiz"
+homepage = "https://github.com/georgiirosinskyi/webquiz"
+repository = "https://github.com/georgiirosinskyi/webquiz"
+documentation = "https://github.com/georgiirosinskyi/webquiz"
 keywords = ["quiz", "testing", "aiohttp", "web", "assessment", "education"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -83,7 +83,7 @@ norecursedirs = [
 asyncio_mode = "auto"
 
 [tool.poetry.urls]
-"Bug Tracker" = "https://github.com/oduvan/webquiz/issues"
+"Bug Tracker" = "https://github.com/georgiirosinskyi/webquiz/issues"
 
 [tool.coverage.run]
 concurrency = ["multiprocessing"]

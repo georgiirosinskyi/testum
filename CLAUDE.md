@@ -59,7 +59,8 @@ WebQuiz - Python/aiohttp quiz system with multi-quiz management, real-time WebSo
 - `POST /api/admin/auth` - Authenticate with master key in request body (`{"master_key": "..."}`); 429 after too many wrong keys
 - `GET /api/admin/check-session`, `GET /api/admin/version-check`, `PUT /api/admin/approve-user`, `POST /api/admin/force-show-answers`, `GET /api/admin/list-quizzes`, `POST /api/admin/switch-quiz`, `POST /api/admin/config/export` (`{data}` → `{content, filename}`: YAML of the `FORM_CONFIG_KEYS` sections, validated), `POST /api/admin/config/import` (`{content}` → `{data, ignored}`: the form sections of a settings file or a whole webquiz.yaml, validated, nothing saved), `PUT /api/admin/config` (accepts `{content: yaml}` or `{data: {section: {...}}}` for JSON partial update; response includes `config_content` and `config_data`)
 - Quiz management: `GET /api/admin/quiz/{filename}`, `POST /api/admin/create-folder` (`{folder: "a/b"}` → `{folder: "a/b/"}`, parents created; 400 for `..`, absolute, Windows-invalid names, `imgs`/`attach` on top; 409 if it exists), `POST /api/admin/rename-folder` (`{folder: "a/b/", new_name: "c"}` → `a/c/`, same parent), `POST /api/admin/delete-folder` (`{folder}`, with everything inside, returns `deleted_quizzes`); both 400 for quizzes/ itself, 404 missing, 409 while the folder holds the active quiz, `POST /api/admin/create-quiz`, `PUT /api/admin/quiz/{filename}`, `DELETE /api/admin/quiz/{filename}`, `POST /api/admin/download-quiz`, `POST /api/admin/unite-quizzes`
-- Quiz file attachments: `GET /api/admin/list-files` (list files in quizzes/attach/)
+- Quiz validation: `POST /api/admin/validate-quiz`
+- Quiz images and attachments: `GET /api/admin/list-images` (quizzes/imgs/), `GET /api/admin/list-files` (quizzes/attach/)
 - Checker templates: `GET /api/admin/list-checker-templates` (list configured checker templates for text questions)
 - Archive: `GET /api/admin/archive` (`{runs: [{name, quiz, title, started_at, total_questions, users, answers, correct_percent, avg_time_per_question, current, files: [{name, size}]}], current, left_columns}`, newest first; the current run has live numbers and is flushed first, so its CSV files are listed at once), `GET /api/admin/archive-zip/{run}` (all files of a run as `{run}.zip` from `archive.zip_run()`, the current run flushed first; "Download all files (zip)" in an expanded record), `GET /api/admin/archive/{run}/{filename}` (text, 10 MB max; `?download=1` as attachment, `?download=1&format=xlsx` converts a CSV to an Excel workbook with `archive.rows_to_xlsx()` (own minimal writer, no dependency; thin borders on every cell, bold centered header, no frozen pane (Excel draws its line past the table); cells are centered except the free-text columns from `left_aligned_headers()` in `handlers/archive.py`: name, registration fields, question and answer texts. The same list comes as `left_columns` with the archive list and aligns the CSV table view, whose headers are always centered); flushes the current run first; `run_files()` orders users ("Результати"), answers ("Детальні відповіді"), answers_with_users, other files, `server.log` last; the Archive page shows them as cards, 3 in a row, with readable names via `fileLabelKey()`)
 - Quiz file download: `GET /api/admin/quiz-file/{filename}` (URL-encoded, subfolders allowed)
@@ -70,7 +71,7 @@ WebQuiz - Python/aiohttp quiz system with multi-quiz management, real-time WebSo
 - `POST /api/transfer/offer`, `GET /api/transfer/download/{token}/{type}/{filename}`, `POST /api/transfer/result`
 
 **Admin Pages (local network only):**
-- `GET /admin/`, `GET /admin/{section}` (`quizzes`, `archive`, `settings`, `access`), `GET /files/` (opens the archive), `GET /admin/csv/{run}/{file}?question=&user=` (one CSV table in its own window) - the admin app (one page, `serve_admin_page`)
+- `GET /admin/`, `GET /admin/{section}` (`quizzes`, `archive`, `settings`, `access`), `GET /files/` (opens the archive), `GET /admin/projector` (address for a projector), `GET /admin/csv/{run}/{file}?question=&user=` (one CSV table in its own window) - the admin app (one page, `serve_admin_page`)
 
 **WebSockets:**
 - `WS /ws/admin` (local network only; `initial_state` has `quiz` (`_admin_quiz_info`) and `users` (`_admin_user_record` each); `user_updated` {user} on every change of a user (registration, update, approval, question start, answer, skip, finish); `quiz_switched` with the new `quiz` and `users: []`; plus `new_registration`, `user_approved`, tunnel status, `answers_forced` and file transfer notifications: `transfer_request`, `transfer_request_removed`, `transfer_result`)
@@ -146,7 +147,7 @@ webquiz-stress-test -c 50
 - **Quiz state reset** on switch for complete isolation: `switch_quiz` reads the quiz file first (a file that cannot be read leaves the current run untouched) and then replaces `server.run` with a new `QuizRun`; a handler that awaited checks `self.run is run`
 - **In-memory → CSV** with 5s periodic flush using CSV module (no test-specific flush endpoint). All CSV writes take `run_writer.lock`; answers leave `run_writer.pending` only after the write succeeded (rows for `answers_with_users.csv` wait in `answers_with_users_pending`). `switch_quiz` holds the lock from the last flush (`finish_locked`, repeats while answers keep arriving) to the new `QuizRun`, so no answer lands between them
 - **Cookie-based session** persistence (user_id for quiz users, admin_session for admin authentication)
-- **Admin session cookies** - Secure httponly cookies set on successful master key authentication, persisted across page refreshes and navigation between admin/files pages
+- **Admin session cookies** - httponly, `SameSite=Strict` cookies (no `Secure` flag: the local network uses plain HTTP) set on successful master key authentication, persisted across page refreshes and navigation between admin/files pages
 - **Auto-advance UI** when `show_right_answer: false`
 - **Mobile-first** with `width: 100%; max-width: [size]` and @media ≤768px
 - **UTF-8 Content-Type** for Ukrainian/multilingual text support
@@ -227,7 +228,7 @@ webquiz-stress-test -c 50
   - `paths.archive_dir` - Folder of the quiz run archive (default `archive`, CLI `--archive-dir`); restart required
   - `language: en` - Language of the quiz interface, the admin pages and all error messages, `"uk"` (Ukrainian, default) or `"en"` (English). Hot-reloadable.
   - `question_navigation: true` - Question navigation bar on the quiz page for quizzes without `allow_skip_questions` (default: false). Hot-reloadable.
-  - `extra_answers_with_users_csv: true` - Generate an additional **third** CSV (`{quiz}_{NNNN}.answers_with_users.csv`) with one row per submitted answer, prefixed by `user_id`, `username`, and registration field columns (default: false). The `extra_` prefix highlights that it is generated alongside the standard answers + users CSVs; the `answers_with_users` part names exactly what is combined. Useful for downstream analysis where you want answers and user attributes joined. Hot-reloadable (takes effect on next quiz switch / quiz restart).
+  - `extra_answers_with_users_csv: true` - Generate an additional **third** CSV (`answers_with_users.csv` in the run folder) with one row per submitted answer, prefixed by `user_id`, `username`, and registration field columns (default: false). The `extra_` prefix highlights that it is generated alongside the standard answers + users CSVs; the `answers_with_users` part names exactly what is combined. Useful for downstream analysis where you want answers and user attributes joined. Hot-reloadable (takes effect on next quiz switch / quiz restart).
   - `server.port` - Port the server listens on (default: 8080). CLI `--port` overrides it
   - `server.include_ipv6: true` - Include IPv6 addresses in network interfaces list (default: false)
   - `server.url_format` - URL format for admin panel network access URLs (default: `http://{IP}:{PORT}/`). Placeholders: `{IP}`, `{PORT}`. Example for reverse proxy: `http://{IP}/webquiz/`
@@ -253,13 +254,15 @@ webquiz-stress-test -c 50
 - Switching quizzes = full state reset
 
 ## Release
+**Names**: the PyPI package is `webquizplus` (`webquiz` on PyPI is the original project), the command and the Python module are `webquiz`. Links to releases and the source go to `georgiirosinskyi/webquiz`
+
 **Trigger**: GitHub Actions → "Release and Deploy to PyPI" → Enter version (X.Y.Z)
 
-**Process**: Build frontend (Node 22, `npm ci && npm run build`) → Build binaries (Linux, macOS Intel/ARM64, Windows) and start each one (`.github/scripts/check_binary.py`: `/` and `/admin/` must answer 200, else no release) → Build Windows installer (Inno Setup) → Update versions → Generate PDFs (uk/en) → Publish to PyPI → Create GitHub release with 9 assets (2 Python packages + 4 zipped binaries + 1 Windows installer + 2 PDFs) → Deploy GitHub Pages
+**Process**: Build frontend (Node 22, `npm ci && npm run build`) → Build binaries (Linux, macOS Intel/ARM64, Windows) and start each one (`.github/scripts/check_binary.py`: `/` and `/admin/` must answer 200, else no release) → Build Windows installer (Inno Setup) → Update versions → Generate PDFs (uk/en) → Publish to PyPI → Create GitHub release with 9 assets (2 Python packages + 4 zipped binaries + 1 Windows installer + 2 PDFs)
 
 **Note**: macOS builds on separate runners (macos-15-intel Intel, macos-15 ARM64)
 
-**GitHub Pages**: https://oduvan.github.io/webquiz/ - Static site with download page and online documentation
-- `deploy-pages.yml` - Manual trigger or called by release.yml (no auto-deploy on commit)
+**GitHub Pages**: static site with download page and online documentation (`gh-pages/`)
+- `deploy-pages.yml` - Manual trigger only (its job in release.yml is commented out)
 - Documentation uses Docsify (no build step, renders markdown on-the-fly)
 - Docsify config in `gh-pages/docs/` with `_sidebar.md` for navigation

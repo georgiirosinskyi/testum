@@ -20,6 +20,8 @@ from pathlib import Path
 import asyncio
 from aiohttp import web
 
+from webquiz import __version__
+
 # Enable coverage tracking for subprocesses only when COVERAGE_PROCESS_START is set
 if os.environ.get("COVERAGE_PROCESS_START"):
     try:
@@ -268,7 +270,7 @@ CLI parameters always override config file values
 
     parser.add_argument("--url-format", help="URL format for admin panel (default: http://{IP}:{PORT}/)")
 
-    parser.add_argument("--version", action="version", version=f"%(prog)s 1.0.0")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
 
     args = parser.parse_args()
 

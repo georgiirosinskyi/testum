@@ -18,12 +18,12 @@ A modern web-based quiz and testing system built with Python and aiohttp that al
 - **Session Persistence**: Cookie-based user sessions for seamless experience
 - **Connection Retry**: The quiz page repeats requests when the connection drops; answers and registrations are never counted twice
 - **Performance Tracking**: Server-side timing for accurate response measurement
-- **Data Export**: Automatic CSV export with quiz-prefixed filenames and unique suffixes
+- **Data Export**: Automatic CSV export into a separate archive folder for every quiz run
 - **AI Integration**: Use ChatGPT/Claude for analyzing quiz results and generating questions from existing materials
 - **Responsive UI**: Clean light web interface for desktop and mobile
 - **SSH Tunnel Support**: Optional public access via SSH reverse tunnel with auto-reconnect
 - **Binary Distribution**: Standalone PyInstaller executable with auto-configuration
-- **Comprehensive Testing**: 222+ tests covering all functionality with CI/CD pipeline
+- **Comprehensive Testing**: 900+ Python tests (Selenium included) and frontend unit tests, run by a CI/CD pipeline
 - **Flexible File Paths**: Configurable paths for quizzes, the archive (CSV files and logs of every quiz run) and static files
 
 ## 🚀 Quick Start
@@ -39,7 +39,7 @@ A modern web-based quiz and testing system built with Python and aiohttp that al
 
 1. **Clone the repository**
    ```bash
-   git clone git@github.com:oduvan/webquiz.git
+   git clone https://github.com/georgiirosinskyi/webquiz.git
    cd webquiz
    ```
 
@@ -70,21 +70,35 @@ The server will automatically create necessary directories and files on first ru
 
 1. **Clone and set up virtual environment**
    ```bash
-   git clone git@github.com:oduvan/webquiz.git
+   git clone https://github.com/georgiirosinskyi/webquiz.git
    cd webquiz
    python3 -m venv venv
    source venv/bin/activate  # On Windows: venv\Scripts\activate
    ```
 
-2. **Install dependencies**
+2. **Build the web pages** (React + Ant Design, into `webquiz/ui/`)
    ```bash
-   pip install -r requirements.txt
+   cd frontend && npm ci && npm run build && cd ..
    ```
 
-3. **Run the server**
+3. **Install the package with its dependencies**
    ```bash
-   python -m webquiz.cli
+   pip install -e .
    ```
+
+4. **Run the server**
+   ```bash
+   webquiz
+   ```
+
+To only use WebQuiz, without the source code, install it from PyPI (the web pages are already built there):
+
+```bash
+pip install webquizplus
+webquiz
+```
+
+The package is called `webquizplus`; `webquiz` on PyPI is the original project this one is forked from. The command is `webquiz` in both.
 
 The server will automatically create necessary directories and files on first run.
 
@@ -93,17 +107,27 @@ The server will automatically create necessary directories and files on first ru
 ```
 webquiz/
 ├── pyproject.toml           # Poetry configuration and dependencies
-├── requirements.txt         # Legacy pip dependencies
 ├── .gitignore              # Git ignore rules
 ├── CLAUDE.md               # Project documentation
 ├── README.md               # This file
 ├── webquiz/                # Main package
 │   ├── __init__.py        # Package initialization
 │   ├── cli.py             # CLI entry point (webquiz command)
-│   ├── server.py          # Main application server
+│   ├── server.py          # Server object and application setup
+│   ├── handlers/          # HTTP and WebSocket handlers, one module per area
+│   ├── session.py         # State of a quiz run and its users
+│   ├── grading.py         # Answer checking, grades, final results
+│   ├── validation.py      # Quiz and config validation
+│   ├── run_writer.py      # CSV files and summary of the current run
+│   ├── archive.py         # Archive of quiz runs
+│   ├── quiz_library.py    # Quiz files and folders
+│   ├── config.py, config_service.py    # Configuration: loading, saving, settings form
+│   ├── checker.py, checker_runner.py   # Checkers of text questions
+│   ├── tunnel.py, transfer.py          # SSH tunnel, file transfer between servers
+│   ├── translations.py    # Interface texts and messages (uk/en)
+│   ├── utils.py           # Shared helpers
 │   ├── build.py           # PyInstaller binary build script
 │   ├── binary_entry.py    # Binary executable entry point
-│   ├── version_check.py   # Version update checking
 │   ├── server_config.yaml.example  # Configuration example
 │   ├── ui/                # Built web pages (npm run build, git-ignored)
 │   └── templates/         # Small server-rendered pages
@@ -116,30 +140,27 @@ webquiz/
 │       ├── admin/         # Admin app: menu, overview, quizzes, quiz editor
 │       ├── files/         # Archive and settings sections of the admin app
 │       └── shared/        # Login, API helpers, theme
-├── tests/                  # Test suite (14 test files)
-│   ├── conftest.py                      # Test fixtures and configuration
-│   ├── test_cli_directory_creation.py   # CLI and directory tests
-│   ├── test_admin_api.py                # Admin API tests
-│   ├── test_admin_quiz_management.py    # Quiz management tests
-│   ├── test_config_management.py        # Config editor tests
-│   ├── test_registration_approval.py    # Registration approval tests
-│   ├── test_registration_fields.py      # Registration fields tests
-│   ├── test_index_generation.py         # Template generation tests
-│   ├── test_archive.py                  # Quiz run archive tests
-│   ├── test_integration_multiple_choice.py  # Multiple choice integration tests
-│   ├── test_multiple_answers.py         # Multiple answer tests
-│   ├── test_show_right_answer.py        # Show answer tests
-│   ├── test_selenium_multiple_choice.py # Selenium multiple choice tests
-│   ├── test_selenium_registration_fields.py # Selenium registration tests
-│   └── test_user_journey_selenium.py    # Selenium user journey tests
+├── tests/                  # Python and Selenium tests (test_*.py)
+│   ├── conftest.py        # Test fixtures and configuration
+│   └── snapshots/         # Recorded quiz runs for test_snapshots.py
+├── docs/                   # User documentation (uk/, en/)
+├── gh-pages/               # Download page and online documentation
+├── installer/              # Windows installer (Inno Setup)
 └── .github/
+    ├── scripts/
+    │   └── check_binary.py    # Starts a built binary and checks its pages
     └── workflows/
-        └── test.yml       # CI/CD pipeline
+        ├── test.yml           # Tests
+        ├── release.yml        # Release: binaries, PyPI, GitHub Release
+        └── deploy-pages.yml   # GitHub Pages (started manually)
 
 # Generated at runtime (excluded from git):
-└── quizzes/               # Quiz files directory
-    ├── default.yaml      # Default quiz (auto-created)
-    └── *.yaml            # Additional quiz files
+├── webquiz.yaml           # Configuration (auto-created)
+├── quizzes/               # Quiz files directory
+│   ├── default.yaml      # Default quiz (auto-created)
+│   └── *.yaml            # Additional quiz files
+├── archive/               # One folder per quiz run: CSV files, server.log, summary.json
+└── static/                # Generated quiz page
 ```
 
 ## 🖥️ CLI Commands
@@ -187,22 +208,26 @@ webquiz --version
 
 ### Key Options
 
+- `--config`: Path to the YAML configuration file (default: `webquiz.yaml`, created on the first start)
 - `--master-key`: Enable admin interface with authentication
 - `--port`: Port to listen on (default: `8080`)
 - `--quizzes-dir`: Directory containing quiz YAML files (default: `./quizzes`)
 - `--archive-dir`: Directory for the archive of quiz runs: one folder per run with its CSV files and log (default: `./archive`)
 - `--static`: Directory for static files (default: `./static`)
-- `-d, --daemon`: Run server in background
+- `--url-format`: Format of the access URLs in the admin panel (default: `http://{IP}:{PORT}/`)
+- `-d, --daemon`: Run server in background (Linux and macOS only)
 - `--stop`: Stop daemon server
 - `--status`: Check daemon status
 
 ### Daemon Mode Features
 
+Daemon mode works on Linux and macOS only.
+
 - **Background execution**: Server runs independently in background
 - **PID file management**: Automatic process tracking via `webquiz.pid`
 - **Graceful shutdown**: Proper cleanup on stop
 - **Status monitoring**: Check if daemon is running
-- **Log preservation**: All output still goes to `server.log`
+- **Log preservation**: The log of every quiz run is in its archive folder (`archive/<run>/server.log`)
 
 ## 🚀 Release Management
 
@@ -218,18 +243,25 @@ This project uses GitHub Actions for automated versioning, PyPI deployment, and 
 
 The action will automatically:
 - ✅ Update version in `pyproject.toml` and `webquiz/__init__.py`
-- ✅ Run tests to ensure everything works
 - ✅ Commit the version changes
 - ✅ Create a git tag with the version
+- ✅ Build the binaries (Linux, macOS Intel and Apple Silicon, Windows) and check that each one starts
+- ✅ Build the Windows installer
 - ✅ Build the package using Poetry
+- ✅ Generate the PDF documentation (Ukrainian and English)
 - ✅ Publish to PyPI
 - 🆕 **Create a GitHub Release** with built artifacts
+
+The release workflow does not run the tests: make sure the **Tests** workflow passed before starting it.
 
 ### What's included in GitHub Releases
 
 Each release automatically includes:
 - 📦 **Python wheel package** (`.whl` file)
 - 📋 **Source distribution** (`.tar.gz` file)
+- 🖥️ **Zipped binaries** for Linux, macOS Intel, macOS Apple Silicon and Windows
+- 💿 **Windows installer** (`webquiz-windows-setup.exe`)
+- 📖 **PDF documentation** in Ukrainian and English
 - 📝 **Formatted release notes** with installation instructions
 - 🔗 **Links to commit history** for detailed changelog
 - 📋 **Installation commands** for the specific version
@@ -237,8 +269,7 @@ Each release automatically includes:
 ### Prerequisites for Release Deployment
 
 Repository maintainers need to set up:
-- `PYPI_API_TOKEN` secret in GitHub repository settings
-- PyPI account with publish permissions for the `webquiz` package
+- A trusted publisher for the `webquizplus` project on PyPI that points to this repository and `release.yml` (no API token is needed)
 - `GITHUB_TOKEN` is automatically provided by GitHub Actions
 
 ## 🧪 Testing
@@ -270,34 +301,34 @@ The Python tests use the built pages, so run `npm run build` in `frontend/` firs
 
 ### Test Coverage
 
-The project has **222+ tests** across **15 test files** covering:
+The project has **900+ Python tests** in more than 70 files, covering among other things:
 
-- **CLI and Directory Creation** (7 tests): Directory and file creation
-- **Admin API** (14 tests): Admin interface and authentication
-- **Admin Quiz Management** (18 tests): Quiz switching and management
-- **Admin Quiz Editor** (7 tests): Wizard mode quiz creation with randomize_questions and show_answers_on_completion
-- **Quiz Folders** (11 + 4 Selenium tests): Creating, renaming and deleting folders and subfolders, the folder list, quizzes in the selected folder, name-only file names (`test_quiz_folders.py`, `test_selenium_quiz_editor.py`)
-- **Config Management** (23 tests): Config editor, validation, and form-based JSON updates
-- **Registration Approval** (22 tests + 3 Selenium): Approval workflow, timing and editing the data while waiting; answers and skips are refused until the approval
-- **Checker Safety** (19 tests): Forbidden names in checkers, an endless checker does not stop the server (`test_checker_safety.py`)
-- **CSV Safety** (4 tests): Answers stay in memory until written, one writer at a time, answers arriving during a quiz switch (`test_csv_flush_safety.py`)
+- **CLI and Directory Creation**: Directory and file creation
+- **Admin API**: Admin interface and authentication
+- **Admin Quiz Management**: Quiz switching and management
+- **Admin Quiz Editor**: Wizard mode quiz creation with randomize_questions and show_answers_on_completion
+- **Quiz Folders**: Creating, renaming and deleting folders and subfolders, the folder list, quizzes in the selected folder, name-only file names (`test_quiz_folders.py`, `test_selenium_quiz_editor.py`)
+- **Config Management**: Config editor, validation, and form-based JSON updates
+- **Registration Approval**: Approval workflow, timing and editing the data while waiting; answers and skips are refused until the approval
+- **Checker Safety**: Forbidden names in checkers, an endless checker does not stop the server (`test_checker_safety.py`)
+- **CSV Safety**: Answers stay in memory until written, one writer at a time, answers arriving during a quiz switch (`test_csv_flush_safety.py`)
 - **Archive** (`test_archive.py`, `test_selenium_files_page.py`): Run folders, summary, per-run log, archive API, quiz file download, resizing the CSV viewer
-- **Admin Overview** (6 + 3 Selenium tests): Live participant records on the admin WebSocket and the overview page (`test_admin_overview_websocket.py`, `test_selenium_admin_overview.py`)
-- **SSH Tunnel** (31 tests): Key generation, config fetch, connect/disconnect (`test_tunnel.py`)
-- **File Transfer** (59 tests): Sending files between servers through the tunnel (`test_transfer.py`, `test_transfer_api.py`)
-- **Network Access** (22 tests): Local network restriction and proxy header handling
-- **Index Generation** (13 tests): Template generation tests
-- **Registration Fields** (12 tests): Custom registration fields
-- **Registration Field Values** (5 + 2 Selenium tests): Fields with a list of values (`test_registration_field_options.py`)
-- **Settings Export/Import** (5 + 1 Selenium tests): The settings form as a YAML file and back (`test_config_export_import.py`)
-- **Projector Page** (1 + 1 Selenium tests): The access addresses for a projector or a TV (`test_ui_pages.py`, `test_selenium_admin_overview.py`)
-- **Show Right Answer** (5 tests): Answer display functionality
-- **Show Answers on Completion** (10 tests): Dynamic answer visibility after all students complete
-- **Integration Tests** (6 tests): Multiple choice, multiple answers
-- **Selenium Tests** (56 tests): End-to-end browser testing
-- **Auto-Advance** (6 tests): Automatic progression behavior
+- **Admin Overview**: Live participant records on the admin WebSocket and the overview page (`test_admin_overview_websocket.py`, `test_selenium_admin_overview.py`)
+- **SSH Tunnel**: Key generation, config fetch, connect/disconnect (`test_tunnel.py`)
+- **File Transfer**: Sending files between servers through the tunnel (`test_transfer.py`, `test_transfer_api.py`)
+- **Network Access**: Local network restriction and proxy header handling
+- **Index Generation**: Template generation tests
+- **Registration Fields**: Custom registration fields
+- **Registration Field Values**: Fields with a list of values (`test_registration_field_options.py`)
+- **Settings Export/Import**: The settings form as a YAML file and back (`test_config_export_import.py`)
+- **Projector Page**: The access addresses for a projector or a TV (`test_ui_pages.py`, `test_selenium_admin_overview.py`)
+- **Show Right Answer**: Answer display functionality
+- **Show Answers on Completion**: Dynamic answer visibility after all students complete
+- **Integration Tests**: Multiple choice, multiple answers
+- **Selenium Tests**: End-to-end browser testing
+- **Auto-Advance**: Automatic progression behavior
 
-The test suite uses GitHub Actions CI/CD for automated testing on every commit.
+GitHub Actions runs the tests on every push and pull request to `master`: Python 3.11, 3.12 and 3.13, Selenium and coverage on 3.11.
 
 ## 🔥 Stress Testing
 
@@ -403,7 +434,7 @@ questions:
 - Points are tracked and displayed in:
   - Admin overview: shows earned points / total points for each user
   - Final results: displays points earned along with correct/incorrect count (while correct answers are hidden, the question list shows only what each question is worth)
-  - Users CSV: includes `earned_points` and `total_points` columns
+  - Users CSV: only as the grade, which is calculated from the percentage of points
 - Questions worth something other than 1 point show a trophy indicator (🏆) during the quiz
 
 Example:
@@ -451,7 +482,7 @@ questions:
     correct_value: "4.0"
     checker: |
       result = float(user_answer)
-      assert abs(result - sqrt(16)) < 0.01, f'Expected 4, got {result}'
+      assert abs(result - math.sqrt(16)) < 0.01, f'Expected 4, got {result}'
     points: 2
 ```
 
@@ -519,12 +550,15 @@ appearance:                # Background of the user quiz page (admin Settings: c
   background_color: "#1f2937"   # Hex color, default dark
   background_image: ""          # e.g. /imgs/background.jpg (file in quizzes/imgs/) or https:// URL; empty = color only
 
-quiz:
-  show_right_answer: false          # Show correct answer after submission
-  show_answers_on_completion: true  # Reveal answers only after all students complete
+admin:
+  master_key: "secret"     # Key for the admin interface
+  trusted_ips:             # Addresses that open the admin interface without the key
+    - "127.0.0.1"          # Default: only this computer
 ```
 
-All configuration sections are optional and have sensible defaults.
+All configuration sections are optional and have sensible defaults. `trusted_ips` takes exact addresses (no ranges) and replaces the default, so keep `127.0.0.1` in the list; only addresses of a private network work.
+
+Answer visibility (`show_right_answer`, `show_answers_on_completion`) is set in each quiz file, not here.
 
 ### Language
 
@@ -678,21 +712,24 @@ admin **Archive** table). Old `data/` and `logs/` folders of earlier versions ar
 **Example:** `archive/2026-10-15-143005-math_quiz/answers.csv`
 
 ```csv
-user_id,question,selected_answer,correct_answer,is_correct,time_taken_seconds
-123456,"What is 2 + 2?","4","4",True,3.45
-123456,"What is 5 × 3?","15","15",True,2.87
+Дата і час,ПІБ,Питання,Відповідь,Правильна відповідь,Результат,Витрачено часу
+15.10.2026 14:31:20,student1,What is 2 + 2?,4,4,Вірно,00:00:03
+15.10.2026 14:31:32,student1,What is 5 × 3?,10,15,Помилка,00:00:12
 ```
+
+The headers and the results `Вірно` (correct) / `Помилка` (wrong) are always in Ukrainian. The columns are: date and
+time, **user name**, question, answer, correct answer, result, time taken (HH:MM:SS). The file contains names, so it is
+not anonymous.
 
 `users.csv` contains user statistics:
 
 ```csv
-user_id,username,registered_at,total_questions_asked,correct_answers,earned_points,total_points,total_time
-123456,student1,2025-01-15T10:30:00,5,4,7,9,12:46
+№,ПІБ,School,Оцінка,Витрачено часу,Дано відповідей,Правильні відповіді,Всього питань,Старт тесту,Завершення тесту
+1,student1,Lyceum 1,4,00:12:46,5,4,5,15.10.2026 14:31:05,15.10.2026 14:43:51
 ```
 
-- `total_time` - Total quiz completion time in `MM:SS` format (minutes:seconds)
-- `earned_points` - Points earned from correct answers
-- `total_points` - Maximum possible points for questions answered
+The columns are: number, user name, the registration fields, grade, time taken (HH:MM:SS), answers given, correct
+answers, questions in the quiz, start and end of the test.
 
 ### Extra answers-with-users CSV (per-answer rows with user info)
 
@@ -811,7 +848,7 @@ Open `http://localhost:5173/admin.html` (or `quiz.html`) while the Python server
 - **Server-side question randomization**: Random question order generated server-side, stored per-user, ensures unique randomized order for each student with session persistence
 - **Middleware error handling**: Clean error management with proper HTTP status codes
 - **CSV module usage**: Proper escaping for data with commas/quotes
-- **Smart file naming**: CSV files prefixed with quiz names, unique suffixes prevent overwrites
+- **Archive folders**: Every quiz run has its own folder named by date, time and quiz, so results are never overwritten
 - **Dynamic quiz switching**: Complete server state reset when switching quizzes
 - **WebSocket support**: Real-time updates for the admin pages
 - **Binary distribution**: PyInstaller for standalone executable with auto-configuration
@@ -820,7 +857,7 @@ Open `http://localhost:5173/admin.html` (or `quiz.html`) while the Python server
 
 - **Backend**: Python 3.11-3.14 with aiohttp async web framework
 - **Frontend**: React 19 + TypeScript + Ant Design 6 (all pages), built with Vite into the Python package
-- **Storage**: In-memory with periodic CSV backups (30-second intervals)
+- **Storage**: In-memory with periodic CSV backups (5-second intervals)
 - **Session Management**: Cookie-based with server-side validation
 - **Real-time Features**: WebSocket for the admin overview and notifications
 
@@ -840,14 +877,15 @@ lsof -ti:8080 | xargs kill -9
 rm -rf venv
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install poetry==2.5.3
+poetry install
 ```
 
 **Quiz not loading:**
 - Check that quiz YAML files have valid syntax
 - Verify `quizzes/` directory exists and contains `.yaml` files
 - Check server logs for errors
-- Restart server after adding new quiz files
+- New quiz files appear in the admin panel without a server restart; reload the page if it was open
 
 **Admin interface not accessible:**
 - Ensure you started server with `--master-key` option
@@ -857,7 +895,7 @@ pip install -r requirements.txt
 
 **Tests failing:**
 - Always run tests in virtual environment: `source venv/bin/activate`
-- Install test dependencies: `poetry install` or `pip install -r requirements.txt`
+- Install test dependencies: `poetry install`
 - Use parallel testing: `pytest tests/ -v -n 4`
 
 **Daemon not stopping:**
@@ -885,6 +923,6 @@ This project is open source. Feel free to use and modify as needed.
 ## 📞 Support
 
 For questions or issues:
-- Check the server logs (`server.log`)
+- Check the server log of the quiz run (`archive/<run>/server.log`, also in the admin **Archive** section)
 - Run the test suite to verify setup
 - Review this README and `CLAUDE.md` for detailed documentation

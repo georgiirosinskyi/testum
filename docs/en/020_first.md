@@ -9,20 +9,21 @@ The system is designed to work **inside your own network**, so you should not op
 
 The easiest way to start using **WebQuiz** is by running the prebuilt binary file.
 
-1. Go to the [Releases](https://github.com/oduvan/webquiz/releases) page on the project’s GitHub repository.
+1. Go to the [Releases](https://github.com/georgiirosinskyi/webquiz/releases) page on the project’s GitHub repository.
 2. Download the binary file that matches your operating system (Windows, macOS, or Linux).
 3. If the file comes as an archive, extract it into any folder you prefer.
 4. Run the file:
    - **Windows (Installer):** download `webquiz-windows-setup.exe`, run the installer, and launch WebQuiz from the Start Menu.
-   - **Windows (Portable):** extract `webquiz-windows.exe.zip`, then double-click `webquiz.exe` or run it from the command line.
+   - **Windows (Portable):** extract `webquiz-windows.exe.zip`, then double-click `webquiz-windows.exe` or run it from the command line.
    - **macOS / Linux:** first grant execution permission:
      ```
-     chmod +x webquiz
+     chmod +x webquiz-linux
      ```
      then start it:
      ```
-     ./webquiz
+     ./webquiz-linux
      ```
+     On macOS the file is called `webquiz-macos-intel` or `webquiz-macos-apple-silicon` (M1 and newer processors).
 
 #### Important for macOS Users
 
@@ -49,9 +50,9 @@ WebQuiz will now launch normally. This is a one-time procedure — subsequent la
 Windows Defender or other antivirus software may flag the binary file as a potential threat. **This is normal behavior for applications created with PyInstaller** — it's a well-known false-positive issue ([details on GitHub](https://github.com/pyinstaller/pyinstaller/issues/6754)).
 
 This is **not a virus**. WebQuiz is safe, open-source software. You can:
-- Review the source code on [GitHub](https://github.com/oduvan/webquiz)
+- Review the source code on [GitHub](https://github.com/georgiirosinskyi/webquiz)
 - Add the file to Windows Defender exclusions
-- Use the alternative Python installation method (`pip install webquiz`)
+- Use the alternative Python installation method (`pip install webquizplus`)
 
 If you see a warning, allow the application to run or add it to your antivirus's trusted applications list.
 
@@ -119,16 +120,17 @@ If you want to configure WebQuiz more flexibly or integrate it into your own scr
 
 - **Run via Python:**
   ```
-  pip install webquiz
+  pip install webquizplus
   webquiz
   ```
 
 - **Run via Poetry (for developers):**
   ```
-  git clone https://github.com/oduvan/webquiz.git
+  git clone https://github.com/georgiirosinskyi/webquiz.git
   cd webquiz
+  cd frontend && npm ci && npm run build && cd ..
   poetry install
-  webquiz
+  poetry run webquiz
   ```
 
 - **Additional command-line options:**
@@ -136,7 +138,8 @@ If you want to configure WebQuiz more flexibly or integrate it into your own scr
   - `--port` — the server port (default 8080).
   - `--master-key` — the key to sign in to the admin panel from other computers of the network.
   - `--quizzes-dir`, `--archive-dir` — other folders for quizzes and the results archive.
-  - `-d` or `--daemon` — run the server in background mode.
+  - `--url-format` — format of the access addresses shown in the admin panel.
+  - `-d` or `--daemon` — run the server in background mode (Linux and macOS only).
   - `--stop`, `--status` — stop or check the status of the server.
 
 These capabilities will come in handy if you want to use WebQuiz as part of a larger system or automatically start it when your device boots.

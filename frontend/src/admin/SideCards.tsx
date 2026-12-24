@@ -416,7 +416,7 @@ export function AdminFooter({ version }: { version: string }) {
         WebQuiz v{version}
         {" | "}
         <a
-          href={`https://github.com/oduvan/webquiz/releases/download/v${version}/webquiz-documentation-${getLanguage()}.pdf`}
+          href={`https://github.com/georgiirosinskyi/webquiz/releases/download/v${version}/webquiz-documentation-${getLanguage()}.pdf`}
           target="_blank"
           rel="noreferrer"
         >
@@ -429,7 +429,7 @@ export function AdminFooter({ version }: { version: string }) {
         latest && (
           <Tag color="blue">
             {t("footer.update")}{" "}
-            <a href={`https://github.com/oduvan/webquiz/releases/tag/v${latest}`} target="_blank" rel="noreferrer">
+            <a href={`https://github.com/georgiirosinskyi/webquiz/releases/tag/v${latest}`} target="_blank" rel="noreferrer">
               v{latest}
             </a>
           </Tag>

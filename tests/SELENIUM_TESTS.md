@@ -4,28 +4,25 @@ This directory contains comprehensive end-to-end tests using Selenium WebDriver 
 
 ## Test Coverage
 
-### Registration & Session Flow (4 tests)
+### Registration & Session Flow
 - ✅ `test_user_registration_complete_flow()` - Full registration workflow
 - ✅ `test_registration_form_validation()` - Empty username validation
 - ✅ `test_session_persistence_on_reload()` - Cookie-based session continuity
-- ✅ `test_username_display_after_registration()` - UI state management
 
-### Quiz Taking Experience (6 tests)
+### Quiz Taking Experience
 - ✅ `test_complete_quiz_journey()` - End-to-end quiz completion
 - ✅ `test_question_selection_and_feedback()` - Visual feedback system
-- ✅ `test_progress_bar_functionality()` - Progress indication
 - ✅ `test_button_state_management()` - Submit/continue button behavior
 - ✅ `test_results_display_accuracy()` - Results calculation verification
 - ✅ `test_different_question_types()` - Text, image, and mixed questions
 
-### Show Right Answer Configuration (4 tests)
+### Show Right Answer Configuration
 - ✅ `test_show_right_answer_true_visual_feedback()` - Correct answer highlighting when enabled
 - ✅ `test_show_right_answer_false_visual_feedback()` - Correct answer hiding when disabled
 - ✅ `test_show_right_answer_false_correct_answer_visual_feedback()` - User correct answer feedback when showing disabled
 - ✅ `test_show_right_answer_multi_question_journey()` - Complete quiz with mixed answers and hidden correct answers
 
-### UI Behavior & Interaction (3 tests)
-- ✅ `test_theme_toggle_functionality()` - Dark/light theme switching
+### UI Behavior & Interaction
 - ✅ `test_browser_navigation_behavior()` - Back/forward button handling
 
 ## Requirements
@@ -38,11 +35,6 @@ This directory contains comprehensive end-to-end tests using Selenium WebDriver 
 **Via Poetry (recommended):**
 ```bash
 poetry install  # Includes all dev dependencies including Selenium
-```
-
-**Via pip:**
-```bash
-pip install -r requirements.txt
 ```
 
 ### Installation Instructions

@@ -21,7 +21,7 @@ extra_answers_with_users_csv: true
   a **third** CSV file alongside the standard answers and users CSVs. The
   `extra_` prefix signals that this is generated in addition to the two
   default files; `answers_with_users` describes exactly what is combined.
-  The file is named `<quiz>_<NNNN>.answers_with_users.csv` and has one row
+  The file is named `answers_with_users.csv`, is in the archive folder of the run and has one row
   per submitted answer, with `user_id`, `username`, and any registration
   fields configured under `registration.fields` prepended to the usual
   answer columns. This makes downstream analysis easier — you don't have to
@@ -105,12 +105,17 @@ The `paths` section defines the location of service folders. If the specified di
 ```
 admin:
   master_key: a1
+  trusted_ips:
+    - "127.0.0.1"
 ```
 
 - **master_key** — access key to the administrative interface.
   After 10 wrong keys within a minute, login from that IP address is refused until the minute passes.
   If a key **is specified**, the administrator can open the control panel from any device on the network by entering this key.
   If a key **is not specified**, the admin panel will be accessible **only from local addresses** (for example, `127.0.0.1` or `localhost`), and in this case, entering a key **is not required**.
+- **trusted_ips** — IP addresses that open the admin panel without the key. Default: only `127.0.0.1` (this same computer).
+  Give exact addresses, ranges are not supported. The list replaces the default, so keep `127.0.0.1` in it.
+  In any case the admin panel is available only from private (local) networks. Hot-reloadable.
 
 ---
 
@@ -204,7 +209,7 @@ This section allows the administrator to download quizzes from external sources 
 
 - **name** — the name of the quiz that appears in the admin panel.
 - **download_path** — link to an archive with the quiz (for example, `.zip`).
-- **folder** — the folder where the archive contents will be extracted after download.
+- **folder** — the folder **inside the archive** that holds the quizzes. Its contents are copied straight into `quizzes/`; files with the same names are replaced. If the archive has no such folder, the download fails with an error.
 
 ---
 

@@ -9,20 +9,21 @@
 
 Найпростіший спосіб почати роботу з **WebQuiz** — це використати готовий бінарний файл.
 
-1. Перейдіть на сторінку [Releases](https://github.com/oduvan/webquiz/releases) у GitHub-репозиторії проєкту.
+1. Перейдіть на сторінку [Releases](https://github.com/georgiirosinskyi/webquiz/releases) у GitHub-репозиторії проєкту.
 2. Завантажте бінарний файл, який відповідає вашій операційній системі (Windows, macOS або Linux).
 3. Якщо файл постачається у вигляді архіву, розпакуйте його у будь-яку зручну папку.
 4. Запустіть файл:
    - **Windows (Інсталятор):** завантажте `webquiz-windows-setup.exe`, запустіть інсталятор та відкрийте WebQuiz з меню Пуск.
-   - **Windows (Портативна версія):** розпакуйте `webquiz-windows.exe.zip`, потім двічі клацніть на `webquiz.exe` або запустіть його з командного рядка.
+   - **Windows (Портативна версія):** розпакуйте `webquiz-windows.exe.zip`, потім двічі клацніть на `webquiz-windows.exe` або запустіть його з командного рядка.
    - **macOS / Linux:** спочатку дозвольте виконання команди:
      ```
-     chmod +x webquiz
+     chmod +x webquiz-linux
      ```
      після чого запустіть:
      ```
-     ./webquiz
+     ./webquiz-linux
      ```
+     На macOS файл називається `webquiz-macos-intel` або `webquiz-macos-apple-silicon` (процесори M1 і новіші).
 
 #### Важливо для macOS користувачів
 
@@ -49,9 +50,9 @@
 Windows Defender або інший антивірус може позначити бінарний файл як потенційну загрозу. **Це нормальна поведінка для програм, створених за допомогою PyInstaller** — це відома проблема хибних спрацювань ([детальніше на GitHub](https://github.com/pyinstaller/pyinstaller/issues/6754)).
 
 Це **не вірус**. WebQuiz — це безпечне програмне забезпечення з відкритим вихідним кодом. Ви можете:
-- Перевірити вихідний код на [GitHub](https://github.com/oduvan/webquiz)
+- Перевірити вихідний код на [GitHub](https://github.com/georgiirosinskyi/webquiz)
 - Додати файл до винятків Windows Defender
-- Використати альтернативний спосіб установки через Python (`pip install webquiz`)
+- Використати альтернативний спосіб установки через Python (`pip install webquizplus`)
 
 Якщо ви бачите попередження, дозвольте запуск програми або додайте її до списку довірених додатків у вашому антивірусі.
 
@@ -118,16 +119,17 @@ Wi-Fi у класі не завжди стабільний. Коли прист�
 
 - **Запуск через Python:**
   ```
-  pip install webquiz
+  pip install webquizplus
   webquiz
   ```
 
 - **Запуск через Poetry (для розробників):**
   ```
-  git clone https://github.com/oduvan/webquiz.git
+  git clone https://github.com/georgiirosinskyi/webquiz.git
   cd webquiz
+  cd frontend && npm ci && npm run build && cd ..
   poetry install
-  webquiz
+  poetry run webquiz
   ```
 
 - **Додаткові параметри командного рядка:**
@@ -135,7 +137,8 @@ Wi-Fi у класі не завжди стабільний. Коли прист�
   - `--port` — порт сервера (за замовчуванням 8080).
   - `--master-key` — ключ для входу в адмін-панель з інших комп'ютерів мережі.
   - `--quizzes-dir`, `--archive-dir` — інші папки для тестів і архіву результатів.
-  - `-d` або `--daemon` — запуск у фоновому режимі.
+  - `--url-format` — формат адрес для підключення, які показує адмін-панель.
+  - `-d` або `--daemon` — запуск у фоновому режимі (лише Linux і macOS).
   - `--stop`, `--status` — зупинка або перевірка стану сервера.
 
 Ці можливості стануть у пригоді, якщо ви хочете використовувати WebQuiz як частину більшої системи або запускати його автоматично при старті пристрою.

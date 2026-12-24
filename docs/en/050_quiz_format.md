@@ -31,9 +31,9 @@ questions:
 
 ### Main Test Parameters
 
-#### `title` (required)
+#### `title` (recommended)
 
-The test title displayed in the web interface and admin panel.
+The test title displayed in the web interface and admin panel. A test is saved without it too, but the users will not see its name.
 
 ```
 title: "Math Test"
@@ -92,7 +92,7 @@ show_answers_on_completion: true    # Reveal after all complete
 
 > **Tip:** Using `show_answers_on_completion: true` is useful for group sessions where you want users to discuss answers together after everyone has completed the quiz independently.
 
-> **Manual Control:** Administrators can force reveal answers without waiting for stragglers using the "Show Answers for All" button in the admin panel. See the "Administrative Interface" section for details.
+> **Manual Control:** Administrators can force reveal answers without waiting for stragglers using the "Open answers for everyone" button in the admin panel. See the "Administrative Interface" section for details.
 
 > ⚠️ **Important:** If approval mode is enabled (`registration.approve: true`), only **approved** students are counted. Students waiting for approval do not affect answer visibility.
 
@@ -290,7 +290,7 @@ Points can also be decimal numbers with **at most two decimal places**:
 **Features:**
 - Points are displayed on the admin **Overview** as earned/total points
 - **Final results** show earned points
-- **Users CSV file** includes `earned_points` and `total_points` columns
+- **Users CSV file** has no points: the grade column ("Оцінка") is calculated from the percentage of earned points
 - Questions whose value is not 1 point show a 🏆 indicator during the quiz
 
 ---
@@ -487,7 +487,7 @@ Example with math validation:
   correct_value: "4"
   checker: |
     result = float(user_answer)
-    assert abs(result - sqrt(16)) < 0.01, f'Expected 4, got {result}'
+    assert abs(result - math.sqrt(16)) < 0.01, f'Expected 4, got {result}'
   points: 2
 ```
 
@@ -735,19 +735,19 @@ correct_answer: 2  # Index 2 = option "C"
 
 #### Missing Quotes in Text with Special Characters
 
-If question or option text contains special characters (`:`, `#`, `{`, `}`), it must be enclosed in quotes.
+If question or option text contains a colon with a space (`: `), a hash after a space (` #`) or starts with `{` or `[`, it must be enclosed in quotes.
 
 **Incorrect:**
 ```
-question: What is 2:1?
+question: Choose the answer: what is 2+2?
 ```
 
 **Correct:**
 ```
-question: "What is 2:1?"
+question: "Choose the answer: what is 2+2?"
 ```
 
-> **Tip:** The admin interface will automatically detect these errors and show them before saving the file.
+> **Tip:** The admin interface detects most of these errors and shows them before saving the file. But YAML takes unquoted text after ` #` as a comment and drops it silently.
 
 ---
 
@@ -755,9 +755,9 @@ question: "What is 2:1?"
 
 #### Downloading Tests Through Admin Interface
 
-If the `config.yaml` configuration file has the **`quizzes`** section filled in, the administrator can download tests directly from the web interface.
+If the `webquiz.yaml` configuration file has the **`quizzes`** section filled in, the administrator can download tests directly from the web interface.
 
-Example section in `config.yaml`:
+Example section in `webquiz.yaml`:
 
 ```
 quizzes:
@@ -766,7 +766,7 @@ quizzes:
     folder: "geography/"
 ```
 
-After downloading, the archive is automatically unpacked into the specified folder inside `quizzes/`.
+`folder` is the folder inside the archive. After downloading, its contents are copied straight into `quizzes/`.
 
 ---
 

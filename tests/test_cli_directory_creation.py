@@ -252,6 +252,17 @@ def test_webquiz_cli_creates_webquiz_yaml_config(temp_dir):
             assert section in content, f"Config file missing {section} section"
 
 
+def test_webquiz_cli_version():
+    """Test that --version prints the version of the package."""
+    from webquiz import __version__
+
+    result = subprocess.run(
+        [sys.executable, "-m", "webquiz.cli", "--version"], capture_output=True, text=True, timeout=30
+    )
+    assert result.returncode == 0
+    assert result.stdout.strip() == f"webquiz {__version__}"
+
+
 def test_webquiz_cli_port_override(temp_dir):
     """Test that --port overrides the port coming from the config file."""
     config_content = """

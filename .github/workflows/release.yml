@@ -286,8 +286,8 @@ jobs:
         This release includes:
 
         ### 📦 Python Packages
-        - Python wheel package (`webquiz-${{ github.event.inputs.version }}-py3-none-any.whl`)
-        - Source distribution (`webquiz-${{ github.event.inputs.version }}.tar.gz`)
+        - Python wheel package (`webquizplus-${{ github.event.inputs.version }}-py3-none-any.whl`)
+        - Source distribution (`webquizplus-${{ github.event.inputs.version }}.tar.gz`)
 
         ### 🖥️ Pre-built Binaries (Zipped)
         - **Linux**: `webquiz-linux.zip` (x86_64, no Python required)
@@ -308,7 +308,7 @@ jobs:
         **⚠️ Windows Defender Warning**: Windows may flag the executable as a threat (false positive). This is common with PyInstaller binaries. The executable is safe - it's open source and built by GitHub Actions. You can:
         - Add an exclusion in Windows Security for the webquiz executable
         - Verify the executable on [VirusTotal](https://www.virustotal.com/)
-        - Install via `pip install webquiz` instead (requires Python)
+        - Install via `pip install webquizplus` instead (requires Python)
 
         **Linux:**
         ```bash
@@ -346,7 +346,7 @@ jobs:
 
         ### Option 2: Python Package (For Developers)
         ```bash
-        pip install webquiz==${{ github.event.inputs.version }}
+        pip install webquizplus==${{ github.event.inputs.version }}
         ```
 
         ## What's Changed

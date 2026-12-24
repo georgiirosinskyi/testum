@@ -1,5 +1,5 @@
 # WebQuiz Server Configuration
-# Copy this file to server_config.yaml and customize as needed
+# Copy this file to webquiz.yaml and customize as needed
 
 # Optional: numbered question buttons on the quiz page in quizzes without skipping
 # (quizzes with allow_skip_questions always have them). Default: false
@@ -17,7 +17,7 @@ paths:
 admin:
   master_key: a1        # Set to enable admin interface (e.g., "your-secret-key")
                           # Can also use WEBQUIZ_MASTER_KEY environment variable
-  # trusted_ips:        # List of IP addresses allowed to access admin interface
+  # trusted_ips:        # IP addresses that open the admin interface without the master key
   #   - "127.0.0.1"     # Default: only localhost (127.0.0.1)
   #   - "192.168.1.10"  # Add additional trusted IPs as needed
 
@@ -40,7 +40,7 @@ registration:
 # quizzes:
 #   - name: "Basic Math Quiz"
 #     download_path: "https://example.com/quizzes/math.zip"
-#     folder: "math_questions/"
+#     folder: "math_questions/"  # Folder inside the ZIP; its contents go into quizzes/
 #   - name: "Geography Quiz"
 #     download_path: "https://example.com/quizzes/geography.zip"
 #     folder: "geography/"
@@ -66,6 +66,6 @@ registration:
 #   #   base_url: "https://tunnel.example.com/tests"
 
 # Usage examples:
-# webquiz --config server_config.yaml
-# webquiz --config server_config.yaml --master-key override-key
-# WEBQUIZ_MASTER_KEY=secret webquiz --config server_config.yaml
+# webquiz --config webquiz.yaml
+# webquiz --config webquiz.yaml --master-key override-key
+# WEBQUIZ_MASTER_KEY=secret webquiz --config webquiz.yaml
