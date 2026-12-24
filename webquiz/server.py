@@ -28,7 +28,18 @@ from .translations import admin_text, get_translations
 from .tunnel import TunnelManager
 from .transfer import TransferManager, TransferError
 from . import archive
-from .checker_runner import CheckerPool, CheckerTimeout, run_checker
+from .checker_runner import CheckerPool, CheckerTimeout
+from .grading import (
+    DEFAULT_MARK,
+    DEFAULT_MARKS,
+    answer_parts,
+    calculate_stats,
+    execute_checker,
+    format_answer_text,
+    get_mark,
+    sort_marks,
+    validate_answer,
+)
 from .utils import (  # noqa: F401 (some names are only re-exported for the CLI and the tests)
     UI_DATA_MARKER,
     UI_DIR,
@@ -91,14 +102,6 @@ TIME_LIMIT_GRACE_SECONDS = 10
 #: Wrong master keys accepted from one IP address within LOGIN_WINDOW_SECONDS before it has to wait
 LOGIN_MAX_FAILURES = 10
 LOGIN_WINDOW_SECONDS = 60
-
-#: Grade rules used when a quiz has no ``marks``
-DEFAULT_MARKS = [
-    {"grade": 5, "min_score": 95},
-    {"grade": 4, "min_score": 80},
-    {"grade": 3, "min_score": 60},
-]
-DEFAULT_MARK = 2
 
 
 def get_default_config_path() -> Optional[str]:
@@ -864,18 +867,7 @@ class TestingServer:
             self.allow_skip_questions = data.get("allow_skip_questions", False)
 
             marks_data = data.get("marks") or DEFAULT_MARKS
-            self.marks = sorted(
-                [
-                    m
-                    for m in marks_data
-                    if isinstance(m, dict)
-                    and "grade" in m
-                    and isinstance(m.get("min_score"), (int, float))
-                    and not isinstance(m.get("min_score"), bool)
-                ],
-                key=lambda x: x["min_score"],
-                reverse=True,
-            )
+            self.marks = sort_marks(marks_data)
             # Grade when no rule matches (below the lowest min_score)
             self.default_mark = data.get("default_mark", DEFAULT_MARK)
 
@@ -1366,21 +1358,13 @@ class TestingServer:
                     "question": q.get("question", ""),
                     "image": q.get("image"),
                     "points": normalize_points(q.get("points", 1)),
-                    "correct_answer": self._answer_parts(
+                    "correct_answer": answer_parts(
                         q.get("correct_value", "") if "checker" in q else q.get("correct_answer"), q
                     ),
                 }
                 for q in self.questions
             ],
         }
-
-    def _answer_parts(self, answer, question) -> list:
-        """Answer as a list of texts for the admin page: the typed text or the chosen options (image paths stay paths)."""
-        if "checker" in question or isinstance(answer, str):
-            return [str(answer)]
-        options = question.get("options") or []
-        indices = sorted(answer) if isinstance(answer, list) else [answer]
-        return [options[i] if isinstance(i, int) and 0 <= i < len(options) else str(i) for i in indices]
 
     def _admin_user_record(self, user_id: str) -> dict:
         """Everything the admin overview shows about one user: status, progress, points, grade, timing."""
@@ -1404,7 +1388,7 @@ class TestingServer:
 
         questions = {q["id"]: q for q in self.questions}
         given_answers = {
-            str(question_id): self._answer_parts(result["selected_answer"], questions[question_id])
+            str(question_id): answer_parts(result["selected_answer"], questions[question_id])
             for question_id, result in self.answer_results.get(user_id, {}).items()
             if question_id in questions
         }
@@ -1434,81 +1418,11 @@ class TestingServer:
             await self.broadcast_to_admin_websockets({"type": "user_updated", "user": self._admin_user_record(user_id)})
 
     def _validate_answer(self, selected_answer, question):
-        """Validate answer for single choice, multiple choice, and text input questions.
-
-        For single answer: checks if selected index matches correct index.
-        For multiple answers: validates all selected are correct, no incorrect
-        selected, and minimum correct requirement is met.
-        For text input: executes the checker code with the user's answer.
-
-        Args:
-            selected_answer: Integer index, list of integer indices, or string (for text input)
-            question: Question dictionary with options and correct_answer (or checker for text)
-
-        Returns:
-            For choice questions: True if answer is correct, False otherwise
-            For text questions: tuple (is_correct: bool, error_message: str or None)
-        """
-        # Handle text input questions (has checker)
-        if "checker" in question:
-            return self._execute_checker(selected_answer, question)
-
-        correct_answer = question["correct_answer"]
-
-        if isinstance(correct_answer, int):
-            # Single answer question
-            return selected_answer == correct_answer
-        elif isinstance(correct_answer, list):
-            # Multiple answer question
-            if not isinstance(selected_answer, list):
-                return False
-
-            # Convert to sets for comparison
-            selected_set = set(selected_answer)
-            correct_set = set(correct_answer)
-
-            # Check if any incorrect answers were selected
-            if not selected_set.issubset(set(range(len(question["options"])))):
-                return False  # Invalid option indices
-
-            # Check if any incorrect answers were selected
-            incorrect_selected = selected_set - correct_set
-            if incorrect_selected:
-                return False  # Any incorrect answer makes it wrong
-
-            # Check minimum correct requirement
-            min_correct = question.get("min_correct", len(correct_answer))
-            correct_selected = selected_set & correct_set
-
-            return len(correct_selected) >= min_correct
-        else:
-            return False  # Invalid correct_answer format
-
-    def _execute_checker(self, user_answer, question):
-        """Execute checker code to validate a text input answer.
-
-        The checker code is executed in a restricted environment with limited
-        builtins and access to the user's answer via the 'user_answer' variable.
-
-        Args:
-            user_answer: The user's text answer string
-            question: Question dictionary with 'checker' code
-
-        Returns:
-            tuple: (is_correct: bool, error_message: str or None)
-                   is_correct is True if checker runs without exceptions
-                   error_message contains the exception message if validation failed
-        """
-        checker_code = question.get("checker", "")
-        if not checker_code:
-            # No checker code - consider correct if answer matches correct_value
-            correct_value = question.get("correct_value", "")
-            return (user_answer.strip() == correct_value.strip(), None)
-
-        return run_checker(checker_code, user_answer)
+        """See grading.validate_answer."""
+        return validate_answer(selected_answer, question)
 
     async def _check_text_answer(self, user_answer, question):
-        """Check a text answer like _execute_checker, but run the checker in the checker processes.
+        """Check a text answer like grading.execute_checker, but run the checker in the checker processes.
 
         Returns (is_correct, error message or None); raises CheckerTimeout when the checker
         runs too long and another exception when the checker processes could not run it.
@@ -1517,48 +1431,12 @@ class TestingServer:
             user_answer = "" if user_answer is None else str(user_answer)
         checker_code = question.get("checker", "")
         if not checker_code:
-            return self._execute_checker(user_answer, question)
+            return execute_checker(user_answer, question)
         return await self.checker_pool.run(checker_code, user_answer)
 
     def _format_answer_text(self, answer_indices, options, is_text_question=False):
-        """Format answer text for CSV with | separator for multiple answers.
-
-        Args:
-            answer_indices: Integer index, list of integer indices, or string (for text input)
-            options: List of option strings (None for text questions)
-            is_text_question: True if this is a text input question
-
-        Returns:
-            Formatted answer string (single option or pipe-separated options)
-        """
-        # Handle text input questions
-        if is_text_question or isinstance(answer_indices, str):
-            return str(answer_indices)
-
-        if isinstance(answer_indices, int):
-            # Validate index bounds
-            if options and 0 <= answer_indices < len(options):
-                return options[answer_indices]
-            else:
-                logger.warning(
-                    f"Invalid answer index {answer_indices} for options with length {len(options) if options else 0}"
-                )
-                return f"Invalid index: {answer_indices}"
-        elif isinstance(answer_indices, list):
-            # Sort indices and join corresponding option texts with |
-            sorted_indices = sorted(answer_indices)
-            valid_options = []
-            for idx in sorted_indices:
-                if options and 0 <= idx < len(options):
-                    valid_options.append(options[idx])
-                else:
-                    logger.warning(
-                        f"Invalid answer index {idx} in list for options with length {len(options) if options else 0}"
-                    )
-                    valid_options.append(f"Invalid index: {idx}")
-            return "|".join(valid_options)
-        else:
-            return str(answer_indices)
+        """See grading.format_answer_text."""
+        return format_answer_text(answer_indices, options, is_text_question)
 
     def generate_random_question_order(self) -> list:
         """Generate a random question order for a user.
@@ -2320,14 +2198,8 @@ class TestingServer:
         return web.json_response({"status": "success"})
 
     def get_mark(self, percentage):
-        """Convert a score percentage into a grade using the quiz ``marks`` rules.
-
-        Rules are sorted by ``min_score`` descending; when none matches, ``default_mark`` is used.
-        """
-        for rule in self.marks:
-            if percentage >= rule["min_score"]:
-                return rule["grade"]
-        return self.default_mark
+        """Grade of the current quiz for a score percentage (see grading.get_mark)."""
+        return get_mark(percentage, self.marks, self.default_mark)
 
     def calculate_and_store_user_stats(self, user_id):
         """Calculate and store final stats for a completed user.
@@ -2349,63 +2221,13 @@ class TestingServer:
         else:
             question_order = [q["id"] for q in self.questions]
 
-        question_position = {}
-
-        for idx, qid in enumerate(question_order):
-            question_position[qid] = idx
-
-        user_answer_list = self.user_answers[user_id]
-
-        sorted_answers = sorted(
-            user_answer_list,
-            key=lambda a: question_position.get(a["question_id"], float("inf"))
-        )
-
-        # Calculate stats from user_answers
-        correct_count = 0
-        total_time = 0
-        earned_points = 0
-        total_points = 0
-
-        for answer in sorted_answers:
-            if answer["is_correct"]:
-                correct_count += 1
-            if answer["time_taken"] > 0:
-                total_time += answer["time_taken"]
-            earned_points += answer.get("earned_points", 1 if answer["is_correct"] else 0)
-            total_points += answer.get("points", 1)
-
-        # Points can be decimals, so round the running sums back to 2 decimals
-        earned_points = normalize_points(earned_points)
-        total_points = normalize_points(total_points)
-
-        total_count = len(sorted_answers)
-        percentage = round((correct_count / total_count) * 100) if total_count > 0 else 0
-        points_percentage = round((earned_points / total_points) * 100) if total_points > 0 else 0
-
-        # time_taken == -1 indicates a placeholder answer generated after the quiz timeout
-        given_answers_count = len([a for a in sorted_answers if a["time_taken"] != -1])
-
-        # The grade follows the points percentage, which equals the plain percentage when all points are 1
-        mark = self.get_mark(points_percentage)
-
-        # Store final stats (copy the answer data to avoid reference issues)
-        self.user_stats[user_id] = {
-            "test_results": [answer.copy() for answer in sorted_answers],
-            "correct_count": correct_count,
-            "total_count": given_answers_count,
-            "percentage": percentage,
-            "mark": mark,
-            "earned_points": earned_points,
-            "total_points": total_points,
-            "points_percentage": points_percentage,
-            "total_time": total_time,
-            "completed_at": user_data["quiz_finish_time"],
-        }
+        stats = calculate_stats(self.user_answers[user_id], question_order, self.marks, self.default_mark)
+        self.user_stats[user_id] = {**stats, "completed_at": user_data["quiz_finish_time"]}
 
         logger.info(
-            f"Stored final stats for user {user_id}: {correct_count}/{total_count} ({percentage}%), "
-            f"points: {earned_points}/{total_points} ({points_percentage}%) using user_answers"
+            f"Stored final stats for user {user_id}: "
+            f"{stats['correct_count']}/{len(stats['test_results'])} ({stats['percentage']}%), "
+            f"points: {stats['earned_points']}/{stats['total_points']} ({stats['points_percentage']}%) using user_answers"
         )
 
     def all_students_completed(self):
