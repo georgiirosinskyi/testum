@@ -3,7 +3,6 @@ import httpx
 import html
 import json
 import yaml
-from ruamel.yaml import YAML as RuamelYAML
 import os
 import zipfile
 import tempfile
@@ -19,9 +18,22 @@ from typing import Dict, List, Any, Optional
 from aiohttp import web, WSMsgType
 import aiofiles
 import logging
-from io import StringIO
 
-from .config import DEFAULT_BACKGROUND_COLOR, WebQuizConfig, load_config_from_yaml
+from .config import WebQuizConfig
+from .config_service import (  # noqa: F401 (some names are only re-exported for the CLI and the tests)
+    FORM_CONFIG_KEYS,
+    ConfigApplyError,
+    config_form_data,
+    config_page_data,
+    create_default_config_file,
+    form_settings,
+    get_default_config_path,
+    load_config_with_overrides,
+    merge_config,
+    read_config_file,
+    restart_reasons,
+    save_config,
+)
 from .translations import admin_text, get_translations
 from .tunnel import TunnelManager
 from .transfer import TransferManager, TransferError
@@ -70,134 +82,12 @@ from webquiz import __version__ as package_version
 # Logger will be configured in create_app() with custom log file
 logger = logging.getLogger(__name__)
 
-# Top-level config keys the settings form edits: the ones a settings file exports and imports
-# (never the master key, server or paths)
-FORM_CONFIG_KEYS = ("language", "extra_answers_with_users_csv", "question_navigation", "registration", "appearance")
-
-
-def config_form_data(parsed) -> dict:
-    """Parts of a parsed config file the settings form edits (language, CSV, registration, appearance)."""
-    if not isinstance(parsed, dict):
-        parsed = {}
-    registration = parsed.get("registration")
-    appearance = parsed.get("appearance")
-    if not isinstance(appearance, dict):
-        appearance = {}
-    return {
-        "language": parsed.get("language", "uk"),
-        "extra_answers_with_users_csv": bool(parsed.get("extra_answers_with_users_csv", False)),
-        "question_navigation": bool(parsed.get("question_navigation", False)),
-        "registration": registration if isinstance(registration, dict) else {},
-        "appearance": {
-            "background_color": appearance.get("background_color") or DEFAULT_BACKGROUND_COLOR,
-            "background_image": appearance.get("background_image") or "",
-        },
-    }
-
-
 #: Answers arriving this many seconds after the time limit are still accepted (slow or retried requests)
 TIME_LIMIT_GRACE_SECONDS = 10
 
 #: Wrong master keys accepted from one IP address within LOGIN_WINDOW_SECONDS before it has to wait
 LOGIN_MAX_FAILURES = 10
 LOGIN_WINDOW_SECONDS = 60
-
-
-def get_default_config_path() -> Optional[str]:
-    """Get default config file path, creating one if it doesn't exist.
-
-    Determines the appropriate location for the config file (binary directory
-    or current working directory) and creates a default config file if none exists.
-
-    Returns:
-        Path to config file or None if creation failed
-    """
-    # Determine where to look for/create config file
-    binary_dir = os.environ.get("WEBQUIZ_BINARY_DIR")
-    if binary_dir:
-        config_path = Path(binary_dir) / "webquiz.yaml"
-    else:
-        config_path = Path.cwd() / "webquiz.yaml"
-
-    # If config file exists, return it
-    if config_path.exists():
-        return str(config_path)
-
-    # Create default config file
-    try:
-        create_default_config_file(config_path)
-        return str(config_path)
-    except Exception as e:
-        logger.warning(f"Could not create default config file at {config_path}: {e}")
-        return None
-
-
-def create_default_config_file(config_path: Path):
-    """Create a default config file with example content.
-
-    Args:
-        config_path: Path where the config file should be created
-
-    Raises:
-        Various exceptions if file cannot be written
-    """
-    example_content = read_package_resource("server_config.yaml.example")
-
-    with open(config_path, "w", encoding="utf-8") as f:
-        f.write(example_content)
-    logger.info(f"Created default config file: {config_path}")
-
-
-def load_config_with_overrides(config_path: Optional[str] = None, **cli_overrides) -> WebQuizConfig:
-    """Load configuration with CLI parameter overrides.
-
-    Priority: CLI parameters > environment variables > config file > defaults
-
-    Args:
-        config_path: Optional path to config file
-        **cli_overrides: CLI parameters that override config file values
-
-    Returns:
-        WebQuizConfig object with final merged configuration
-    """
-    # Use default config file if none provided
-    if not config_path:
-        config_path = get_default_config_path()
-
-    # Start with config file or defaults
-    if config_path:
-        if os.path.exists(config_path):
-            config = load_config_from_yaml(config_path)
-            logger.info(f"Loaded configuration from: {config_path}")
-        else:
-            # Config file specified but doesn't exist - create from example
-            create_default_config_file(Path(config_path))
-            config = load_config_from_yaml(config_path)
-            logger.info(f"Loaded configuration from newly created: {config_path}")
-    else:
-        config = WebQuizConfig()
-        logger.info("Using default configuration")
-
-    # Apply CLI overrides
-    for key, value in cli_overrides.items():
-        if value is not None:  # Only override if CLI parameter was provided
-            if key in ["host", "port", "url_format"]:
-                setattr(config.server, key, value)
-            elif key in ["quizzes_dir", "archive_dir", "static_dir"]:
-                setattr(config.paths, key, value)
-            elif key in ["master_key"]:
-                setattr(config.admin, key, value)
-
-    # Environment variable override for master key
-    env_master_key = os.environ.get("WEBQUIZ_MASTER_KEY")
-    if env_master_key and not cli_overrides.get("master_key"):
-        config.admin.master_key = env_master_key
-        logger.info("Master key loaded from environment variable")
-
-    # Store the actual config path that was used
-    config.config_path = config_path
-
-    return config
 
 
 #: Student API paths that check the quiz version sent by the quiz page
@@ -360,58 +250,6 @@ class TestingServer:
         self.run_writer.clear()
         self.force_all_completed = False
         logger.info("Server state reset for new quiz")
-
-    def reload_config_from_file(self) -> Optional[WebQuizConfig]:
-        """Reload configuration from file.
-
-        Returns:
-            New WebQuizConfig if successful, None if failed or no config path
-        """
-        if not self.config.config_path:
-            return None
-        return load_config_from_yaml(self.config.config_path)
-
-    def _config_requires_restart(self, new_config: WebQuizConfig, raw_config: dict = None) -> List[str]:
-        """Check which config changes require server restart.
-
-        Only checks sections that were explicitly specified in the raw config.
-        If a section is missing from raw_config, the user didn't change it.
-
-        Args:
-            new_config: New configuration to compare against current
-            raw_config: Raw parsed YAML data to check which sections were specified
-
-        Returns:
-            List of config paths that require restart (empty if none)
-        """
-        restart_reasons = []
-        raw_config = raw_config or {}
-
-        # Check server config (only if server section was specified)
-        if "server" in raw_config:
-            server_data = raw_config.get("server", {})
-            if "host" in server_data and self.config.server.host != new_config.server.host:
-                restart_reasons.append("server.host")
-            if "port" in server_data and self.config.server.port != new_config.server.port:
-                restart_reasons.append("server.port")
-
-        # Check paths (only if paths section was specified)
-        if "paths" in raw_config:
-            paths_data = raw_config.get("paths", {})
-            if "quizzes_dir" in paths_data and self.quizzes_dir != new_config.paths.quizzes_dir:
-                restart_reasons.append("paths.quizzes_dir")
-            if "archive_dir" in paths_data and self.archive_dir != new_config.paths.archive_dir:
-                restart_reasons.append("paths.archive_dir")
-            if "static_dir" in paths_data and self.static_dir != new_config.paths.static_dir:
-                restart_reasons.append("paths.static_dir")
-
-        # Check master_key (only if admin.master_key was specified)
-        if "admin" in raw_config:
-            admin_data = raw_config.get("admin", {})
-            if "master_key" in admin_data and self.master_key != new_config.admin.master_key:
-                restart_reasons.append("admin.master_key")
-
-        return restart_reasons
 
     async def apply_config_changes(self, new_config: WebQuizConfig):
         """Apply hot-reloadable config changes to running server.
@@ -2702,7 +2540,7 @@ class TestingServer:
         data = (await request.json()).get("data")
         if not isinstance(data, dict):
             return web.json_response({"error": self._t("data_not_dict")}, status=400)
-        settings = {key: data[key] for key in FORM_CONFIG_KEYS if key in data}
+        settings = form_settings(data)
         errors = []
         if not self._validate_config_data(settings, errors):
             return web.json_response({"error": self._t("config_invalid"), "errors": errors}, status=400)
@@ -2720,7 +2558,7 @@ class TestingServer:
             parsed = yaml.safe_load(content) if isinstance(content, str) else None
         except yaml.YAMLError as e:
             return web.json_response({"error": self._t("invalid_yaml_syntax", error=str(e))}, status=400)
-        settings = {key: parsed[key] for key in FORM_CONFIG_KEYS if key in parsed} if isinstance(parsed, dict) else {}
+        settings = form_settings(parsed)
         if not settings:
             return web.json_response({"error": self._t("settings_file_invalid")}, status=400)
         errors = []
@@ -2934,39 +2772,7 @@ class TestingServer:
             if not isinstance(merge_data, dict):
                 return web.json_response({"error": self._t("data_not_dict")}, status=400)
 
-            # Use ruamel.yaml in round-trip mode so comments and blank lines
-            # between sections survive partial saves from the admin web form.
-            rt_yaml = RuamelYAML()
-            rt_yaml.preserve_quotes = True
-            rt_yaml.allow_unicode = True
-            rt_yaml.indent(mapping=2, sequence=4, offset=2)
-
-            # Read current config preserving comments/structure
-            current_config = None
-            if os.path.exists(config_path):
-                try:
-                    async with aiofiles.open(config_path, "r", encoding="utf-8") as f:
-                        current_content = await f.read()
-                    if current_content.strip():
-                        current_config = rt_yaml.load(current_content)
-                except Exception:
-                    current_config = None
-
-            if not isinstance(current_config, dict):
-                current_config = rt_yaml.load("{}\n") or {}
-
-            # Shallow-merge each section so existing keys/comments inside a
-            # section are kept when the form only sets some of them.
-            for section_key, section_value in merge_data.items():
-                if isinstance(section_value, dict) and isinstance(current_config.get(section_key), dict):
-                    for k, v in section_value.items():
-                        current_config[section_key][k] = v
-                else:
-                    current_config[section_key] = section_value
-
-            buf = StringIO()
-            rt_yaml.dump(current_config, buf)
-            content = buf.getvalue()
+            content = merge_config(await read_config_file(config_path), merge_data)
         else:
             content = request_data.get("content", "").strip()
 
@@ -2981,46 +2787,16 @@ class TestingServer:
         if not self._validate_config_data(parsed_config, errors):
             return web.json_response({"error": self._t("config_invalid"), "errors": errors}, status=400)
 
-        # Read original config for rollback if apply fails
-        original_content = None
-        if os.path.exists(config_path):
-            async with aiofiles.open(config_path, "r", encoding="utf-8") as f:
-                original_content = await f.read()
+        reasons = []
 
-        # Write to config file with fsync for SD card/slow storage reliability
-        async with aiofiles.open(config_path, "w", encoding="utf-8") as f:
-            await f.write(content if content else "")
-            await f.flush()
-            os.fsync(f.fileno())
-
-        logger.info(f"Configuration file updated: {config_path}")
-
-        restart_reasons = []
+        async def apply(new_config):
+            reasons.extend(restart_reasons(self.config, new_config, parsed_config))
+            await self.apply_config_changes(new_config)
+            await self.restart_current_quiz()
 
         try:
-            # Hot-reload configuration and apply changes
-            new_config = self.reload_config_from_file()
-
-            # Preserve config_path in new config
-            new_config.config_path = config_path
-
-            # Check for changes that require server restart
-            restart_reasons = self._config_requires_restart(new_config, parsed_config)
-
-            # Apply hot-reloadable changes
-            await self.apply_config_changes(new_config)
-
-            # Restart current quiz if one is running
-            await self.restart_current_quiz()
-        except Exception as e:
-            logger.error(f"Failed to apply config changes: {e}")
-            # Rollback config file to original content
-            if original_content is not None:
-                async with aiofiles.open(config_path, "w", encoding="utf-8") as f:
-                    await f.write(original_content)
-                    await f.flush()
-                    os.fsync(f.fileno())
-                logger.info("Configuration file rolled back to previous state")
+            await save_config(config_path, content, apply)
+        except ConfigApplyError as e:
             return web.json_response(
                 {
                     "success": False,
@@ -3031,8 +2807,8 @@ class TestingServer:
             )
 
         # Build response message based on restart requirements
-        if restart_reasons:
-            message = self._t("config_saved_restart", reasons=", ".join(restart_reasons))
+        if reasons:
+            message = self._t("config_saved_restart", reasons=", ".join(reasons))
         elif self.current_quiz_file:
             message = self._t("config_saved_restarted")
         else:
@@ -3042,8 +2818,7 @@ class TestingServer:
         saved_content = ""
         saved_data = config_form_data({"language": self.config.language})
         try:
-            async with aiofiles.open(config_path, "r", encoding="utf-8") as f:
-                saved_content = await f.read()
+            saved_content = await read_config_file(config_path)
             saved_data = config_form_data(yaml.safe_load(saved_content) if saved_content.strip() else {})
         except Exception:
             pass
@@ -3053,7 +2828,7 @@ class TestingServer:
                 "success": True,
                 "message": message,
                 "config_path": config_path,
-                "restart_required": restart_reasons,
+                "restart_required": reasons,
                 "config_content": saved_content,
                 "config_data": saved_data,
             }
@@ -3153,22 +2928,7 @@ class TestingServer:
 
     def _config_page_data(self) -> dict:
         """Config file path, content and structured data for the settings page form editor."""
-        # Config file content and structured data for the form editor (only if a config file was provided)
-        config_path = self.config.config_path
-        config_content = None
-        config_data = None
-        if config_path:
-            config_content = ""
-            config_data = config_form_data({})
-        if config_path and os.path.exists(config_path):
-            try:
-                with open(config_path, "r", encoding="utf-8") as f:
-                    config_content = f.read()
-                config_data = config_form_data(yaml.safe_load(config_content) if config_content.strip() else {})
-            except Exception as e:
-                logger.warning(f"Could not read config file: {e}")
-
-        return {"configPath": config_path or None, "configContent": config_content, "configData": config_data}
+        return config_page_data(self.config.config_path)
 
     @admin_auth_required
     async def admin_archive_list(self, request):
