@@ -7,7 +7,6 @@ import secrets
 import math
 import time
 from datetime import datetime
-from urllib.parse import quote
 from pathlib import Path
 from typing import Dict, List, Optional
 from aiohttp import web, WSMsgType
@@ -31,11 +30,13 @@ from .config_service import (  # noqa: F401 (some names are only re-exported for
 )
 from .translations import admin_text, get_translations
 from .tunnel import TunnelManager
-from .transfer import TransferManager, TransferError
+from .transfer import TransferManager
 from . import archive
 from .checker_runner import CheckerPool, CheckerTimeout
 from .grading import answer_parts, execute_checker, format_answer_text, validate_answer
 from .handlers import admin_quizzes
+from .handlers import archive as archive_handlers
+from .handlers import transfer as transfer_handlers
 from .quiz_library import QuizLibrary, is_safe_filename
 from .run_writer import RunData, RunWriter
 from .session import (
@@ -1624,161 +1625,9 @@ class TestingServer:
         logger.info("Tunnel disconnected")
         return web.json_response({"success": True})
 
-    @admin_auth_required
-    async def admin_transfer_state(self, request):
-        """Get file transfer state: own server name, sent offers, incoming requests."""
-        return web.json_response(self.transfer.get_state())
-
-    @admin_auth_required
-    async def admin_transfer_send(self, request):
-        """Offer files to another server on the same tunnel server.
-
-        Body: {"to": "socket-name", "files": [{"type": "quizzes|logs|csv", "name": "..."}]}
-        """
-        try:
-            data = await request.json()
-        except Exception:
-            return web.json_response({"error": self._t("invalid_json")}, status=400)
-        if not isinstance(data, dict):
-            return web.json_response({"error": self._t("invalid_request")}, status=400)
-        try:
-            offer = await self.transfer.send_offer(data.get("to"), data.get("files"))
-        except TransferError as e:
-            return web.json_response({"error": e.message}, status=e.status)
-        return web.json_response({"success": True, "offer": offer})
-
-    @admin_auth_required
-    async def admin_transfer_accept(self, request):
-        """Accept an incoming transfer request and download its files.
-
-        Optional body: {"files": [{"type", "name", "action": "save|replace|rename|skip", "new_name"}]}
-        Files without a choice get their default action. On invalid choices
-        nothing is downloaded and the request stays open (400).
-        """
-        choices = None
-        if request.can_read_body:
-            try:
-                data = await request.json()
-            except Exception:
-                return web.json_response({"error": self._t("invalid_json")}, status=400)
-            choices = data.get("files") if isinstance(data, dict) else None
-        try:
-            result = await self.transfer.accept(request.match_info["request_id"], choices)
-        except TransferError as e:
-            return web.json_response({"error": e.message}, status=e.status)
-        return web.json_response({"success": True, **result})
-
-    @admin_auth_required
-    async def admin_transfer_reject(self, request):
-        """Reject an incoming transfer request."""
-        try:
-            await self.transfer.reject(request.match_info["request_id"])
-        except TransferError as e:
-            return web.json_response({"error": e.message}, status=e.status)
-        return web.json_response({"success": True})
-
     def _config_page_data(self) -> dict:
         """Config file path, content and structured data for the settings page form editor."""
         return config_page_data(self.config.config_path)
-
-    @admin_auth_required
-    async def admin_archive_list(self, request):
-        """Runs in the archive, newest first; the current run gets its live numbers."""
-        current = self.run_writer.run_name
-        if current:
-            # The current run: its CSV files are listed before the periodic flush writes them
-            await self.run_writer.flush_answers()
-            await self.run_writer.flush_users()
-        runs = archive.list_runs(self.archive_dir)
-        for run in runs:
-            run["current"] = run["name"] == current
-            if run["current"]:
-                run.update(self.run_writer.summary())
-        return web.json_response(
-            {"runs": runs, "current": current, "left_columns": sorted(self._left_aligned_headers())}
-        )
-
-    def _left_aligned_headers(self) -> set:
-        """CSV headers of free text: the user's name, registration fields and the question and answer texts.
-
-        They stay left-aligned in the table view and in XLSX; every other column (dates, results, times,
-        counts) is centered.
-        """
-        headers = {"ПІБ", "username", "Питання", "Відповідь", "Правильна відповідь"}
-        headers.update({"question", "selected_answer", "correct_answer"})
-        registration = getattr(self.config, "registration", None)
-        labels = list(getattr(registration, "fields", None) or []) + list(getattr(registration, "disabled_fields", None) or [])
-        for label in labels:
-            headers.update({label, label.replace(" ", "_"), label.lower().replace(" ", "_")})
-        return headers
-
-    @admin_auth_required
-    async def admin_archive_zip(self, request):
-        """All files of a run in one zip, named after the run."""
-        run = request.match_info["run"]
-        if not archive.is_valid_run_name(run):
-            return web.json_response({"error": self._t("invalid_filename")}, status=400)
-        run_dir = os.path.join(self.archive_dir, run)
-        if not os.path.isdir(run_dir):
-            return web.json_response({"error": self._t("file_not_found")}, status=404)
-        if run == self.run_writer.run_name:
-            # The current run: include what is still in memory
-            await self.run_writer.flush_answers()
-            await self.run_writer.flush_users()
-            self.run_writer.write_summary()
-        return web.Response(
-            body=archive.zip_run(run_dir),
-            headers={
-                "Content-Disposition": f"attachment; filename*=UTF-8''{quote(run + '.zip')}",
-                "Content-Type": "application/zip",
-            },
-        )
-
-    @admin_auth_required
-    async def admin_archive_file(self, request):
-        """One file of a run: as text to view (10 MB at most), or as a download with ?download=1."""
-        run = request.match_info["run"]
-        filename = request.match_info["filename"]
-        if not archive.is_valid_run_name(run) or not archive.is_valid_file_name(filename):
-            return web.json_response({"error": self._t("invalid_filename")}, status=400)
-        file_path = os.path.join(self.archive_dir, run, filename)
-        if run == self.run_writer.run_name:
-            # The current run: show what is still in memory too (the file may not be written yet)
-            await self.run_writer.flush_answers()
-            await self.run_writer.flush_users()
-        if not os.path.isfile(file_path):
-            return web.json_response({"error": self._t("file_not_found")}, status=404)
-
-        if request.query.get("download") and request.query.get("format") == "xlsx" and filename.endswith(".csv"):
-            xlsx_name = f"{run}-{filename[: -len('.csv')]}.xlsx"
-            return web.Response(
-                body=archive.csv_to_xlsx(file_path, self._left_aligned_headers()),
-                headers={
-                    "Content-Disposition": f"attachment; filename*=UTF-8''{quote(xlsx_name)}",
-                    "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                },
-            )
-
-        if request.query.get("download"):
-            content_type = "text/csv" if filename.endswith(".csv") else "text/plain"
-            return web.FileResponse(
-                file_path,
-                headers={
-                    "Content-Disposition": f"attachment; filename*=UTF-8''{quote(f'{run}-{filename}')}",
-                    "Content-Type": content_type,
-                },
-            )
-
-        max_view_size = 1024 * 1024 * 10
-        file_size = os.path.getsize(file_path)
-        if file_size > max_view_size:
-            return web.json_response({"error": self._t("file_too_large", size=file_size), "size": file_size}, status=400)
-        try:
-            async with aiofiles.open(file_path, "r", encoding="utf-8") as f:
-                content = await f.read()
-        except UnicodeDecodeError:
-            return web.json_response({"error": self._t("file_not_utf8")}, status=400)
-        return web.Response(text=content, content_type="text/plain")
 
     async def serve_index_page(self, request):
         """Serve the index.html page from static directory.
@@ -2045,14 +1894,7 @@ async def create_app(config: WebQuizConfig):
     app.router.add_post("/api/admin/tunnel/disconnect", server.tunnel_disconnect)
 
     # File transfer between servers on the same tunnel server
-    app.router.add_get("/api/admin/transfer", server.admin_transfer_state)
-    app.router.add_post("/api/admin/transfer/send", server.admin_transfer_send)
-    app.router.add_post("/api/admin/transfer/{request_id}/accept", server.admin_transfer_accept)
-    app.router.add_post("/api/admin/transfer/{request_id}/reject", server.admin_transfer_reject)
-    # Called by other servers through the tunnel (protected by the offer token, not by IP)
-    app.router.add_post("/api/transfer/offer", server.transfer.handle_offer)
-    app.router.add_get("/api/transfer/download/{token}/{type}/{filename}", server.transfer.handle_download)
-    app.router.add_post("/api/transfer/result", server.transfer.handle_result)
+    transfer_handlers.register(app, server)
 
     app.router.add_get("/ws/admin", server.websocket_admin)
 
@@ -2062,9 +1904,7 @@ async def create_app(config: WebQuizConfig):
     app.router.add_get("/files/", server.serve_admin_page)
     # Quiz file attachment download route
     app.router.add_get("/attach/{filename}", server.serve_quiz_file)
-    app.router.add_get("/api/admin/archive", server.admin_archive_list)
-    app.router.add_get("/api/admin/archive/{run}/{filename}", server.admin_archive_file)
-    app.router.add_get("/api/admin/archive-zip/{run}", server.admin_archive_zip)
+    archive_handlers.register(app, server)
 
     # Serve index.html at root path
     app.router.add_get("/", server.serve_index_page)
