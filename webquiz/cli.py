@@ -242,8 +242,7 @@ Examples:
 The server will be available at http://0.0.0.0:8080 (accessible on network)
 Quiz files loaded from quizzes/ directory (auto-created if missing)
 Admin panel available at http://0.0.0.0:8080/admin (if master key is set)
-User responses saved to data/{quiz_name}_user_responses_{suffix}.csv
-Server logs written to logs/server_{suffix}.log
+Each quiz run gets its own folder in archive/ with the answers, users and log (answers.csv, users.csv, server.log)
 Static files served from static/ directory
 CLI parameters always override config file values
         """,

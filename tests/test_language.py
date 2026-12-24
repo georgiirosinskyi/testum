@@ -249,11 +249,8 @@ def test_valid_language_en_accepted():
 
 # --- Russian language rejection tests ---
 
-RUSSIAN_REJECTION_MESSAGE = "російська мова не підтримується, але ти москалику попався"
-
-
 def test_russian_language_rejected_via_yaml_content():
-    """Setting language to 'ru' via raw YAML content returns the special rejection message."""
+    """Setting language to 'ru' via raw YAML content is rejected like any unsupported language."""
     with custom_webquiz_server() as (proc, port):
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
@@ -265,11 +262,11 @@ def test_russian_language_rejected_via_yaml_content():
         )
         assert response.status_code == 400
         data = response.json()
-        assert RUSSIAN_REJECTION_MESSAGE in str(data.get("errors", ""))
+        assert data["errors"] == ["'language' має бути 'uk' або 'en'"]
 
 
 def test_russian_language_rejected_via_wizard_data():
-    """Setting language to 'ru' via wizard JSON partial update returns the special rejection message."""
+    """Setting language to 'ru' via wizard JSON partial update is rejected like any unsupported language."""
     with custom_webquiz_server() as (proc, port):
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
@@ -281,7 +278,7 @@ def test_russian_language_rejected_via_wizard_data():
         )
         assert response.status_code == 400
         data = response.json()
-        assert RUSSIAN_REJECTION_MESSAGE in str(data.get("errors", ""))
+        assert data["errors"] == ["'language' має бути 'uk' або 'en'"]
 
 
 def test_russian_language_in_yaml_file_falls_back_to_uk():
@@ -312,4 +309,4 @@ def test_russian_language_in_yaml_file_falls_back_to_uk():
         os.unlink(path)
 
     assert config.language == "uk"
-    assert any(RUSSIAN_REJECTION_MESSAGE in msg for msg in records)
+    assert any("'ru' is not supported" in msg for msg in records)

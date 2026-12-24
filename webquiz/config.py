@@ -259,7 +259,7 @@ def load_config_from_yaml(config_path: str) -> WebQuizConfig:
         # Parse language setting
         language = config_data.get("language", "uk")
         if language == "ru":
-            logger.error("російська мова не підтримується, але ти москалику попався")
+            logger.error("Language 'ru' is not supported, using 'uk'")
             language = "uk"
 
         # Parse extra_answers_with_users_csv setting

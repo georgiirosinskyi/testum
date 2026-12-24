@@ -100,8 +100,8 @@ def validate_quiz_data(data, t, errors=None):
                     errors.append(t("q_options_strings", n=i + 1))
 
         # Validate correct_answer (can be integer for single answer or list for multiple answers)
-        # Only for choice questions
-        if not is_text_question and "correct_answer" in question and "options" in question:
+        # Only for choice questions (options that are not a list are reported above)
+        if not is_text_question and "correct_answer" in question and isinstance(question.get("options"), list):
             correct_answer = question["correct_answer"]
             options_count = len(question["options"])
 
@@ -197,9 +197,7 @@ def validate_config_data(data, t, errors=None):
 
     # Validate language (optional)
     if "language" in data:
-        if data["language"] == "ru":
-            errors.append("російська мова не підтримується, але ти москалику попався")
-        elif data["language"] not in ("uk", "en"):
+        if data["language"] not in ("uk", "en"):
             errors.append(t("language_invalid"))
 
     # Validate extra_answers_with_users_csv (optional)
