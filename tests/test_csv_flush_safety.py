@@ -6,21 +6,15 @@ import csv
 import pytest
 
 from webquiz.run_writer import RunData, RunWriter
+from webquiz.session import Quiz, QuizRun
 
 HEADER = "Дата і час"
 
 
 def make_writer(tmp_path):
-    data = RunData(
-        quiz="quiz.yaml",
-        title="Quiz",
-        questions=[],
-        users={"100001": {"username": "Іван"}},
-        user_answers={},
-        registration_fields=[],
-        marks=[],
-        default_mark=2,
-    )
+    run = QuizRun(Quiz(title="Quiz"))
+    run.register("Іван", {})
+    data = RunData(quiz="quiz.yaml", run=run, registration_fields=[])
     writer = RunWriter(str(tmp_path), lambda: data)
     writer.csv_file = str(tmp_path / "answers.csv")
     writer.user_csv_file = str(tmp_path / "users.csv")

@@ -7,6 +7,7 @@ import json
 from unittest.mock import patch, MagicMock
 from datetime import datetime, timedelta
 from webquiz.server import TestingServer
+from webquiz.session import Quiz, QuizRun
 from webquiz.config import WebQuizConfig
 
 
@@ -19,7 +20,7 @@ class TestMultipleAnswersValidation:
         self.server = TestingServer(self.config)
 
         # Test questions with various configurations
-        self.server.questions = [
+        self.questions = [
             {"id": 1, "question": "Single answer question", "options": ["A", "B", "C", "D"], "correct_answer": 1},
             {
                 "id": 2,
@@ -38,7 +39,7 @@ class TestMultipleAnswersValidation:
 
     def test_single_answer_validation(self):
         """Test validation of single answer questions"""
-        question = self.server.questions[0]
+        question = self.questions[0]
 
         # Correct answer
         assert self.server._validate_answer(1, question) == True
@@ -49,7 +50,7 @@ class TestMultipleAnswersValidation:
 
     def test_multiple_answers_all_required(self):
         """Test validation when all correct answers are required"""
-        question = self.server.questions[1]
+        question = self.questions[1]
 
         # All correct answers
         assert self.server._validate_answer([0, 2], question) == True
@@ -68,7 +69,7 @@ class TestMultipleAnswersValidation:
 
     def test_multiple_answers_minimum_required(self):
         """Test validation when minimum correct answers are required"""
-        question = self.server.questions[2]
+        question = self.questions[2]
 
         # All correct answers
         assert self.server._validate_answer([0, 2, 3], question) == True
@@ -88,8 +89,8 @@ class TestMultipleAnswersValidation:
 
     def test_invalid_answer_formats(self):
         """Test validation with invalid answer formats"""
-        single_q = self.server.questions[0]
-        multiple_q = self.server.questions[1]
+        single_q = self.questions[0]
+        multiple_q = self.questions[1]
 
         # Wrong type for single answer
         assert self.server._validate_answer([1], single_q) == False
@@ -105,7 +106,7 @@ class TestMultipleAnswersValidation:
 
     def test_csv_formatting(self):
         """Test CSV answer formatting with | separator"""
-        question = self.server.questions[1]
+        question = self.questions[1]
 
         # Single answer formatting
         assert self.server._format_answer_text(1, ["A", "B", "C"]) == "B"
@@ -127,14 +128,14 @@ class TestMultipleAnswersAPI:
         server = TestingServer(config)
 
         # Setup test questions
-        server.questions = [
+        server.run = QuizRun(Quiz(questions=[
             {"id": 1, "question": "Multiple choice test", "options": ["A", "B", "C", "D"], "correct_answer": [0, 2]}
-        ]
+        ]))
 
         # Mock user and timing
-        user_id = "test-user"
-        server.users[user_id] = {"username": "testuser"}
-        server.question_start_times[user_id] = datetime.now() - timedelta(seconds=5)
+        participant = server.run.register("testuser", {})
+        participant.question_started_at = datetime.now() - timedelta(seconds=5)
+        user_id = participant.user_id
 
         # Mock request
         mock_request = MagicMock()
@@ -155,14 +156,14 @@ class TestMultipleAnswersAPI:
         server = TestingServer(config)
 
         # Setup traditional single answer question
-        server.questions = [
+        server.run = QuizRun(Quiz(questions=[
             {"id": 1, "question": "Traditional single answer", "options": ["A", "B", "C", "D"], "correct_answer": 2}
-        ]
+        ]))
 
         # Mock user and timing
-        user_id = "test-user"
-        server.users[user_id] = {"username": "testuser"}
-        server.question_start_times[user_id] = datetime.now() - timedelta(seconds=3)
+        participant = server.run.register("testuser", {})
+        participant.question_started_at = datetime.now() - timedelta(seconds=3)
+        user_id = participant.user_id
 
         # Mock request with single answer
         mock_request = MagicMock()

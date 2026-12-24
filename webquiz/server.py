@@ -7,14 +7,13 @@ import os
 import zipfile
 import tempfile
 import shutil
-import random
 import secrets
 import math
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 from urllib.parse import quote
 from pathlib import Path
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Optional
 from aiohttp import web, WSMsgType
 import aiofiles
 import logging
@@ -39,18 +38,19 @@ from .tunnel import TunnelManager
 from .transfer import TransferManager, TransferError
 from . import archive
 from .checker_runner import CheckerPool, CheckerTimeout
-from .grading import (
-    DEFAULT_MARK,
-    DEFAULT_MARKS,
-    answer_parts,
-    calculate_stats,
-    execute_checker,
-    format_answer_text,
-    sort_marks,
-    validate_answer,
-)
+from .grading import answer_parts, execute_checker, format_answer_text, validate_answer
 from .quiz_library import QuizLibrary, is_safe_filename, unite_quizzes, with_quiz_extension, write_quiz_file
 from .run_writer import RunData, RunWriter
+from .session import (
+    AlreadyAnswered,
+    NotApproved,
+    Participant,
+    Quiz,
+    QuizRun,
+    QuestionNotFound,
+    SessionError,
+    TimeIsUp,
+)
 from .utils import (  # noqa: F401 (some names are only re-exported for the CLI and the tests)
     UI_DATA_MARKER,
     UI_DIR,
@@ -82,9 +82,6 @@ from webquiz import __version__ as package_version
 # Logger will be configured in create_app() with custom log file
 logger = logging.getLogger(__name__)
 
-#: Answers arriving this many seconds after the time limit are still accepted (slow or retried requests)
-TIME_LIMIT_GRACE_SECONDS = 10
-
 #: Wrong master keys accepted from one IP address within LOGIN_WINDOW_SECONDS before it has to wait
 LOGIN_MAX_FAILURES = 10
 LOGIN_WINDOW_SECONDS = 60
@@ -100,6 +97,14 @@ STUDENT_API_PATHS = (
     "/api/verify-user/",
     "/api/finish-test",
 )
+
+#: Status and translation key of the response to an action the test does not allow
+SESSION_ERRORS = {
+    NotApproved: (403, "server_user_not_approved"),
+    QuestionNotFound: (404, "server_question_not_found"),
+    AlreadyAnswered: (409, "server_already_answered"),
+    TimeIsUp: (409, "time_is_up"),
+}
 
 
 def is_index(value) -> bool:
@@ -120,39 +125,16 @@ class TestingServer:
         self.master_key = config.admin.master_key
         self.admin_config = config.admin  # Store admin config for IP whitelist access
         self.current_quiz_file = None  # Will be set when quiz is selected
-        # Changes on every quiz switch or restart; quiz pages built for another version must reload
-        self.quiz_version: Optional[str] = None
+        # The current quiz, its users and their answers; every quiz switch or restart makes a new one
+        self.run = QuizRun()
         self.archive_dir = config.paths.archive_dir
         self.static_dir = config.paths.static_dir
-        self.quiz_title = "Система Тестування"  # Default title, updated when quiz is loaded
-        self.show_right_answer = True  # Default setting, updated when quiz is loaded
-        self.show_answers_on_completion = False  # Default setting, updated when quiz is loaded
-        self.show_final_list = True  # Default setting, updated when quiz is loaded
-        self.time_limit_s = 0  # Seconds for the whole test, 0 = no limit (updated when quiz is loaded)
-        self.allow_skip_questions = False
-        self.marks = list(DEFAULT_MARKS)
-        self.default_mark = DEFAULT_MARK
-        self.users: Dict[str, Dict[str, Any]] = {}  # user_id -> user data
-        self.questions: List[Dict[str, Any]] = []
-        self.user_progress: Dict[str, int] = {}  # user_id -> last_answered_question_id
-        self.question_start_times: Dict[str, datetime] = {}  # user_id -> question_start_time
-        self.question_start_ids: Dict[str, int] = {}  # user_id -> question the start time belongs to
-        self.user_stats: Dict[str, Dict[str, Any]] = {}  # user_id -> final stats for completed users
-        self.user_answers: Dict[str, List[Dict[str, Any]]] = {}  # user_id -> list of answers for stats calculation
-        # user_id -> {question_id: {"selected_answer", "response"}}, answers a retried submit with the stored result
-        self.answer_results: Dict[str, Dict[int, Dict[str, Any]]] = {}
-        self.registration_tokens: Dict[str, str] = {}  # registration_token -> user_id, for retried registrations
-        self.force_all_completed: bool = False  # Admin-triggered flag to force show answers
-        # (user_id, question_id) -> future of an answer whose checker is still running
-        self.answers_in_progress: Dict[tuple, asyncio.Future] = {}
         # Files of the current run and the answers waiting to be written
         self.run_writer = RunWriter(self.archive_dir, self._run_data)
         # Processes that run the checkers of text questions
         self.checker_pool = CheckerPool()
 
-        # Admin WebSocket clients; per-question states of every user for the overview
         self.admin_websocket_clients: List[web.WebSocketResponse] = []  # Connected admin WebSocket clients
-        self.live_stats: Dict[str, Dict[int, str]] = {}  # user_id -> {question_id: state}
 
         # SSH Tunnel infrastructure
         self.tunnel_manager = None  # Will be initialized if tunnel is configured
@@ -224,32 +206,9 @@ class TestingServer:
         """What run_writer writes to the files of the current run."""
         return RunData(
             quiz=self._current_quiz_name(),
-            title=self.quiz_title,
-            questions=self.questions,
-            users=self.users,
-            user_answers=self.user_answers,
+            run=self.run,
             registration_fields=list(self.config.registration.fields or []),
-            marks=self.marks,
-            default_mark=self.default_mark,
         )
-
-    def reset_server_state(self):
-        """Reset all server state for new quiz.
-
-        Clears users, responses, progress, stats, and live stats data.
-        """
-        self.users.clear()
-        self.user_progress.clear()
-        self.question_start_times.clear()
-        self.question_start_ids.clear()
-        self.user_stats.clear()
-        self.user_answers.clear()
-        self.answer_results.clear()
-        self.registration_tokens.clear()
-        self.live_stats.clear()
-        self.run_writer.clear()
-        self.force_all_completed = False
-        logger.info("Server state reset for new quiz")
 
     async def apply_config_changes(self, new_config: WebQuizConfig):
         """Apply hot-reloadable config changes to running server.
@@ -323,10 +282,9 @@ class TestingServer:
         return bool(self.current_quiz_file and path) and os.path.realpath(self.current_quiz_file) == path
 
     async def switch_quiz(self, quiz_filename: str):
-        """Switch to a different quiz file and reset server state.
+        """Switch to a different quiz file: a new run without users.
 
-        Resets all user data, loads new questions, regenerates index.html,
-        and notifies connected WebSocket clients.
+        Loads the questions, regenerates index.html and notifies connected WebSocket clients.
 
         Args:
             quiz_filename: Name of the quiz file to switch to
@@ -340,19 +298,29 @@ class TestingServer:
         quiz_filename = self.library.relative_name(resolved_path)
         quiz_path = os.path.join(self.quizzes_dir, *quiz_filename.split("/"))
 
+        # Before anything changes, so a file that cannot be read leaves the current run as it is
+        quiz = await self.read_quiz(quiz_path)
+
         async with self.run_writer.lock:
             # The previous run keeps everything its users did. No await between the last write
-            # and the reset, so an answer cannot arrive after the write and vanish with the reset.
+            # and the new run, so an answer cannot arrive after the write and vanish with the old run.
             await self.run_writer.finish_locked()
-            self.reset_server_state()
-            self.quiz_version = secrets.token_hex(8)
+            self.run = QuizRun(quiz, version=secrets.token_hex(8))
+            self.run_writer.clear()
 
             # New archive folder for the CSV files and the log of this run
             self.current_quiz_file = quiz_path
             self.run_writer.start(quiz_filename, self.config.extra_answers_with_users_csv)
 
-        # Load new questions
-        await self.load_questions_from_file(quiz_path)
+        if quiz.has_checkers:
+            # Start the checker processes now, so the first text answer does not wait for them
+            self.checker_pool.warm_up()
+        logger.info(
+            f"Loaded {len(quiz.questions)} questions from {quiz_path}, "
+            f"show_right_answer: {quiz.show_right_answer}, randomize_questions: {quiz.randomize_questions}, "
+            f"show_answers_on_completion: {quiz.show_answers_on_completion}, time_limit: {quiz.time_limit}, "
+            f"show_final_list: {quiz.show_final_list}"
+        )
         self.run_writer.write_summary()
 
         # Regenerate index.html with new questions
@@ -368,7 +336,7 @@ class TestingServer:
                 "type": "quiz_switched",
                 "current_quiz": quiz_filename,
                 "pending_users": {},
-                "requires_approval": hasattr(self.config, "registration") and self.config.registration.approve,
+                "requires_approval": self._requires_approval(),
                 "quiz": self._admin_quiz_info(),
                 "users": [],
             }
@@ -478,60 +446,10 @@ class TestingServer:
             await f.write(yaml.dump(default_questions, default_flow_style=False, allow_unicode=True))
         logger.info(f"Created default config file: {file_path}")
 
-    async def load_questions_from_file(self, quiz_file_path: str):
-        """Load questions from specific quiz file for quiz execution.
-
-        Loads questions, title, settings, and adds automatic IDs.
-
-        Args:
-            quiz_file_path: Path to the quiz YAML file
-
-        Raises:
-            Various exceptions if file cannot be read or parsed
-        """
+    async def read_quiz(self, quiz_file_path: str) -> Quiz:
+        """Read a quiz file for a new run; raises when it cannot be read or parsed."""
         async with aiofiles.open(quiz_file_path, "r", encoding="utf-8") as f:
-            content = await f.read()
-            data = yaml.safe_load(content)
-            self.questions = data["questions"]
-
-            # Start the checker processes now, so the first text answer does not wait for them
-            if any(isinstance(q, dict) and q.get("checker") for q in self.questions):
-                self.checker_pool.warm_up()
-
-            # Store quiz title or use default
-            self.quiz_title = data.get("title", "Система Тестування")
-
-            # Store show_right_answer setting (default: True)
-            self.show_right_answer = data.get("show_right_answer", True)
-
-            # Store randomize_questions setting (default: False)
-            self.randomize_questions = data.get("randomize_questions", False)
-
-            # Store show_answers_on_completion setting (default: False)
-            self.show_answers_on_completion = data.get("show_answers_on_completion", False)
-
-            self.time_limit_s = data.get("time_limit", 0)
-            self.allow_skip_questions = data.get("allow_skip_questions", False)
-
-            marks_data = data.get("marks") or DEFAULT_MARKS
-            self.marks = sort_marks(marks_data)
-            # Grade when no rule matches (below the lowest min_score)
-            self.default_mark = data.get("default_mark", DEFAULT_MARK)
-
-            # Store show_final_list setting (default: True)
-            self.show_final_list = data.get("show_final_list", True)
-
-            # Add automatic IDs based on array index (for quiz execution only)
-            for i, question in enumerate(self.questions):
-                question["id"] = i + 1
-
-            logger.info(
-                f"Loaded {len(self.questions)} questions from {quiz_file_path}, "
-                f"show_right_answer: {self.show_right_answer}, randomize_questions: {self.randomize_questions}, "
-                f"show_answers_on_completion: {self.show_answers_on_completion}, "
-                f"time_limit: {self.time_limit_s}, "
-                f"show_final_list: {self.show_final_list}"
-            )
+            return Quiz.from_data(yaml.safe_load(await f.read()))
 
     async def load_questions(self):
         """Load questions based on available quiz files.
@@ -581,7 +499,7 @@ class TestingServer:
 
         # Prepare questions data for client (without correct answers)
         questions_for_client = []
-        for q in self.questions:
+        for q in self.run.quiz.questions:
             # Check if this is a text input question (has checker)
             is_text_question = "checker" in q
 
@@ -635,11 +553,11 @@ class TestingServer:
                 registration_fields.append(field)
 
         page = {
-            "title": self.quiz_title,
-            "quizVersion": self.quiz_version or "",
+            "title": self.run.quiz.title,
+            "quizVersion": self.run.version or "",
             "questions": questions_for_client,
-            "showRightAnswer": self.show_right_answer,
-            "showFinalList": self.show_final_list,
+            "showRightAnswer": self.run.quiz.show_right_answer,
+            "showFinalList": self.run.quiz.show_final_list,
             "questionNavigation": self.config.question_navigation,
             "usernameLabel": username_label,
             "registrationFields": registration_fields,
@@ -655,7 +573,7 @@ class TestingServer:
             html_content = "<h1>Frontend is not built</h1><p>Run <code>npm ci && npm run build</code> in <code>frontend/</code>.</p>"
         else:
             html_content = inject_page_data(template, self._ui_page_data(page))
-            html_content = html_content.replace("<title>WebQuiz</title>", f"<title>{html.escape(self.quiz_title)}</title>")
+            html_content = html_content.replace("<title>WebQuiz</title>", f"<title>{html.escape(self.run.quiz.title)}</title>")
             # Relative asset URLs: the quiz page may be served under a reverse proxy prefix (server.url_format)
             html_content = html_content.replace('="/ui/', '="ui/')
 
@@ -712,43 +630,32 @@ class TestingServer:
         options = self._field_options(field_label)
         return not options or value in options
 
-    def _extract_registration_fields(self, user_data: dict) -> dict:
-        """Extract only custom registration fields for display to admin.
+    def _registration_field_names(self) -> Dict[str, str]:
+        """Label -> name (the key in requests and responses) of the configured registration fields."""
+        labels = getattr(getattr(self.config, "registration", None), "fields", None) or []
+        return {label: label.lower().replace(" ", "_") for label in labels}
 
-        Excludes system fields: user_id, username, approved, registered_at, question_order.
-        Returns only the custom fields configured in registration.fields.
-
-        Args:
-            user_data: User data dictionary
-
-        Returns:
-            Dictionary with only custom registration fields
-        """
-        fields = {}
-        if hasattr(self.config, "registration") and self.config.registration.fields:
-            for field_label in self.config.registration.fields:
-                field_name = field_label.lower().replace(" ", "_")
-                if field_name in user_data:
-                    fields[field_name] = user_data[field_name]
-        return fields
+    def _requires_approval(self) -> bool:
+        return hasattr(self.config, "registration") and self.config.registration.approve
 
     def _admin_quiz_info(self) -> dict:
         """Current quiz summary for the admin overview page."""
+        quiz = self.run.quiz
         return {
             "filename": self._current_quiz_name(),
-            "title": getattr(self, "quiz_title", None),
-            "total_questions": len(self.questions),
-            "total_points": sum_points(q.get("points", 1) for q in self.questions),
-            "time_limit": getattr(self, "time_limit_s", 0) or 0,
-            "randomize_questions": bool(getattr(self, "randomize_questions", False)),
-            "allow_skip_questions": bool(getattr(self, "allow_skip_questions", False)),
-            "show_answers_on_completion": bool(getattr(self, "show_answers_on_completion", False)),
-            "force_all_completed": self.force_all_completed,
-            "requires_approval": hasattr(self.config, "registration") and self.config.registration.approve,
+            "title": quiz.title,
+            "total_questions": len(quiz.questions),
+            "total_points": sum_points(q.get("points", 1) for q in quiz.questions),
+            "time_limit": quiz.time_limit or 0,
+            "randomize_questions": bool(quiz.randomize_questions),
+            "allow_skip_questions": bool(quiz.allow_skip_questions),
+            "show_answers_on_completion": bool(quiz.show_answers_on_completion),
+            "force_all_completed": self.run.force_all_completed,
+            "requires_approval": self._requires_approval(),
             # Field name -> its values in their order (the overview sorts these fields by it)
             "field_options": {
-                label.lower().replace(" ", "_"): self._field_options(label)
-                for label in (getattr(getattr(self.config, "registration", None), "fields", None) or [])
+                name: self._field_options(label)
+                for label, name in self._registration_field_names().items()
                 if self._field_options(label)
             },
             "questions": [
@@ -761,60 +668,54 @@ class TestingServer:
                         q.get("correct_value", "") if "checker" in q else q.get("correct_answer"), q
                     ),
                 }
-                for q in self.questions
+                for q in quiz.questions
             ],
         }
 
-    def _admin_user_record(self, user_id: str) -> dict:
+    def _admin_user_record(self, participant: Participant) -> dict:
         """Everything the admin overview shows about one user: status, progress, points, grade, timing."""
-        user_data = self.users[user_id]
-        answers = self.user_answers.get(user_id, [])
         # time_taken == -1 marks a placeholder for a question left unanswered when the test was finished
-        given = [a for a in answers if a.get("time_taken") != -1]
-        stats = self.user_stats.get(user_id)
-        approved = user_data.get("approved", True)
+        given = [a for a in participant.answers if a["time_taken"] != -1]
+        stats = participant.stats
 
-        if not approved:
+        if not participant.approved:
             status = "pending"
         elif stats is not None:
-            status = "time_up" if user_data.get("finish_reason") == "timeout" else "completed"
+            status = "time_up" if participant.finish_reason == "timeout" else "completed"
         else:
             status = "in_progress"
 
-        start = user_data.get("quiz_start_time")
-        finish = user_data.get("quiz_finish_time")
-        elapsed = int(((finish or datetime.now()) - start).total_seconds()) if start else None
-
-        questions = {q["id"]: q for q in self.questions}
-        given_answers = {
-            str(question_id): answer_parts(result["selected_answer"], questions[question_id])
-            for question_id, result in self.answer_results.get(user_id, {}).items()
-            if question_id in questions
-        }
+        start = participant.started_at
+        elapsed = int(((participant.finished_at or datetime.now()) - start).total_seconds()) if start else None
 
         return {
-            "user_id": user_id,
-            "username": user_data["username"],
-            "registration_fields": self._extract_registration_fields(user_data),
+            "user_id": participant.user_id,
+            "username": participant.username,
+            "registration_fields": participant.fields,
             "status": status,
-            "registered_at": user_data.get("registered_at"),
+            "registered_at": participant.registered_at,
             "answered": len(given),
-            "correct": sum(1 for a in given if a.get("is_correct")),
-            "skipped": len(user_data.get("skipped_questions", [])),
-            "earned_points": sum_points(a.get("earned_points", 0) for a in answers),
+            "correct": sum(1 for a in given if a["is_correct"]),
+            "skipped": len(participant.skipped_questions),
+            "earned_points": sum_points(a["earned_points"] for a in participant.answers),
             "mark": stats["mark"] if stats else None,
             "points_percentage": stats["points_percentage"] if stats else None,
             "elapsed_seconds": elapsed,
-            "remaining_seconds": self._remaining_seconds(user_data) if status == "in_progress" else None,
-            "question_order": user_data.get("question_order") or [q["id"] for q in self.questions],
-            "live_stats": self.live_stats.get(user_id, {}),
-            "answers": given_answers,
+            "remaining_seconds": participant.remaining_seconds if status == "in_progress" else None,
+            "question_order": self.run.question_ids(participant),
+            "live_stats": participant.question_states,
+            "answers": {
+                str(question_id): answer_parts(result["selected_answer"], self.run.quiz.question(question_id))
+                for question_id, result in participant.results.items()
+            },
         }
 
-    async def notify_admin_user_updated(self, user_id: str):
-        """Send the user's current record to the admin pages."""
-        if user_id in self.users and self.admin_websocket_clients:
-            await self.broadcast_to_admin_websockets({"type": "user_updated", "user": self._admin_user_record(user_id)})
+    async def notify_admin_user_updated(self, participant: Participant):
+        """Send the user's current record to the admin pages (unless the quiz has switched since)."""
+        if participant.user_id in self.run.participants and self.admin_websocket_clients:
+            await self.broadcast_to_admin_websockets(
+                {"type": "user_updated", "user": self._admin_user_record(participant)}
+            )
 
     def _validate_answer(self, selected_answer, question):
         """See grading.validate_answer."""
@@ -836,73 +737,6 @@ class TestingServer:
     def _format_answer_text(self, answer_indices, options, is_text_question=False):
         """See grading.format_answer_text."""
         return format_answer_text(answer_indices, options, is_text_question)
-
-    def generate_random_question_order(self) -> list:
-        """Generate a random question order for a user.
-
-        Returns a list of question IDs in random order, respecting stick_to_the_previous
-        groupings. Questions with stick_to_the_previous: true stay adjacent to their
-        predecessor, and groups are shuffled as units.
-
-        Algorithm:
-        1. Build groups by iterating through questions - non-sticky questions start
-           new groups, sticky questions join previous group
-        2. Shuffle the groups (not individual questions)
-        3. Flatten groups back to a single question order list
-
-        Only called if self.randomize_questions is True.
-
-        Returns:
-            List of question IDs in shuffled order
-        """
-        import random
-
-        # Build groups respecting stick_to_the_previous
-        groups = []
-        current_group = []
-
-        for question in self.questions:
-            question_id = question["id"]
-            is_sticky = question.get("stick_to_the_previous", False)
-
-            if is_sticky and current_group:
-                # Add to current group
-                current_group.append(question_id)
-            else:
-                # Start new group (also handles first question or non-sticky)
-                if current_group:
-                    groups.append(current_group)
-                current_group = [question_id]
-
-        # Don't forget the last group
-        if current_group:
-            groups.append(current_group)
-
-        # Shuffle groups
-        random.shuffle(groups)
-
-        # Flatten to final order
-        shuffled_ids = []
-        for group in groups:
-            shuffled_ids.extend(group)
-
-        logger.info(f"Generated random question order with sticky groups: {shuffled_ids}")
-        return shuffled_ids
-
-    def update_live_stats(self, user_id: str, question_id: int, state: str, time_taken: float = None):
-        """Update live stats for a user and question.
-
-        Args:
-            user_id: User identifier
-            question_id: Question identifier
-            state: State string ("think", "ok", "fail", "skip")
-            time_taken: Optional time taken in seconds
-        """
-        if user_id not in self.live_stats:
-            self.live_stats[user_id] = {}
-
-        # Store both state and time_taken
-        self.live_stats[user_id][question_id] = {"state": state, "time_taken": time_taken}
 
     def _bad_request(self, field: Optional[str] = None) -> web.HTTPBadRequest:
         """400 response (to raise) for a malformed request body of the student API."""
@@ -931,6 +765,28 @@ class TestingServer:
             raise self._bad_request("question_id")
         return data
 
+    def _user_not_found(self) -> web.Response:
+        return web.json_response({"error": self.translations["server_user_not_found"]}, status=404)
+
+    async def _session_error_response(self, participant: Participant, error: SessionError) -> web.Response:
+        """Response to an action the test does not allow."""
+        status, key = SESSION_ERRORS[type(error)]
+        body = {"error": self.translations[key]}
+        if isinstance(error, TimeIsUp):
+            body["time_is_up"] = True
+            await self.notify_admin_user_updated(participant)  # The test has just been finished
+        return web.json_response(body, status=status)
+
+    def _registration_field_error(self, label: str, value: str) -> Optional[web.Response]:
+        """400 response for an empty value or one that is not in the list of the field, else None."""
+        if not value:
+            key = "server_field_empty"
+        elif not self._is_field_option(label, value):
+            key = "server_field_not_in_list"
+        else:
+            return None
+        return web.json_response({"error": self.translations[key].format(field=label)}, status=400)
+
     async def register_user(self, request):
         """Register a new user.
 
@@ -954,119 +810,59 @@ class TestingServer:
         registration_token = data.get("registration_token")
         if not isinstance(registration_token, str) or not registration_token:
             registration_token = None
-        if registration_token and self.registration_tokens.get(registration_token) in self.users:
-            user_id = self.registration_tokens[registration_token]
-            logger.info(f"Repeated registration for user {user_id}, returning the existing user")
-            return web.json_response(self._registration_response(user_id))
+        existing_user = self.run.find_by_token(registration_token)
+        if existing_user:
+            logger.info(f"Repeated registration for user {existing_user.user_id}, returning the existing user")
+            return web.json_response(self._registration_response(existing_user))
 
         if not username:
             return web.json_response({"error": self.translations["server_username_empty"]}, status=400)
+        if self.run.username_taken(username):
+            return web.json_response({"error": self.translations["server_username_exists"]}, status=400)
 
-        # Check if username already exists
-        for existing_user in self.users.values():
-            if existing_user["username"] == username:
-                return web.json_response({"error": self.translations["server_username_exists"]}, status=400)
+        fields = {}
+        for label, name in self._registration_field_names().items():
+            value = str(data.get(name) or "").strip()
+            error = self._registration_field_error(label, value)
+            if error:
+                return error
+            fields[name] = value
 
-        # The ID is all a request needs to act as this user, so it must be impossible to guess.
-        # Hex, because Excel takes a CSV cell that starts with "-" (token_urlsafe) for a formula.
-        user_id = secrets.token_hex(16)
+        requires_approval = self._requires_approval()
+        participant = self.run.register(username, fields, approved=not requires_approval, token=registration_token)
 
-        # Check if approval is required
-        requires_approval = hasattr(self.config, "registration") and self.config.registration.approve
-
-        # Build user data with additional registration fields
-        user_data = {
-            "user_id": user_id,
-            "username": username,
-            "registered_at": datetime.now().isoformat(),
-            "approved": not requires_approval,  # Auto-approve if approval not required
-            "skipped_questions": [],
-            "time_limit": self.time_limit_s,
-            "allow_skip_questions": self.allow_skip_questions
-        }
-
-        # Add additional registration fields if configured
-        if hasattr(self.config, "registration") and self.config.registration.fields:
-            for field_label in self.config.registration.fields:
-                # Convert field label to field name (lowercase, sanitized)
-                field_name = field_label.lower().replace(" ", "_")
-                # Get value from request data
-                field_value = str(data.get(field_name) or "").strip()
-                if not field_value:
-                    return web.json_response({"error": self.translations["server_field_empty"].format(field=field_label)}, status=400)
-                if not self._is_field_option(field_label, field_value):
-                    return web.json_response(
-                        {"error": self.translations["server_field_not_in_list"].format(field=field_label)}, status=400
-                    )
-                user_data[field_name] = field_value
-
-        # Generate random question order if randomization is enabled
-        if self.randomize_questions:
-            user_data["question_order"] = self.generate_random_question_order()
-            logger.info(f"Generated random question order for user {user_id}: {user_data['question_order']}")
-
-        self.users[user_id] = user_data
-        if registration_token:
-            self.registration_tokens[registration_token] = user_id
-
-        # If approval not required, start timing and live stats immediately
-        if not requires_approval:
-            # Start timing for first question
-            self.question_start_times[user_id] = datetime.now()
-            self.question_start_ids[user_id] = self._first_question_id(user_data)
-            user_data["quiz_start_time"] = datetime.now()
-
-            # Initialize live stats: set first question to "think"
-            if len(self.questions) > 0:
-                # Determine first question ID (use question_order if randomization enabled)
-                first_question_id = user_data.get("question_order", [1])[0] if self.randomize_questions else 1
-
-                self.update_live_stats(user_id, first_question_id, "think")
-
-                # The admin overview gets the new user
-                await self.notify_admin_user_updated(user_id)
-        else:
+        if requires_approval:
             # Broadcast to admin WebSocket for approval
             await self.broadcast_to_admin_websockets(
                 {
                     "type": "new_registration",
-                    "user_id": user_data["user_id"],
-                    "username": user_data["username"],
-                    "registration_fields": self._extract_registration_fields(user_data),
+                    "user_id": participant.user_id,
+                    "username": participant.username,
+                    "registration_fields": participant.fields,
                 }
             )
-            await self.notify_admin_user_updated(user_id)
+        await self.notify_admin_user_updated(participant)
 
-        logger.info(f"Registered user: {username} with ID: {user_id}, requires_approval: {requires_approval}")
+        logger.info(
+            f"Registered user: {username} with ID: {participant.user_id}, requires_approval: {requires_approval}"
+        )
 
-        return web.json_response(self._registration_response(user_id))
+        return web.json_response(self._registration_response(participant))
 
-    def _registration_response(self, user_id):
-        """Build the register response for a registered user.
-
-        Args:
-            user_id: User identifier
-
-        Returns:
-            Dictionary with user_id, username, approval status and question order
-        """
-        user_data = self.users[user_id]
-        requires_approval = hasattr(self.config, "registration") and self.config.registration.approve
+    def _registration_response(self, participant: Participant) -> dict:
+        """Build the register response for a registered user."""
         response_data = {
-            "username": user_data["username"],
-            "user_id": user_id,
+            "username": participant.username,
+            "user_id": participant.user_id,
             "message": "User registered successfully",
-            "requires_approval": requires_approval,
-            "approved": user_data["approved"],
-            "time_limit": self.time_limit_s,
-            "allow_skip_questions": self.allow_skip_questions,
-            "quiz_start_time": datetime.now().isoformat()
+            "requires_approval": self._requires_approval(),
+            "approved": participant.approved,
+            "time_limit": participant.time_limit,
+            "allow_skip_questions": participant.allow_skip_questions,
+            "quiz_start_time": datetime.now().isoformat(),
         }
-
-        # Include question_order if randomization is enabled
-        if self.randomize_questions and "question_order" in user_data:
-            response_data["question_order"] = user_data["question_order"]
-
+        if participant.question_order is not None:
+            response_data["question_order"] = participant.question_order
         return response_data
 
     async def update_registration(self, request):
@@ -1086,141 +882,87 @@ class TestingServer:
         if not isinstance(user_id, str):
             raise self._bad_request("user_id")
 
-        # Check if user exists
-        if user_id not in self.users:
+        participant = self.run.participants.get(user_id)
+        if participant is None:
             return web.json_response({"error": self.translations["server_update_not_found"]}, status=404)
-
-        user_data = self.users[user_id]
-
-        # Check if user is already approved
-        if user_data.get("approved", False):
+        if participant.approved:
             return web.json_response({"error": self.translations["server_update_after_approval"]}, status=400)
 
         # A missing key keeps the value, an empty one is an error; everything is checked before any change
-        updates = {}
+        username = participant.username
         if "username" in data:
             username = str(data["username"] or "").strip()
             if not username:
                 return web.json_response({"error": self.translations["server_username_empty"]}, status=400)
-            # Check if new username already exists (exclude current user)
-            for existing_user_id, existing_user in self.users.items():
-                if existing_user_id != user_id and existing_user["username"] == username:
-                    return web.json_response({"error": self.translations["server_username_exists"]}, status=400)
-            updates["username"] = username
+            if self.run.username_taken(username, except_for=participant):
+                return web.json_response({"error": self.translations["server_username_exists"]}, status=400)
 
-        # Update additional registration fields if configured
-        if hasattr(self.config, "registration") and self.config.registration.fields:
-            for field_label in self.config.registration.fields:
-                # Convert field label to field name (lowercase, sanitized)
-                field_name = field_label.lower().replace(" ", "_")
-                if field_name not in data:
-                    continue
-                field_value = str(data[field_name] or "").strip()
-                if not field_value:
-                    return web.json_response(
-                        {"error": self.translations["server_field_empty"].format(field=field_label)}, status=400
-                    )
-                if not self._is_field_option(field_label, field_value):
-                    return web.json_response(
-                        {"error": self.translations["server_field_not_in_list"].format(field=field_label)}, status=400
-                    )
-                updates[field_name] = field_value
+        fields = {}
+        for label, name in self._registration_field_names().items():
+            if name not in data:
+                continue
+            value = str(data[name] or "").strip()
+            error = self._registration_field_error(label, value)
+            if error:
+                return error
+            fields[name] = value
 
-        user_data.update(updates)
+        participant.username = username
+        participant.fields.update(fields)
 
         # Broadcast update to admin WebSocket
         await self.broadcast_to_admin_websockets(
             {
                 "type": "registration_updated",
                 "user_id": user_id,
-                "username": user_data["username"],
-                "registration_fields": self._extract_registration_fields(user_data),
+                "username": participant.username,
+                "registration_fields": participant.fields,
             }
         )
-        await self.notify_admin_user_updated(user_id)
+        await self.notify_admin_user_updated(participant)
 
         logger.info(f"Updated registration data for user: {user_id}")
         return web.json_response(
-            {"success": True, "message": "Registration data updated successfully", "user_data": user_data}
+            {
+                "success": True,
+                "message": "Registration data updated successfully",
+                "user_data": participant.public_data(),
+            }
         )
 
     async def skip_question(self, request):
-        """Skip test answer.
-
-        Validates answer, calculates time taken, stores response, updates progress,
-        broadcasts to WebSocket clients, and calculates final stats if test complete.
+        """Skip a question; the user may still answer it later.
 
         Args:
             request: aiohttp request with user_id and question_id
 
         Returns:
-            JSON response with feedback (conditionally includes correctness)
+            JSON response with the time spent on the question
         """
-
-        if not self.allow_skip_questions:
+        if not self.run.quiz.allow_skip_questions:
             return web.json_response({"error": self.translations["server_skip_forbidden"]}, status=403)
 
         data = await self._read_question_request(request)
-        user_id = data["user_id"]
         question_id = data["question_id"]
+        participant = self.run.participants.get(data["user_id"])
+        if participant is None:
+            return self._user_not_found()
 
-        # Find user by user_id
-        if user_id not in self.users:
-            return web.json_response({"error": self.translations["server_user_not_found"]}, status=404)
+        try:
+            time_taken = self.run.skip(participant, question_id)
+        except SessionError as e:
+            return await self._session_error_response(participant, e)
 
-        username = self.users[user_id]["username"]
-        user_data = self.users[user_id]
-
-        # The test starts with the admin's approval
-        if not user_data.get("approved", True):
-            return web.json_response({"error": self.translations["server_user_not_approved"]}, status=403)
-
-        # An answer to this question is being checked right now
-        if (user_id, question_id) in self.answers_in_progress:
-            return web.json_response({"error": self.translations["server_already_answered"]}, status=409)
-
-        # Find the question
-        question = next((q for q in self.questions if q["id"] == question_id), None)
-        if not question:
-            return web.json_response({"error": self.translations["server_question_not_found"]}, status=404)
-
-        if self._time_is_up(user_data):
-            await self._finish_user_test(user_id, "timeout")
-            return web.json_response({"error": self.translations["time_is_up"], "time_is_up": True}, status=409)
-
-        if any(answer.get("question_id") == question_id for answer in self.user_answers.get(user_id, [])):
-            return web.json_response({"error": self.translations["server_already_answered"]}, status=409)
-
-        # Calculate time taken server-side from when question was displayed
-        time_taken = self._take_question_time(user_id, question_id)
-
-        if question_id not in user_data.setdefault("skipped_questions", []):
-            user_data["skipped_questions"].append(question_id)
-
-        # Update user progress
-        self.user_progress[user_id] = question_id
-
-        # Update live stats: set current question state based on correctness
-        state = "skip"
-        self.update_live_stats(user_id, question_id, state, time_taken)
-
-        await self.notify_admin_user_updated(user_id)
-
+        await self.notify_admin_user_updated(participant)
         logger.info(
-            f"Answer skipped by {username} (ID: {user_id}) for question {question_id}: (took {time_taken}s)"
+            f"Question {question_id} skipped by {participant.username} (ID: {participant.user_id}, took {time_taken}s)"
         )
-        logger.info(f"Updated progress for user {user_id}: last answered question = {question_id}")
-
-        # Prepare response data
-        response_data = {"time_taken": time_taken, "message": "Answer skipped successfully"}
-
-        return web.json_response(response_data)
+        return web.json_response({"time_taken": time_taken, "message": "Answer skipped successfully"})
 
     async def submit_answer(self, request):
         """Submit test answer.
 
-        Validates answer, calculates time taken, stores response, updates progress,
-        broadcasts to WebSocket clients, and calculates final stats if test complete.
+        Checks the answer, stores it for the CSV and tells the admin pages; the last answer finishes the test.
 
         Args:
             request: aiohttp request with user_id, question_id, and selected_answer
@@ -1229,200 +971,91 @@ class TestingServer:
             JSON response with feedback (conditionally includes correctness)
         """
         data = await self._read_question_request(request)
-        user_id = data["user_id"]
         question_id = data["question_id"]
         if "selected_answer" not in data:
             raise self._bad_request("selected_answer")
         selected_answer = data["selected_answer"]
 
-        # Find user by user_id
-        if user_id not in self.users:
-            return web.json_response({"error": self.translations["server_user_not_found"]}, status=404)
+        run = self.run
+        participant = run.participants.get(data["user_id"])
+        if participant is None:
+            return self._user_not_found()
 
-        username = self.users[user_id]["username"]
-        user_data = self.users[user_id]
+        try:
+            run.check_approved(participant)
 
-        # The test starts with the admin's approval, not with the first answer
-        if not user_data.get("approved", True):
-            return web.json_response({"error": self.translations["server_user_not_approved"]}, status=403)
+            # A retry that arrives while the checker of the first attempt still runs waits for it
+            in_progress = participant.in_progress.get(question_id)
+            if in_progress is not None:
+                await asyncio.shield(in_progress)
+                if self.run is not run:  # The quiz has switched meanwhile
+                    return self._user_not_found()
 
-        # A retry that arrives while the checker of the first attempt still runs waits for it
-        in_progress = self.answers_in_progress.get((user_id, question_id))
-        if in_progress is not None:
-            await asyncio.shield(in_progress)
-            if self.users.get(user_id) is not user_data:
-                return web.json_response({"error": self.translations["server_user_not_found"]}, status=404)
+            # The quiz page repeats the request when the connection drops. If the first attempt
+            # got through and only the response was lost, return the stored result.
+            stored_response = run.stored_response(participant, question_id, selected_answer)
+            if stored_response is not None:
+                logger.info(
+                    f"Repeated answer from user {participant.user_id} for question {question_id}, "
+                    "returning stored result"
+                )
+                return web.json_response(stored_response)
 
-        # The quiz page repeats the request when the connection drops. If the first attempt
-        # got through and only the response was lost, return the stored result.
-        previous_result = self.answer_results.get(user_id, {}).get(question_id)
-        if previous_result is not None and previous_result["selected_answer"] == selected_answer:
-            logger.info(f"Repeated answer from user {user_id} for question {question_id}, returning stored result")
-            return web.json_response(previous_result["response"])
+            question = run.question_to_answer(participant, question_id)
+            checker_error = None
 
-        # Questions may be answered in any order (navigation and skipping), but only once.
-        # This also covers placeholders added by finish_test for unanswered questions.
-        already_answered = previous_result is not None or any(
-            answer.get("question_id") == question_id for answer in self.user_answers.get(user_id, [])
-        )
-        if already_answered:
-            return web.json_response({"error": self.translations["server_already_answered"]}, status=409)
+            if "checker" in question:
+                done = asyncio.get_running_loop().create_future()
+                participant.in_progress[question_id] = done
+                try:
+                    is_correct, checker_error = await self._check_text_answer(selected_answer, question)
+                except CheckerTimeout:
+                    is_correct, checker_error = False, self.translations["server_checker_timeout"]
+                except Exception as e:
+                    # The checker processes failed (not the checker itself): the page repeats the request
+                    logger.exception(f"Could not run the checker of question {question_id}: {e}")
+                    return web.json_response({"error": self.translations["server_checker_failed"]}, status=503)
+                finally:
+                    participant.in_progress.pop(question_id, None)
+                    done.set_result(None)
 
-        if self._time_is_up(user_data):
-            await self._finish_user_test(user_id, "timeout")
-            return web.json_response({"error": self.translations["time_is_up"], "time_is_up": True}, status=409)
-
-        # Find the question
-        question = next((q for q in self.questions if q["id"] == question_id), None)
-        if not question:
-            return web.json_response({"error": self.translations["server_question_not_found"]}, status=404)
-
-        # Check if this is a text input question (has checker)
-        is_text_question = "checker" in question
-        checker_error = None
-
-        # A choice question takes an option index or a list of them
-        if not is_text_question:
-            indices = selected_answer if isinstance(selected_answer, list) else [selected_answer]
-            if not all(is_index(index) for index in indices):
-                raise self._bad_request("selected_answer")
-
-        # Check if answer is correct (handle single, multiple, and text answers)
-        if is_text_question:
-            key = (user_id, question_id)
-            done = asyncio.get_running_loop().create_future()
-            self.answers_in_progress[key] = done
-            try:
-                is_correct, checker_error = await self._check_text_answer(selected_answer, question)
-            except CheckerTimeout:
-                is_correct, checker_error = False, self.translations["server_checker_timeout"]
-            except Exception as e:
-                # The checker processes failed (not the checker itself): the page repeats the request
-                logger.exception(f"Could not run the checker of question {question_id}: {e}")
-                return web.json_response({"error": self.translations["server_checker_failed"]}, status=503)
-            finally:
-                self.answers_in_progress.pop(key, None)
-                done.set_result(None)
-
-            # While the checker ran, the quiz may have switched or the test may have finished
-            if self.users.get(user_id) is not user_data:
-                return web.json_response({"error": self.translations["server_user_not_found"]}, status=404)
-            if any(answer.get("question_id") == question_id for answer in self.user_answers.get(user_id, [])):
-                return web.json_response({"error": self.translations["server_already_answered"]}, status=409)
-            if not isinstance(selected_answer, str):
-                selected_answer = "" if selected_answer is None else str(selected_answer)
-        else:
-            is_correct = self._validate_answer(selected_answer, question)
-
-        # Calculate time taken server-side from when question was displayed
-        time_taken = self._take_question_time(user_id, question_id)
-
-        # Determine the correct answer text for storage
-        if is_text_question:
-            correct_answer_text = question.get("correct_value", "")
-            selected_answer_text = str(selected_answer)
-        else:
-            correct_answer_text = self._format_answer_text(question["correct_answer"], question.get("options"))
-            selected_answer_text = self._format_answer_text(selected_answer, question.get("options"))
-
-        # Store response in memory
-        response_data = {
-            "user_id": user_id,
-            "username": username,
-            "question_id": question_id,
-            "question": question.get("question", ""),  # Handle image-only questions
-            "selected_answer": selected_answer_text,
-            "correct_answer": correct_answer_text,
-            "is_correct": is_correct,
-            "time_taken_seconds": time_taken,
-            "timestamp": datetime.now().isoformat(),
-        }
-
-        # Add checker error for text questions if present
-        if is_text_question and checker_error:
-            response_data["checker_error"] = checker_error
-
-        self.run_writer.add(response_data)
-
-        # Track answer separately for stats calculation (independent of CSV flushing)
-        if user_id not in self.user_answers:
-            self.user_answers[user_id] = []
-
-        # Normalize file path for results (prepend /attach/ if needed)
-        file_value = question.get("file")
-        if file_value and not file_value.startswith("/attach/"):
-            file_value = f"/attach/{file_value}"
-
-        # Get points for this question (default: 1, may be a decimal)
-        question_points = normalize_points(question.get("points", 1))
-        earned_points = question_points if is_correct else 0
-
-        answer_data = {
-            "question": question.get("question", ""),  # Handle image-only questions
-            "question_id": question.get("id"),
-            "image": question.get("image"),
-            "file": file_value,
-            "selected_answer": selected_answer_text,
-            "correct_answer": correct_answer_text,
-            "is_correct": is_correct,
-            "time_taken": time_taken,
-            "points": question_points,  # Points for this question
-            "earned_points": earned_points,  # Points actually earned
-        }
-
-        # Add checker error for text questions if present
-        if is_text_question and checker_error:
-            answer_data["checker_error"] = checker_error
-
-        self.user_answers[user_id].append(answer_data)
-
-        # Update user progress
-        self.user_progress[user_id] = question_id
-
-        # Update live stats: set current question state based on correctness
-        state = "ok" if is_correct else "fail"
-        self.update_live_stats(user_id, question_id, state, time_taken)
-
-        # Check if this was the last question and calculate final stats
-        # Use the number of answers instead of question_id to support randomization
-        test_completed = len(self.user_answers.get(user_id, [])) == len(self.questions)
-        if test_completed:
-            user_data["quiz_finish_time"] = datetime.now()
-            # Test completed - calculate and store final stats
-            self.calculate_and_store_user_stats(user_id)
-            logger.info(f"Test completed for user {user_id} - final stats calculated")
-
-        # Prepare response data
-        response_data = {"time_taken": time_taken, "message": "Answer submitted successfully"}
-
-        # Only include correctness feedback and correct answer if show_right_answer is enabled
-        if self.show_right_answer:
-            response_data["is_correct"] = is_correct
-
-            if is_text_question:
-                # Text input question response
-                response_data["is_text_question"] = True
-                response_data["correct_value"] = question.get("correct_value", "")
-                if checker_error:
-                    response_data["checker_error"] = checker_error
+                if self.run is not run:  # The quiz has switched while the checker ran
+                    return self._user_not_found()
+                if not isinstance(selected_answer, str):
+                    selected_answer = "" if selected_answer is None else str(selected_answer)
             else:
-                # Choice question response
-                response_data["correct_answer"] = question["correct_answer"]
-                response_data["is_multiple_choice"] = isinstance(question["correct_answer"], list)
+                # A choice question takes an option index or a list of them
+                indices = selected_answer if isinstance(selected_answer, list) else [selected_answer]
+                if not all(is_index(index) for index in indices):
+                    raise self._bad_request("selected_answer")
+                is_correct = self._validate_answer(selected_answer, question)
 
-        # Stored before the admin update below awaits, so a retry arriving meanwhile gets this result
-        self.answer_results.setdefault(user_id, {})[question_id] = {
-            "selected_answer": selected_answer,
-            "response": response_data,
-        }
+            record = run.answer(participant, question, selected_answer, is_correct, checker_error)
+        except SessionError as e:
+            return await self._session_error_response(participant, e)
 
-        await self.notify_admin_user_updated(user_id)
+        # No await since run.answer(), so the quiz cannot switch before the answer is in the queue of the CSV
+        self.run_writer.add(
+            {
+                "user_id": participant.user_id,
+                "username": participant.username,
+                "question_id": question_id,
+                "question": record["question"],
+                "selected_answer": record["selected_answer"],
+                "correct_answer": record["correct_answer"],
+                "is_correct": is_correct,
+                "time_taken_seconds": record["time_taken"],
+                "timestamp": datetime.now().isoformat(),
+            }
+        )
+        response_data = participant.results[question_id]["response"]
+
+        await self.notify_admin_user_updated(participant)
 
         logger.info(
-            f"Answer submitted by {username} (ID: {user_id}) for question {question_id}: {'Correct' if is_correct else 'Incorrect'} (took {time_taken}s)"
+            f"Answer submitted by {participant.username} (ID: {participant.user_id}) for question {question_id}: "
+            f"{'Correct' if is_correct else 'Incorrect'} (took {record['time_taken']}s)"
         )
-        logger.info(f"Updated progress for user {user_id}: last answered question = {question_id}")
-
         return web.json_response(response_data)
 
     async def finish_test(self, request):
@@ -1450,117 +1083,16 @@ class TestingServer:
 
         logger.info(f"Test is finished for user_id {user_id}, reason: {reason}")
 
-        # Find user by user_id
-        if user_id not in self.users:
-            return web.json_response({"error": self.translations["server_user_not_found"]}, status=404)
+        participant = self.run.participants.get(user_id)
+        if participant is None:
+            return self._user_not_found()
 
-        if not self.users[user_id].get("quiz_start_time"):
+        if not participant.started_at:
             return web.json_response({"error": self.translations["server_test_not_started"]}, status=400)
 
-        await self._finish_user_test(user_id, reason)
+        if self.run.finish(participant, reason):
+            await self.notify_admin_user_updated(participant)
         return web.json_response({"status": "success"})
-
-    def _first_question_id(self, user_data):
-        """Return the id of the first question the user sees (respects randomization)."""
-        if self.randomize_questions and user_data.get("question_order"):
-            return user_data["question_order"][0]
-        return self.questions[0]["id"] if self.questions else None
-
-    def _take_question_time(self, user_id, question_id):
-        """Return seconds spent on the question and stop its timing.
-
-        The start time only counts when it belongs to this question: with navigation the
-        student may have moved to another question since.
-        """
-        start = self.question_start_times.pop(user_id, None)
-        started_question_id = self.question_start_ids.pop(user_id, None)
-        if start is None or (started_question_id is not None and started_question_id != question_id):
-            return 0
-        return (datetime.now() - start).total_seconds()
-
-    def _test_deadline(self, user_data):
-        """Return the moment the user's time runs out, or None without a time limit."""
-        time_limit = user_data.get("time_limit", self.time_limit_s)
-        start = user_data.get("quiz_start_time")
-        if not time_limit or not start:
-            return None
-        return start + timedelta(seconds=time_limit)
-
-    def _remaining_seconds(self, user_data):
-        """Return whole seconds left for the user, or None without a time limit."""
-        deadline = self._test_deadline(user_data)
-        if deadline is None:
-            return None
-        return max(0, math.ceil((deadline - datetime.now()).total_seconds()))
-
-    def _time_is_up(self, user_data):
-        """True when the time limit has passed, allowing TIME_LIMIT_GRACE_SECONDS for slow requests."""
-        deadline = self._test_deadline(user_data)
-        return deadline is not None and datetime.now() > deadline + timedelta(seconds=TIME_LIMIT_GRACE_SECONDS)
-
-    def _is_test_completed(self, user_id):
-        return len(self.user_answers.get(user_id, [])) >= len(self.questions)
-
-    async def _finish_user_test(self, user_id, reason):
-        """Complete the user's test: add wrong placeholder answers for unanswered questions.
-
-        Does nothing when the test is already completed.
-        """
-        user_data = self.users[user_id]
-        if self._is_test_completed(user_id) and user_id in self.user_stats:
-            logger.info(f"Test for user {user_id} is already completed, finish request ({reason}) ignored")
-            return
-
-        user_data["finish_reason"] = reason
-        deadline = self._test_deadline(user_data)
-        if reason == "timeout" and deadline is not None:
-            user_data["quiz_finish_time"] = min(datetime.now(), deadline)
-        else:
-            user_data["quiz_finish_time"] = datetime.now()
-
-        user_answer_list = self.user_answers.setdefault(user_id, [])
-        answered_ids = {answer.get("question_id") for answer in user_answer_list}
-
-        for question in self.questions:
-            if question["id"] in answered_ids:
-                continue
-
-            # Normalize file path for results (prepend /attach/ if needed)
-            file_value = question.get("file")
-            if file_value and not file_value.startswith("/attach/"):
-                file_value = f"/attach/{file_value}"
-
-            is_text_question = "checker" in question
-            if is_text_question:
-                correct_answer_text = question.get("correct_value", "")
-            else:
-                correct_answer_text = self._format_answer_text(question["correct_answer"], question.get("options"))
-
-            # time_taken == -1 marks a placeholder for a question the student did not answer
-            user_answer_list.append(
-                {
-                    "question": question.get("question", ""),  # Handle image-only questions
-                    "question_id": question["id"],
-                    "image": question.get("image"),
-                    "file": file_value,
-                    "selected_answer": "",
-                    "correct_answer": correct_answer_text,
-                    "is_correct": False,
-                    "time_taken": -1,
-                    "points": normalize_points(question.get("points", 1)),
-                    "earned_points": 0,
-                }
-            )
-
-            self.update_live_stats(user_id, question["id"], "fail", 0)
-
-        self.question_start_times.pop(user_id, None)
-        self.question_start_ids.pop(user_id, None)
-
-        # Test completed - calculate and store final stats
-        self.calculate_and_store_user_stats(user_id)
-        logger.info(f"Test completed for user {user_id} ({reason}) - final stats calculated")
-        await self.notify_admin_user_updated(user_id)
 
     async def question_start(self, request):
         """Handle notification that a user started viewing a question.
@@ -1574,149 +1106,14 @@ class TestingServer:
             JSON response with success status
         """
         data = await self._read_question_request(request)
-        user_id = data["user_id"]
-        question_id = data["question_id"]
+        participant = self.run.participants.get(data["user_id"])
+        if participant is None:
+            return self._user_not_found()
 
-        # Verify user exists
-        if user_id not in self.users:
-            return web.json_response({"error": self.translations["server_user_not_found"]}, status=404)
-
-        # A repeated notice that arrives after the answer must not start timing again
-        if question_id in self.answer_results.get(user_id, {}):
-            return web.json_response({"status": "success"})
-
-        # Navigation can move to another question before answering: timing follows the shown question.
-        # A repeated notice for the same question keeps the original start time.
-        if user_id not in self.question_start_times or self.question_start_ids.get(user_id) != question_id:
-            self.question_start_times[user_id] = datetime.now()
-            self.question_start_ids[user_id] = question_id
-        self.update_live_stats(user_id, question_id, "think")
-
-        await self.notify_admin_user_updated(user_id)
+        self.run.start_question(participant, data["question_id"])
+        await self.notify_admin_user_updated(participant)
 
         return web.json_response({"status": "success"})
-
-    def calculate_and_store_user_stats(self, user_id):
-        """Calculate and store final stats for a completed user.
-
-        Uses user_answers tracking (independent of CSV flushing) to calculate
-        correct count, percentage, points, and total time.
-
-        Args:
-            user_id: User identifier
-        """
-        # Get answers from dedicated user_answers tracking (independent of CSV flushing)
-        if user_id not in self.user_answers or not self.user_answers[user_id]:
-            logger.warning(f"No answers found for user {user_id} during stats calculation")
-            return
-
-        user_data = self.users[user_id]
-        if getattr(self, "randomize_questions", False) and "question_order" in user_data:
-            question_order = user_data["question_order"]
-        else:
-            question_order = [q["id"] for q in self.questions]
-
-        stats = calculate_stats(self.user_answers[user_id], question_order, self.marks, self.default_mark)
-        self.user_stats[user_id] = {**stats, "completed_at": user_data["quiz_finish_time"]}
-
-        logger.info(
-            f"Stored final stats for user {user_id}: "
-            f"{stats['correct_count']}/{len(stats['test_results'])} ({stats['percentage']}%), "
-            f"points: {stats['earned_points']}/{stats['total_points']} ({stats['points_percentage']}%) using user_answers"
-        )
-
-    def all_students_completed(self):
-        """Check if all students have completed the quiz.
-
-        Counts only approved students when approval is required.
-        Dynamically evaluates based on current state.
-        Can be forced to True by admin for manual answer revelation.
-
-        Returns:
-            bool: True if all students have completed, False otherwise
-        """
-        # If admin manually marked as completed, return True immediately
-        if self.force_all_completed:
-            return True
-
-        # Get count of approved students (or all students if approval not required)
-        requires_approval = hasattr(self.config, "registration") and self.config.registration.approve
-
-        if requires_approval:
-            # Count only approved students
-            approved_count = sum(1 for user_data in self.users.values() if user_data.get("approved", False))
-            total_students = approved_count
-        else:
-            # Count all registered students
-            total_students = len(self.users)
-
-        # Count completed students
-        completed_count = len(self.user_stats)
-
-        # Return True if all students have completed
-        # Handle edge case: if no students registered, return False
-        if total_students == 0:
-            return False
-
-        return completed_count >= total_students
-
-    def get_user_final_results(self, user_id):
-        """Get final results for a completed user from persistent user_stats.
-
-        Filters out correct answer information based on configuration:
-        - If show_right_answer is True: always show correct answers
-        - If show_answers_on_completion is True and all students completed: show correct answers
-        - Otherwise: hide correct answers
-
-        Args:
-            user_id: User identifier
-
-        Returns:
-            Dictionary with test_results, correct_count, total_count, percentage, total_time,
-            all_completed, and show_answers_on_completion flags
-        """
-        if user_id in self.user_stats:
-            # Return stored stats (without the completed_at timestamp for the frontend)
-            stats = self.user_stats[user_id].copy()
-            stats.pop("completed_at", None)  # Remove timestamp from response
-
-            # Check if all students have completed
-            all_completed = self.all_students_completed()
-
-            # Add flags for frontend
-            stats["all_completed"] = all_completed
-            stats["show_answers_on_completion"] = self.show_answers_on_completion
-
-            # Determine if correct answers should be shown
-            # Priority: show_right_answer > show_answers_on_completion
-            should_show_answers = self.show_right_answer or (self.show_answers_on_completion and all_completed)
-
-            # If answers should not be shown, remove correct answer information from test results
-            if not should_show_answers:
-                # Create a copy of test_results without correct_answer and is_correct fields
-                modified_results = []
-                for result in stats.get("test_results", []):
-                    result_copy = result.copy()
-                    result_copy.pop("correct_answer", None)  # Remove correct_answer field
-                    result_copy.pop("is_correct", None)  # Remove is_correct field
-                    modified_results.append(result_copy)
-                stats["test_results"] = modified_results
-
-            return stats
-
-        # Fallback - should not happen if calculate_and_store_user_stats was called
-        return {
-            "test_results": [],
-            "correct_count": 0,
-            "total_count": 0,
-            "percentage": 0,
-            "earned_points": 0,
-            "total_points": 0,
-            "points_percentage": 0,
-            "total_time": 0,
-            "all_completed": False,
-            "show_answers_on_completion": False,
-        }
 
     async def verify_user_id(self, request):
         """Verify if user_id exists and return user data.
@@ -1731,102 +1128,59 @@ class TestingServer:
         """
         user_id = request.match_info["user_id"]
 
-        # Find user by user_id
-        if user_id not in self.users:
+        run = self.run
+        participant = run.participants.get(user_id)
+        if participant is None:
             return web.json_response({"valid": False, "message": "User ID not found"})
 
-        user_data = self.users[user_id]
-        username = user_data["username"]
-        approved = user_data.get("approved", True)  # Default to True for backwards compatibility
-
-        # Check if approval is required and user is not yet approved
-        requires_approval = hasattr(self.config, "registration") and self.config.registration.approve
-        if requires_approval and not approved:
-            # User waiting for approval
+        if not participant.approved:
             response_data = {
                 "valid": True,
                 "user_id": user_id,
-                "username": username,
+                "username": participant.username,
                 "approved": False,
                 "requires_approval": True,
-                "user_data": user_data,
+                "user_data": participant.public_data(),
                 "message": "User waiting for approval",
             }
-
-            # Include question_order if randomization is enabled
-            if self.randomize_questions and "question_order" in user_data:
-                response_data["question_order"] = user_data["question_order"]
-
+            if participant.question_order is not None:
+                response_data["question_order"] = participant.question_order
             return web.json_response(response_data)
 
-        # User is approved (or approval not required), return test state
-        # Get last answered question ID from progress tracking
-        last_answered_question_id = self.user_progress.get(user_id, 0)
-
-        # Find the index of next question to answer
-        next_question_index = 0
-        if last_answered_question_id > 0:
-            if self.randomize_questions and "question_order" in user_data:
-                # With randomization: find index in user's custom order
-                try:
-                    last_index = user_data["question_order"].index(last_answered_question_id)
-                    next_question_index = last_index + 1
-                except ValueError:
-                    # Question ID not found in order (shouldn't happen), default to 0
-                    next_question_index = 0
-            else:
-                # Without randomization: find index in original question order
-                for i, question in enumerate(self.questions):
-                    if question["id"] == last_answered_question_id:
-                        next_question_index = i + 1
-                        break
-
-        # Ensure we don't go beyond available questions
-        if next_question_index >= len(self.questions):
-            next_question_index = len(self.questions)
-
         # A test whose time ran out while the page was closed is finished now
-        if not self._is_test_completed(user_id) and self._time_is_up(user_data):
-            await self._finish_user_test(user_id, "timeout")
+        if not run.is_completed(participant) and participant.time_is_up:
+            run.finish(participant, "timeout")
+            await self.notify_admin_user_updated(participant)
 
-        # Check if test is completed
-        test_completed = self._is_test_completed(user_id)
-
+        test_completed = run.is_completed(participant)
         response_data = {
             "valid": True,
             "user_id": user_id,
-            "username": username,
-            "approved": approved,
-            "next_question_index": next_question_index,
-            "total_questions": len(self.questions),
-            "last_answered_question_id": last_answered_question_id,
+            "username": participant.username,
+            "approved": True,
+            "next_question_index": run.next_question_index(participant),
+            "total_questions": len(run.quiz.questions),
+            "last_answered_question_id": participant.last_question_id,
             "test_completed": test_completed,
-            "quiz_start_time": user_data.get("quiz_start_time", datetime.now()).isoformat(),
+            "quiz_start_time": participant.started_at.isoformat(),
             # State for restoring the quiz page after a reload
-            "time_limit": user_data.get("time_limit", self.time_limit_s),
-            "remaining_seconds": self._remaining_seconds(user_data),
-            "allow_skip_questions": user_data.get("allow_skip_questions", self.allow_skip_questions),
+            "time_limit": participant.time_limit,
+            "remaining_seconds": participant.remaining_seconds,
+            "allow_skip_questions": participant.allow_skip_questions,
             "answered_questions": {
-                str(question_id): result["selected_answer"]
-                for question_id, result in self.answer_results.get(user_id, {}).items()
+                str(question_id): result["selected_answer"] for question_id, result in participant.results.items()
             },
-            "skipped_questions": user_data.get("skipped_questions", []),
+            "skipped_questions": participant.skipped_questions,
         }
-
-        # Include question_order if randomization is enabled
-        if self.randomize_questions and "question_order" in user_data:
-            response_data["question_order"] = user_data["question_order"]
-
+        if participant.question_order is not None:
+            response_data["question_order"] = participant.question_order
         if test_completed:
-            # Get final results for completed test
-            final_results = self.get_user_final_results(user_id)
-            response_data["final_results"] = final_results
-            logger.info(f"User {user_id} verification: test completed, returning final results")
-        else:
-            logger.info(
-                f"User {user_id} verification: last_answered={last_answered_question_id}, next_index={next_question_index}"
-            )
+            response_data["final_results"] = run.final_results(participant)
 
+        logger.info(
+            f"User {user_id} verification: test_completed={test_completed}, "
+            f"last_answered={participant.last_question_id}"
+        )
         return web.json_response(response_data)
 
     # Admin API endpoints
@@ -1843,8 +1197,8 @@ class TestingServer:
                 "quizzes": quizzes,
                 "folders": self.library.list_folders(),
                 "current_quiz": self._current_quiz_name(),
-                "force_all_completed": self.force_all_completed,
-                "show_answers_on_completion": self.show_answers_on_completion,
+                "force_all_completed": self.run.force_all_completed,
+                "show_answers_on_completion": self.run.quiz.show_answers_on_completion,
             }
         )
 
@@ -2002,8 +1356,7 @@ class TestingServer:
     async def admin_approve_user(self, request):
         """Approve a user for testing.
 
-        Marks user as approved, starts timing, initializes live stats,
-        and generates random question order if enabled.
+        Marks user as approved and starts the test with its timing.
 
         Args:
             request: aiohttp request with user_id
@@ -2017,43 +1370,17 @@ class TestingServer:
         if not user_id:
             return web.json_response({"error": self._t("user_id_required")}, status=400)
 
-        # Check if user exists
-        if user_id not in self.users:
+        participant = self.run.participants.get(user_id)
+        if participant is None:
             return web.json_response({"error": self._t("user_not_found")}, status=404)
-
-        user_data = self.users[user_id]
-
-        # Check if already approved
-        if user_data.get("approved", False):
+        if participant.approved:
             return web.json_response({"success": True, "message": self._t("user_already_approved")})
 
-        # Approve the user
-        user_data["approved"] = True
-
-        # Generate random question order if randomization is enabled and not yet generated
-        if self.randomize_questions and "question_order" not in user_data:
-            user_data["question_order"] = self.generate_random_question_order()
-            logger.info(f"Generated random question order for approved user {user_id}: {user_data['question_order']}")
-
-        user_data["time_limit"] = self.time_limit_s
-        user_data["allow_skip_questions"] = self.allow_skip_questions
-        user_data["quiz_start_time"] = datetime.now()
-        self.users[user_id] = user_data
-
-        # Start timing for first question
-        self.question_start_times[user_id] = datetime.now()
-        self.question_start_ids[user_id] = self._first_question_id(user_data)
-
-        # Initialize live stats: set first question to "think"
-        if len(self.questions) > 0:
-            # Determine first question ID (use question_order if randomization enabled)
-            first_question_id = user_data.get("question_order", [1])[0] if self.randomize_questions else 1
-
-            self.update_live_stats(user_id, first_question_id, "think")
+        self.run.approve(participant)
 
         # Broadcast approval to admin WebSocket
         await self.broadcast_to_admin_websockets({"type": "user_approved", "user_id": user_id})
-        await self.notify_admin_user_updated(user_id)
+        await self.notify_admin_user_updated(participant)
 
         logger.info(f"Approved user: {user_id}")
         return web.json_response({"success": True, "message": self._t("user_approved"), "user_id": user_id})
@@ -2062,7 +1389,7 @@ class TestingServer:
     async def admin_force_show_answers(self, request):
         """Force showing answers to all students by marking quiz as completed.
 
-        Sets the force_all_completed flag to True, which makes all_students_completed()
+        Sets the force_all_completed flag of the run, which makes QuizRun.all_completed()
         return True, triggering the existing answer visibility logic.
 
         This is a one-way toggle - once set, answers remain visible until
@@ -2075,12 +1402,12 @@ class TestingServer:
             JSON response with success status
         """
         # Set the flag
-        self.force_all_completed = True
+        self.run.force_all_completed = True
 
         logger.info(
             f"Admin force-enabled answer visibility. "
-            f"Completed students: {len(self.user_stats)}, "
-            f"Total students: {len(self.users)}"
+            f"Completed students: {self.run.completed_count}, "
+            f"Total students: {len(self.run.participants)}"
         )
 
         # Broadcast to admin WebSocket clients
@@ -2093,8 +1420,8 @@ class TestingServer:
                 "success": True,
                 "forced": True,
                 "message": self._t("answers_opened"),
-                "completed_count": len(self.user_stats),
-                "total_count": len(self.users),
+                "completed_count": self.run.completed_count,
+                "total_count": len(self.run.participants),
             }
         )
 
@@ -3058,7 +2385,7 @@ class TestingServer:
 
     async def get_quiz_version(self, request):
         """Return the current quiz version; open quiz pages poll it to reload after a quiz switch."""
-        return web.json_response({"quiz_version": self.quiz_version}, headers={"Cache-Control": "no-store"})
+        return web.json_response({"quiz_version": self.run.version}, headers={"Cache-Control": "no-store"})
 
     def stale_quiz_response(self, request):
         """Return a 409 response when a student request comes from a page of another quiz, else None.
@@ -3070,11 +2397,11 @@ class TestingServer:
         client_version = request.query.get("quiz_version")
         if client_version is None or not request.path.startswith(STUDENT_API_PATHS):
             return None
-        if client_version == self.quiz_version:
+        if client_version == self.run.version:
             return None
         logger.info(f"Request {request.path} from a page of another quiz version ({client_version}), asking to reload")
         return web.json_response(
-            {"error": self.translations["quiz_changed"], "quiz_changed": True, "quiz_version": self.quiz_version},
+            {"error": self.translations["quiz_changed"], "quiz_changed": True, "quiz_version": self.run.version},
             status=409,
         )
 
@@ -3141,7 +2468,7 @@ class TestingServer:
             # For the projector page (a static page: it shows what was true when it was opened):
             # one local address, the current quiz title
             "projectorUrl": self._projector_url(interfaces),
-            "currentQuizTitle": getattr(self, "quiz_title", None) if self.current_quiz_file else None,
+            "currentQuizTitle": self.run.quiz.title if self.current_quiz_file else None,
             **self._config_page_data(),
         }
         return render_ui_page(self.templates.get("ui/admin.html"), self._ui_page_data(page))
@@ -3207,13 +2534,12 @@ class TestingServer:
         """
         # Filter users waiting for approval and extract only registration fields
         pending_users = {}
-        if hasattr(self.config, "registration") and self.config.registration.approve:
-            for user_id, user_data in self.users.items():
-                if not user_data.get("approved", True):
-                    pending_users[user_id] = {
-                        "username": user_data["username"],
-                        "registration_fields": self._extract_registration_fields(user_data),
-                    }
+        for participant in self.run.participants.values():
+            if not participant.approved:
+                pending_users[participant.user_id] = {
+                    "username": participant.username,
+                    "registration_fields": participant.fields,
+                }
 
         # Get tunnel status if configured
         tunnel_info = None
@@ -3229,11 +2555,11 @@ class TestingServer:
         initial_data = {
             "type": "initial_state",
             "pending_users": pending_users,
-            "requires_approval": hasattr(self.config, "registration") and self.config.registration.approve,
+            "requires_approval": self._requires_approval(),
             "tunnel": tunnel_info,
             "transfer_requests": self.transfer.list_incoming(),
             "quiz": self._admin_quiz_info(),
-            "users": [self._admin_user_record(user_id) for user_id in self.users],
+            "users": [self._admin_user_record(p) for p in self.run.participants.values()],
         }
         return await self._handle_websocket_connection(
             request, self.admin_websocket_clients, initial_data, "admin WebSocket"

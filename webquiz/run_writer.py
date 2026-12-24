@@ -17,6 +17,7 @@ import aiofiles
 
 from . import archive
 from .grading import get_mark
+from .session import QuizRun
 from .utils import sum_points
 
 logger = logging.getLogger(__name__)
@@ -24,16 +25,11 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class RunData:
-    """What the files are made of: the quiz and the live dictionaries of its users."""
+    """What the files are made of: the quiz with its users."""
 
-    quiz: Optional[str]
-    title: str
-    questions: List[Dict[str, Any]]
-    users: Dict[str, Dict[str, Any]]
-    user_answers: Dict[str, List[Dict[str, Any]]]
+    quiz: Optional[str]  # File name
+    run: QuizRun
     registration_fields: List[str]
-    marks: List[Dict[str, Any]]
-    default_mark: Any
 
 
 def format_seconds_to_hms(seconds):
@@ -170,7 +166,7 @@ class RunWriter:
 
         # Answers that arrive while the file is written stay for the next flush
         pending = list(self.pending)
-        users = self._get_data().users
+        participants = self._get_data().run.participants
 
         # Check if CSV file exists, if not create it with headers
         file_exists = os.path.exists(self.csv_file)
@@ -187,8 +183,8 @@ class RunWriter:
 
         # Write all responses to buffer
         for response in pending:
-            user_data = users.get(response["user_id"], {})
-            username = user_data.get("username", response.get("username", ""))
+            participant = participants.get(response["user_id"])
+            username = participant.username if participant else response.get("username", "")
             result = "Вірно" if response['is_correct'] == True else "Помилка"
             total_time_formatted = format_seconds_to_hms(int(response["time_taken_seconds"]))
             answered_at = datetime.fromisoformat(response["timestamp"]).strftime("%d.%m.%Y %H:%M:%S")
@@ -261,11 +257,11 @@ class RunWriter:
 
         for response in responses:
             user_id = response["user_id"]
-            user_data = data.users.get(user_id, {})
-            row = [user_id, user_data.get("username", response.get("username", ""))]
+            participant = data.run.participants.get(user_id)
+            row = [user_id, participant.username if participant else response.get("username", "")]
             for field_label in registration_fields:
                 field_name = field_label.lower().replace(" ", "_")
-                row.append(user_data.get(field_name, ""))
+                row.append(participant.fields.get(field_name, "") if participant else "")
             row.extend(
                 [
                     response["question"],
@@ -299,7 +295,8 @@ class RunWriter:
         the file with current data.
         """
         data = self._get_data()
-        if not data.users or not self.user_csv_file:
+        quiz = data.run.quiz
+        if not data.run.participants or not self.user_csv_file:
             return
 
         # Use StringIO buffer to write CSV data
@@ -320,29 +317,27 @@ class RunWriter:
         csv_writer.writerow(headers)
 
         # Write all user data to buffer
-        i = 1
-        for user_id, user_data in data.users.items():
-            row = [i, user_data["username"]]
-            i = i + 1
+        for i, participant in enumerate(data.run.participants.values(), start=1):
+            row = [i, participant.username]
 
             # Add additional registration fields in order
             for field_label in data.registration_fields:
                 field_name = field_label.lower().replace(" ", "_")
-                row.append(user_data.get(field_name, ""))
+                row.append(participant.fields.get(field_name, ""))
 
             # Calculate and add user statistics
-            user_answer_list = data.user_answers.get(user_id, [])
+            user_answer_list = participant.answers
             # time_taken == -1 indicates a placeholder answer generated after the quiz timeout
             answers_given = len([a for a in user_answer_list if a["time_taken"] != -1])
             correct_answers = sum(answer["is_correct"] for answer in user_answer_list)
-            total_points = sum_points(q.get("points", 1) for q in data.questions)
+            total_points = sum_points(q.get("points", 1) for q in quiz.questions)
             earned_points = sum_points(
                 answer.get("earned_points", 1 if answer["is_correct"] else 0) for answer in user_answer_list
             )
             percentage = round((earned_points / total_points) * 100) if total_points > 0 else 0
-            mark = get_mark(percentage, data.marks, data.default_mark)
-            start_dt = user_data.get("quiz_start_time")
-            end_dt = user_data.get("quiz_finish_time")
+            mark = get_mark(percentage, quiz.marks, quiz.default_mark)
+            start_dt = participant.started_at
+            end_dt = participant.finished_at
 
             if start_dt and end_dt:
                 total_time_seconds = int((end_dt - start_dt).total_seconds())
@@ -352,7 +347,7 @@ class RunWriter:
             time_end = end_dt.strftime("%d.%m.%Y %H:%M:%S") if end_dt else ""
             # Format total_time as HH:MM:SS
             total_time_formatted = format_seconds_to_hms(total_time_seconds)
-            row.extend([mark, total_time_formatted, answers_given, correct_answers, len(data.questions), time_start, time_end])
+            row.extend([mark, total_time_formatted, answers_given, correct_answers, len(quiz.questions), time_start, time_end])
 
             csv_writer.writerow(row)
 
@@ -369,15 +364,15 @@ class RunWriter:
     def summary(self) -> dict:
         """Numbers of the current run for the Archive section (written to summary.json)."""
         data = self._get_data()
-        answers = [a for user_answers in data.user_answers.values() for a in user_answers]
+        answers = [a for p in data.run.participants.values() for a in p.answers]
         # time_taken == -1 marks a placeholder for a question left unanswered when the test was finished
         given = [a for a in answers if a.get("time_taken") != -1]
         return {
             "quiz": data.quiz,
-            "title": data.title,
+            "title": data.run.quiz.title,
             "started_at": self.started_at.isoformat(timespec="seconds") if self.started_at else None,
-            "total_questions": len(data.questions),
-            "users": len(data.users),
+            "total_questions": len(data.run.quiz.questions),
+            "users": len(data.run.participants),
             "answers": len(given),
             "correct_percent": round(sum(1 for a in given if a.get("is_correct")) * 100 / len(given)) if given else None,
             "avg_time_per_question": round(sum(a.get("time_taken") or 0 for a in given) / len(given), 1) if given else None,
