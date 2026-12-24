@@ -256,11 +256,11 @@ webquiz-stress-test -c 50
 ## Release
 **Names**: the project, the PyPI package, the command and the Python module are `testum`. It started as a fork of `oduvan/webquiz` and was called WebQuiz (`webquizplus` on PyPI) until December 2026; there is no `webquiz` command alias. `get_default_config_path()` still falls back to an old `webquiz.yaml`, and the installer keeps the old `AppId` to update an installed WebQuiz. Links to releases and the source go to `georgiirosinskyi/testum`
 
-**Prepare**: `/release-notes` (`.claude/skills/release-notes/SKILL.md`) writes the `CHANGELOG.md` section (Ukrainian), sets the version in `pyproject.toml` and `testum/__init__.py`, commits `Version X.Y.Z`; no tag, no push
+**Prepare**: `/release-notes` (`.claude/skills/release-notes/SKILL.md`) writes the `CHANGELOG.md` section (Ukrainian), sets the version in `pyproject.toml` and `testum/__init__.py`, commits `Version X.Y.Z` and sets the local annotated tag `vX.Y.Z`; no push
 
-**Trigger**: only the button, GitHub Actions → "Release and Deploy to PyPI" on `master`, no inputs. The workflow never commits; the tag appears when the release is published. Keep the file name `release.yml`: the PyPI trusted publisher is bound to it
+**Trigger**: only the button, GitHub Actions → "Release and Deploy to PyPI" on the pushed tag (or on a branch whose last commit has it), no inputs; pushing the tag starts nothing. The version comes from the tag, the workflow changes nothing in the repository. Keep the file name `release.yml`: the PyPI trusted publisher is bound to it
 
-**Process**: `check` (`.github/scripts/release_notes.py`: same version in both files, changelog section; commit in `master`; version not on GitHub/PyPI) → in parallel `tests` (`test.yml` through `workflow_call`) and `build-binaries` (Linux, macOS Intel/ARM64, Windows; each started by `.github/scripts/check_binary.py`: `/` and `/admin/` must answer 200; Inno Setup installer) → `release`: package, PDFs (uk/en), draft GitHub release with 9 assets (2 Python packages + 4 zipped binaries + 1 Windows installer + 2 PDFs) → PyPI → publish the draft. Release text = changelog section + `.github/release_install.md`
+**Process**: `check` (`.github/scripts/release_notes.py`: tag = version in both files, changelog section; commit in `master`; version not on GitHub/PyPI) → in parallel `tests` (`test.yml` through `workflow_call`) and `build-binaries` (Linux, macOS Intel/ARM64, Windows; each started by `.github/scripts/check_binary.py`: `/` and `/admin/` must answer 200; Inno Setup installer) → `release`: package, PDFs (uk/en), draft GitHub release with 9 assets (2 Python packages + 4 zipped binaries + 1 Windows installer + 2 PDFs) → PyPI → publish the draft. Release text = changelog section + `.github/release_install.md`
 
 **Note**: macOS builds on separate runners (macos-15-intel Intel, macos-15 ARM64)
 

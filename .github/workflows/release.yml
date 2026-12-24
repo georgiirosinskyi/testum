@@ -1,7 +1,7 @@
 name: Release and Deploy to PyPI
 
-# Started by the button only. The version comes from the files of the chosen commit, and nothing is
-# committed or tagged before the end: a cancelled or failed run leaves no traces in the repository.
+# Started by the button only, on the tag vX.Y.Z of the release or on a branch whose last commit has
+# such a tag. The version comes from the tag; the workflow changes nothing in the repository.
 on:
   workflow_dispatch:
 
@@ -23,16 +23,29 @@ jobs:
       with:
         fetch-depth: 0
 
-    - name: Check the version and CHANGELOG.md
+    - name: Take the version from the tag, check the files and CHANGELOG.md
       id: version
       run: |
+        if [ "$GITHUB_REF_TYPE" = tag ]; then
+          tag=$GITHUB_REF_NAME
+        else
+          tag=$(git tag --points-at "$GITHUB_SHA" --list 'v*' --sort=-v:refname | head -n 1)
+        fi
+        if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::The commit $GITHUB_SHA has no tag vX.Y.Z: push the tag of the release first"
+          exit 1
+        fi
         version=$(python3 .github/scripts/release_notes.py notes.md)
+        if [ "v$version" != "$tag" ]; then
+          echo "::error::The tag is $tag, but pyproject.toml has $version"
+          exit 1
+        fi
         echo "version=$version" >> "$GITHUB_OUTPUT"
         echo "# Testum $version" >> "$GITHUB_STEP_SUMMARY"
         cat notes.md >> "$GITHUB_STEP_SUMMARY"
 
     - name: Check that the commit is in the default branch
-      # GitHub may refuse to tag a commit outside of it, and that would happen after the upload to PyPI
+      # A tag set before a rebase or a squash stays on the old commit
       run: |
         if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/${{ github.event.repository.default_branch }}"; then
           echo "::error::Merge the commit into ${{ github.event.repository.default_branch }} first"
@@ -46,11 +59,6 @@ jobs:
       run: |
         if gh release view "v$VERSION" > /dev/null 2>&1; then
           echo "::error::The release v$VERSION already exists"
-          exit 1
-        fi
-        tag=$(git rev-parse -q --verify "refs/tags/v$VERSION^{commit}" || true)
-        if [ -n "$tag" ] && [ "$tag" != "$GITHUB_SHA" ]; then
-          echo "::error::The tag v$VERSION is on another commit: $tag"
           exit 1
         fi
         status=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/testum/$VERSION/json")
@@ -280,7 +288,7 @@ jobs:
           --draft \
           --title "Testum $VERSION" \
           --notes-file notes.md \
-          --target "$GITHUB_SHA" \
+          --verify-tag \
           dist/* \
           docs/testum-documentation-uk.pdf \
           docs/testum-documentation-en.pdf \
@@ -298,7 +306,6 @@ jobs:
         skip-existing: true
 
     - name: Publish the GitHub release
-      # Creates the tag
       run: gh release edit "v$VERSION" --draft=false --latest
 
 #  deploy-pages:

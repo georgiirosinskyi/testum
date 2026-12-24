@@ -235,18 +235,18 @@ A release is prepared locally and built by GitHub Actions, started with a button
 
 ### Creating a New Release
 
-1. **Prepare the version.** Run `/release-notes` in Claude Code. It writes the section of the new version in `CHANGELOG.md` from the changes since the last release, sets the version in `pyproject.toml` and `testum/__init__.py`, and commits the three files as `Version X.Y.Z`. All of this can be done by hand too; the section starts with `## X.Y.Z — YYYY-MM-DD`
+1. **Prepare the version.** Run `/release-notes` in Claude Code. It writes the section of the new version in `CHANGELOG.md` from the changes since the last release, sets the version in `pyproject.toml` and `testum/__init__.py`, commits the three files as `Version X.Y.Z` and puts the tag `vX.Y.Z` on the commit. All of this can be done by hand too; the section starts with `## X.Y.Z — YYYY-MM-DD`
 2. **Read the section**: it becomes the text of the GitHub release
-3. **Push the commit to `master`**
-4. **Start the build**: GitHub → Actions → "Release and Deploy to PyPI" → "Run workflow" on `master`. There is no version to enter
+3. **Push the commit to `master` and the tag**: `git push origin vX.Y.Z`. The tag alone does not start anything
+4. **Start the build**: GitHub → Actions → "Release and Deploy to PyPI" → "Run workflow", choose the tag `vX.Y.Z`. The version comes from the tag
 
 The workflow then:
-- Checks that both files have the same version, `CHANGELOG.md` has its section, the commit is in `master`, and neither GitHub nor PyPI has this version yet
+- Checks that the version of the tag is the version in both files, `CHANGELOG.md` has its section, the commit is in `master`, and neither GitHub nor PyPI has this version yet
 - Runs the tests (the same jobs as the **Tests** workflow) and, at the same time, builds the binaries and checks that each one starts, and builds the Windows installer
 - Builds the Python package and the PDF documentation
-- Creates a draft of the GitHub release with all the files, publishes the package to PyPI, then publishes the release, which creates the tag `vX.Y.Z`
+- Creates a draft of the GitHub release with all the files, publishes the package to PyPI, then publishes the release
 
-A run that was cancelled or failed before the PyPI upload leaves at most a draft of the release: fix the problem and start it again with the same version. If it failed after the upload, use "Re-run failed jobs" in the same run, because PyPI does not accept a version twice.
+A run that was cancelled or failed before the PyPI upload leaves at most a draft of the release: start it again on the same tag. If the code needs a fix, commit it and move the tag (`git tag -f`, `git push -f origin vX.Y.Z`). If it failed after the upload, use "Re-run failed jobs" in the same run, because PyPI does not accept a version twice.
 
 ### What's included in GitHub Releases
 
