@@ -4,71 +4,50 @@ import json
 import yaml
 import os
 import secrets
-import math
-import time
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
-from aiohttp import web, WSMsgType
+from aiohttp import web
 import aiofiles
 import logging
 
 from .config import WebQuizConfig
 from .config_service import (  # noqa: F401 (some names are only re-exported for the CLI and the tests)
-    FORM_CONFIG_KEYS,
-    ConfigApplyError,
     config_form_data,
-    config_page_data,
-    create_default_config_file,
-    form_settings,
     get_default_config_path,
     load_config_with_overrides,
-    merge_config,
-    read_config_file,
-    restart_reasons,
-    save_config,
 )
 from .translations import admin_text, get_translations
 from .tunnel import TunnelManager
 from .transfer import TransferManager
 from . import archive
-from .checker_runner import CheckerPool, CheckerTimeout
-from .grading import answer_parts, execute_checker, format_answer_text, validate_answer
-from .handlers import admin_quizzes
+from .checker_runner import CheckerPool
+from .grading import answer_parts, format_answer_text, validate_answer
+from .handlers import admin_auth, admin_quizzes, admin_users, admin_ws, media, pages, participants
 from .handlers import archive as archive_handlers
+from .handlers import config as config_handlers
 from .handlers import transfer as transfer_handlers
-from .quiz_library import QuizLibrary, is_safe_filename
+from .handlers import tunnel as tunnel_handlers
+from .quiz_library import QuizLibrary
 from .run_writer import RunData, RunWriter
 from .session import (
-    AlreadyAnswered,
-    NotApproved,
     Participant,
     Quiz,
     QuizRun,
-    QuestionNotFound,
-    SessionError,
-    TimeIsUp,
 )
 from .utils import (  # noqa: F401 (some names are only re-exported for the CLI and the tests)
     UI_DATA_MARKER,
     UI_DIR,
     UI_PAGES,
-    admin_auth_required,
     copy_resource,
     ensure_directory_exists,
     error_middleware,
     get_client_ip,
     get_file_version,
-    get_network_interfaces,
     get_package_version,
-    get_route_ip,
     inject_page_data,
-    is_loopback_address,
-    local_network_only,
     log_startup_environment,
     normalize_points,
-    normalize_url,
-    pick_projector_ip,
     read_package_resource,
     render_ui_page,
     sum_points,
@@ -80,34 +59,20 @@ from webquiz import __version__ as package_version
 # Logger will be configured in create_app() with custom log file
 logger = logging.getLogger(__name__)
 
-#: Wrong master keys accepted from one IP address within LOGIN_WINDOW_SECONDS before it has to wait
-LOGIN_MAX_FAILURES = 10
-LOGIN_WINDOW_SECONDS = 60
-
-
-#: Student API paths that check the quiz version sent by the quiz page
-STUDENT_API_PATHS = (
-    "/api/register",
-    "/api/update-registration",
-    "/api/submit-answer",
-    "/api/skip-question",
-    "/api/question-start",
-    "/api/verify-user/",
-    "/api/finish-test",
+#: Modules with the routes, see handlers/__init__.py
+HANDLER_MODULES = (
+    participants,
+    pages,
+    media,
+    admin_auth,
+    admin_users,
+    admin_quizzes,
+    config_handlers,
+    tunnel_handlers,
+    transfer_handlers,
+    archive_handlers,
+    admin_ws,
 )
-
-#: Status and translation key of the response to an action the test does not allow
-SESSION_ERRORS = {
-    NotApproved: (403, "server_user_not_approved"),
-    QuestionNotFound: (404, "server_question_not_found"),
-    AlreadyAnswered: (409, "server_already_answered"),
-    TimeIsUp: (409, "time_is_up"),
-}
-
-
-def is_index(value) -> bool:
-    """True for an integer (JSON true/false are not integers here, although bool is an int in Python)."""
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 class TestingServer:
@@ -719,1109 +684,40 @@ class TestingServer:
         """See grading.validate_answer."""
         return validate_answer(selected_answer, question)
 
-    async def _check_text_answer(self, user_answer, question):
-        """Check a text answer like grading.execute_checker, but run the checker in the checker processes.
-
-        Returns (is_correct, error message or None); raises CheckerTimeout when the checker
-        runs too long and another exception when the checker processes could not run it.
-        """
-        if not isinstance(user_answer, str):
-            user_answer = "" if user_answer is None else str(user_answer)
-        checker_code = question.get("checker", "")
-        if not checker_code:
-            return execute_checker(user_answer, question)
-        return await self.checker_pool.run(checker_code, user_answer)
-
     def _format_answer_text(self, answer_indices, options, is_text_question=False):
         """See grading.format_answer_text."""
         return format_answer_text(answer_indices, options, is_text_question)
 
-    def _bad_request(self, field: Optional[str] = None) -> web.HTTPBadRequest:
-        """400 response (to raise) for a malformed request body of the student API."""
-        if field is None:
-            error = self.translations["server_invalid_json"]
-        else:
-            error = self.translations["server_invalid_field"].format(field=field)
-        return web.HTTPBadRequest(text=json.dumps({"error": error}), content_type="application/json")
 
-    async def _read_json_object(self, request) -> dict:
-        """Request body as a dictionary; raises 400 for anything else."""
-        try:
-            data = await request.json()
-        except ValueError:  # Not JSON or not UTF-8
-            raise self._bad_request()
-        if not isinstance(data, dict):
-            raise self._bad_request()
-        return data
 
-    async def _read_question_request(self, request) -> dict:
-        """Request body with a valid ``user_id`` and ``question_id``; raises 400 otherwise."""
-        data = await self._read_json_object(request)
-        if not isinstance(data.get("user_id"), str):
-            raise self._bad_request("user_id")
-        if not is_index(data.get("question_id")):
-            raise self._bad_request("question_id")
-        return data
 
-    def _user_not_found(self) -> web.Response:
-        return web.json_response({"error": self.translations["server_user_not_found"]}, status=404)
 
-    async def _session_error_response(self, participant: Participant, error: SessionError) -> web.Response:
-        """Response to an action the test does not allow."""
-        status, key = SESSION_ERRORS[type(error)]
-        body = {"error": self.translations[key]}
-        if isinstance(error, TimeIsUp):
-            body["time_is_up"] = True
-            await self.notify_admin_user_updated(participant)  # The test has just been finished
-        return web.json_response(body, status=status)
 
-    def _registration_field_error(self, label: str, value: str) -> Optional[web.Response]:
-        """400 response for an empty value or one that is not in the list of the field, else None."""
-        if not value:
-            key = "server_field_empty"
-        elif not self._is_field_option(label, value):
-            key = "server_field_not_in_list"
-        else:
-            return None
-        return web.json_response({"error": self.translations[key].format(field=label)}, status=400)
 
-    async def register_user(self, request):
-        """Register a new user.
 
-        Creates user account with unique ID, validates username uniqueness,
-        handles approval workflow, and generates random question order if enabled.
 
-        Args:
-            request: aiohttp request with username and registration fields
 
-        Returns:
-            JSON response with user_id and registration status
-        """
-        data = await self._read_json_object(request)
-        username = data.get("username", "")
-        if not isinstance(username, str):
-            raise self._bad_request("username")
-        username = username.strip()
 
-        # The quiz page sends a random token with each registration and repeats the request
-        # when the connection drops. If the first attempt got through, return that user.
-        registration_token = data.get("registration_token")
-        if not isinstance(registration_token, str) or not registration_token:
-            registration_token = None
-        existing_user = self.run.find_by_token(registration_token)
-        if existing_user:
-            logger.info(f"Repeated registration for user {existing_user.user_id}, returning the existing user")
-            return web.json_response(self._registration_response(existing_user))
 
-        if not username:
-            return web.json_response({"error": self.translations["server_username_empty"]}, status=400)
-        if self.run.username_taken(username):
-            return web.json_response({"error": self.translations["server_username_exists"]}, status=400)
 
-        fields = {}
-        for label, name in self._registration_field_names().items():
-            value = str(data.get(name) or "").strip()
-            error = self._registration_field_error(label, value)
-            if error:
-                return error
-            fields[name] = value
 
-        requires_approval = self._requires_approval()
-        participant = self.run.register(username, fields, approved=not requires_approval, token=registration_token)
-
-        if requires_approval:
-            # Broadcast to admin WebSocket for approval
-            await self.broadcast_to_admin_websockets(
-                {
-                    "type": "new_registration",
-                    "user_id": participant.user_id,
-                    "username": participant.username,
-                    "registration_fields": participant.fields,
-                }
-            )
-        await self.notify_admin_user_updated(participant)
-
-        logger.info(
-            f"Registered user: {username} with ID: {participant.user_id}, requires_approval: {requires_approval}"
-        )
-
-        return web.json_response(self._registration_response(participant))
-
-    def _registration_response(self, participant: Participant) -> dict:
-        """Build the register response for a registered user."""
-        response_data = {
-            "username": participant.username,
-            "user_id": participant.user_id,
-            "message": "User registered successfully",
-            "requires_approval": self._requires_approval(),
-            "approved": participant.approved,
-            "time_limit": participant.time_limit,
-            "allow_skip_questions": participant.allow_skip_questions,
-            "quiz_start_time": datetime.now().isoformat(),
-        }
-        if participant.question_order is not None:
-            response_data["question_order"] = participant.question_order
-        return response_data
-
-    async def update_registration(self, request):
-        """Update registration data for a user (only if not approved yet).
-
-        Args:
-            request: aiohttp request with user_id and fields to update
-
-        Returns:
-            JSON response with success status and updated user data
-        """
-        data = await self._read_json_object(request)
-        user_id = data.get("user_id")
-
-        if not user_id:
-            return web.json_response({"error": self._t("user_id_required")}, status=400)
-        if not isinstance(user_id, str):
-            raise self._bad_request("user_id")
-
-        participant = self.run.participants.get(user_id)
-        if participant is None:
-            return web.json_response({"error": self.translations["server_update_not_found"]}, status=404)
-        if participant.approved:
-            return web.json_response({"error": self.translations["server_update_after_approval"]}, status=400)
-
-        # A missing key keeps the value, an empty one is an error; everything is checked before any change
-        username = participant.username
-        if "username" in data:
-            username = str(data["username"] or "").strip()
-            if not username:
-                return web.json_response({"error": self.translations["server_username_empty"]}, status=400)
-            if self.run.username_taken(username, except_for=participant):
-                return web.json_response({"error": self.translations["server_username_exists"]}, status=400)
-
-        fields = {}
-        for label, name in self._registration_field_names().items():
-            if name not in data:
-                continue
-            value = str(data[name] or "").strip()
-            error = self._registration_field_error(label, value)
-            if error:
-                return error
-            fields[name] = value
-
-        participant.username = username
-        participant.fields.update(fields)
-
-        # Broadcast update to admin WebSocket
-        await self.broadcast_to_admin_websockets(
-            {
-                "type": "registration_updated",
-                "user_id": user_id,
-                "username": participant.username,
-                "registration_fields": participant.fields,
-            }
-        )
-        await self.notify_admin_user_updated(participant)
-
-        logger.info(f"Updated registration data for user: {user_id}")
-        return web.json_response(
-            {
-                "success": True,
-                "message": "Registration data updated successfully",
-                "user_data": participant.public_data(),
-            }
-        )
-
-    async def skip_question(self, request):
-        """Skip a question; the user may still answer it later.
-
-        Args:
-            request: aiohttp request with user_id and question_id
-
-        Returns:
-            JSON response with the time spent on the question
-        """
-        if not self.run.quiz.allow_skip_questions:
-            return web.json_response({"error": self.translations["server_skip_forbidden"]}, status=403)
-
-        data = await self._read_question_request(request)
-        question_id = data["question_id"]
-        participant = self.run.participants.get(data["user_id"])
-        if participant is None:
-            return self._user_not_found()
-
-        try:
-            time_taken = self.run.skip(participant, question_id)
-        except SessionError as e:
-            return await self._session_error_response(participant, e)
-
-        await self.notify_admin_user_updated(participant)
-        logger.info(
-            f"Question {question_id} skipped by {participant.username} (ID: {participant.user_id}, took {time_taken}s)"
-        )
-        return web.json_response({"time_taken": time_taken, "message": "Answer skipped successfully"})
-
-    async def submit_answer(self, request):
-        """Submit test answer.
-
-        Checks the answer, stores it for the CSV and tells the admin pages; the last answer finishes the test.
-
-        Args:
-            request: aiohttp request with user_id, question_id, and selected_answer
-
-        Returns:
-            JSON response with feedback (conditionally includes correctness)
-        """
-        data = await self._read_question_request(request)
-        question_id = data["question_id"]
-        if "selected_answer" not in data:
-            raise self._bad_request("selected_answer")
-        selected_answer = data["selected_answer"]
-
-        run = self.run
-        participant = run.participants.get(data["user_id"])
-        if participant is None:
-            return self._user_not_found()
-
-        try:
-            run.check_approved(participant)
-
-            # A retry that arrives while the checker of the first attempt still runs waits for it
-            in_progress = participant.in_progress.get(question_id)
-            if in_progress is not None:
-                await asyncio.shield(in_progress)
-                if self.run is not run:  # The quiz has switched meanwhile
-                    return self._user_not_found()
-
-            # The quiz page repeats the request when the connection drops. If the first attempt
-            # got through and only the response was lost, return the stored result.
-            stored_response = run.stored_response(participant, question_id, selected_answer)
-            if stored_response is not None:
-                logger.info(
-                    f"Repeated answer from user {participant.user_id} for question {question_id}, "
-                    "returning stored result"
-                )
-                return web.json_response(stored_response)
-
-            question = run.question_to_answer(participant, question_id)
-            checker_error = None
-
-            if "checker" in question:
-                done = asyncio.get_running_loop().create_future()
-                participant.in_progress[question_id] = done
-                try:
-                    is_correct, checker_error = await self._check_text_answer(selected_answer, question)
-                except CheckerTimeout:
-                    is_correct, checker_error = False, self.translations["server_checker_timeout"]
-                except Exception as e:
-                    # The checker processes failed (not the checker itself): the page repeats the request
-                    logger.exception(f"Could not run the checker of question {question_id}: {e}")
-                    return web.json_response({"error": self.translations["server_checker_failed"]}, status=503)
-                finally:
-                    participant.in_progress.pop(question_id, None)
-                    done.set_result(None)
-
-                if self.run is not run:  # The quiz has switched while the checker ran
-                    return self._user_not_found()
-                if not isinstance(selected_answer, str):
-                    selected_answer = "" if selected_answer is None else str(selected_answer)
-            else:
-                # A choice question takes an option index or a list of them
-                indices = selected_answer if isinstance(selected_answer, list) else [selected_answer]
-                if not all(is_index(index) for index in indices):
-                    raise self._bad_request("selected_answer")
-                is_correct = self._validate_answer(selected_answer, question)
-
-            record = run.answer(participant, question, selected_answer, is_correct, checker_error)
-        except SessionError as e:
-            return await self._session_error_response(participant, e)
-
-        # No await since run.answer(), so the quiz cannot switch before the answer is in the queue of the CSV
-        self.run_writer.add(
-            {
-                "user_id": participant.user_id,
-                "username": participant.username,
-                "question_id": question_id,
-                "question": record["question"],
-                "selected_answer": record["selected_answer"],
-                "correct_answer": record["correct_answer"],
-                "is_correct": is_correct,
-                "time_taken_seconds": record["time_taken"],
-                "timestamp": datetime.now().isoformat(),
-            }
-        )
-        response_data = participant.results[question_id]["response"]
-
-        await self.notify_admin_user_updated(participant)
-
-        logger.info(
-            f"Answer submitted by {participant.username} (ID: {participant.user_id}) for question {question_id}: "
-            f"{'Correct' if is_correct else 'Incorrect'} (took {record['time_taken']}s)"
-        )
-        return web.json_response(response_data)
-
-    async def finish_test(self, request):
-        """Finish test attempt.
-
-        Finalizes the test session for a user: unanswered questions get wrong placeholder
-        answers, final stats are calculated and the completion is broadcast to live stats.
-        A test that is already completed is left unchanged, so a late or repeated request
-        does not move the finish time.
-
-        Args:
-            request: aiohttp request with user_id and optional finish reason
-                     (e.g. "timeout", "manual", "forced")
-
-        Returns:
-            JSON response with success status
-        """
-        data = await self._read_json_object(request)
-        user_id = data.get("user_id")
-        if not isinstance(user_id, str):
-            raise self._bad_request("user_id")
-        reason = data.get("reason", "manual")
-        if not isinstance(reason, str):
-            raise self._bad_request("reason")
-
-        logger.info(f"Test is finished for user_id {user_id}, reason: {reason}")
-
-        participant = self.run.participants.get(user_id)
-        if participant is None:
-            return self._user_not_found()
-
-        if not participant.started_at:
-            return web.json_response({"error": self.translations["server_test_not_started"]}, status=400)
-
-        if self.run.finish(participant, reason):
-            await self.notify_admin_user_updated(participant)
-        return web.json_response({"status": "success"})
-
-    async def question_start(self, request):
-        """Handle notification that a user started viewing a question.
-
-        Starts timing for the question and updates live stats to "think" state.
-
-        Args:
-            request: aiohttp request with user_id and question_id
-
-        Returns:
-            JSON response with success status
-        """
-        data = await self._read_question_request(request)
-        participant = self.run.participants.get(data["user_id"])
-        if participant is None:
-            return self._user_not_found()
-
-        self.run.start_question(participant, data["question_id"])
-        await self.notify_admin_user_updated(participant)
-
-        return web.json_response({"status": "success"})
-
-    async def verify_user_id(self, request):
-        """Verify if user_id exists and return user data.
-
-        Returns user approval status, test progress, and final results if completed.
-
-        Args:
-            request: aiohttp request with user_id in path
-
-        Returns:
-            JSON response with user validation data and test state
-        """
-        user_id = request.match_info["user_id"]
-
-        run = self.run
-        participant = run.participants.get(user_id)
-        if participant is None:
-            return web.json_response({"valid": False, "message": "User ID not found"})
-
-        if not participant.approved:
-            response_data = {
-                "valid": True,
-                "user_id": user_id,
-                "username": participant.username,
-                "approved": False,
-                "requires_approval": True,
-                "user_data": participant.public_data(),
-                "message": "User waiting for approval",
-            }
-            if participant.question_order is not None:
-                response_data["question_order"] = participant.question_order
-            return web.json_response(response_data)
-
-        # A test whose time ran out while the page was closed is finished now
-        if not run.is_completed(participant) and participant.time_is_up:
-            run.finish(participant, "timeout")
-            await self.notify_admin_user_updated(participant)
-
-        test_completed = run.is_completed(participant)
-        response_data = {
-            "valid": True,
-            "user_id": user_id,
-            "username": participant.username,
-            "approved": True,
-            "next_question_index": run.next_question_index(participant),
-            "total_questions": len(run.quiz.questions),
-            "last_answered_question_id": participant.last_question_id,
-            "test_completed": test_completed,
-            "quiz_start_time": participant.started_at.isoformat(),
-            # State for restoring the quiz page after a reload
-            "time_limit": participant.time_limit,
-            "remaining_seconds": participant.remaining_seconds,
-            "allow_skip_questions": participant.allow_skip_questions,
-            "answered_questions": {
-                str(question_id): result["selected_answer"] for question_id, result in participant.results.items()
-            },
-            "skipped_questions": participant.skipped_questions,
-        }
-        if participant.question_order is not None:
-            response_data["question_order"] = participant.question_order
-        if test_completed:
-            response_data["final_results"] = run.final_results(participant)
-
-        logger.info(
-            f"User {user_id} verification: test_completed={test_completed}, "
-            f"last_answered={participant.last_question_id}"
-        )
-        return web.json_response(response_data)
 
     # Admin API endpoints
-    def _is_master_key(self, provided_key) -> bool:
-        """Compare with the master key in constant time (str() because YAML may hold a number)."""
-        if not isinstance(provided_key, str):
-            return False
-        # surrogatepass: JSON may carry lone surrogates, which plain UTF-8 refuses to encode
-        return secrets.compare_digest(
-            provided_key.encode("utf-8", "surrogatepass"), str(self.master_key).encode("utf-8", "surrogatepass")
-        )
-
-    def _login_wait_seconds(self, client_ip: str) -> int:
-        """Seconds this address has to wait before the next login attempt, 0 when it may try now."""
-        now = time.monotonic()
-        # Forget old failures of every address, so the dictionary does not grow
-        self.login_failures = {
-            ip: recent
-            for ip, failures in self.login_failures.items()
-            if (recent := [moment for moment in failures if now - moment < LOGIN_WINDOW_SECONDS])
-        }
-        failures = self.login_failures.get(client_ip, [])
-        if len(failures) < LOGIN_MAX_FAILURES:
-            return 0
-        return max(1, math.ceil(failures[-LOGIN_MAX_FAILURES] + LOGIN_WINDOW_SECONDS - now))
-
-    @local_network_only
-    async def admin_auth(self, request):
-        """Authenticate admin with master key and create session.
-
-        Validates master key from request body,
-        creates a new session token, and sets it as a cookie.
-        Trusted IPs bypass master key validation. After LOGIN_MAX_FAILURES wrong keys
-        an address gets 429 (even with the right key) until LOGIN_WINDOW_SECONDS pass.
-
-        Returns:
-            JSON response confirming authentication succeeded with session cookie
-        """
-        # Check if it's in trusted list (bypass master key validation)
-        client_ip = get_client_ip(request)
-        is_trusted = hasattr(self, "admin_config") and client_ip in self.admin_config.trusted_ips
-
-        if not is_trusted:
-            # Check if master key is configured
-            if not self.master_key:
-                return web.json_response({"error": self._t("admin_disabled")}, status=403)
-
-            # Get master key from request body only (read before the limit check, so that
-            # parallel requests cannot all pass the check while their bodies arrive)
-            provided_key = None
-            try:
-                data = await request.json()
-                provided_key = data.get("master_key")
-            except (json.JSONDecodeError, UnicodeDecodeError):
-                pass
-            except Exception as e:
-                logger.exception(f"Unexpected error reading admin auth request body: {e}")
-
-            wait_seconds = self._login_wait_seconds(client_ip)
-            if wait_seconds:
-                logger.warning(f"Too many wrong master keys from {client_ip}, login refused for {wait_seconds} s")
-                return web.json_response(
-                    {"error": self._t("login_too_many_attempts", seconds=wait_seconds)},
-                    status=429,
-                    headers={"Retry-After": str(wait_seconds)},
-                )
-
-            if not self._is_master_key(provided_key):
-                self.login_failures.setdefault(client_ip, []).append(time.monotonic())
-                return web.json_response({"error": self.translations["server_invalid_master_key"]}, status=401)
-
-            self.login_failures.pop(client_ip, None)
-
-        # Generate a new session token
-        session_token = secrets.token_urlsafe(32)
-        self.admin_sessions[session_token] = datetime.now()
-
-        # Create response with session cookie
-        response = web.json_response({"authenticated": True, "message": self._t("auth_success")})
-        response.set_cookie(
-            "admin_session",
-            session_token,
-            httponly=True,
-            samesite="Strict",
-            path="/",
-        )
-        return response
-
-    @local_network_only
-    async def admin_check_session(self, request):
-        """Check if admin session cookie is valid.
-
-        Used for auto-authentication on page load without requiring master key.
-
-        Returns:
-            JSON response with session validity status
-        """
-        session_token = request.cookies.get("admin_session")
-
-        if not session_token:
-            return web.json_response({"valid": False, "reason": "No session cookie"}, status=401)
-
-        if session_token not in self.admin_sessions:
-            return web.json_response({"valid": False, "reason": "Invalid session"}, status=401)
-
-        return web.json_response({"valid": True, "message": self._t("session_valid")})
-
-    @local_network_only
-    async def admin_version_check(self, request):
-        """Check if a newer package version is available on disk.
-
-        Compares the in-memory package version with the version from the
-        __init__.py file to detect if the package was updated while running.
-
-        Returns:
-            JSON response with version info and restart_required flag
-        """
-        running_version = get_package_version()
-        file_version = get_file_version()
-
-        restart_required = (
-            running_version != "unknown" and file_version != "unknown" and running_version != file_version
-        )
-
-        return web.json_response(
-            {"running_version": running_version, "file_version": file_version, "restart_required": restart_required}
-        )
-
-    @admin_auth_required
-    async def admin_approve_user(self, request):
-        """Approve a user for testing.
-
-        Marks user as approved and starts the test with its timing.
-
-        Args:
-            request: aiohttp request with user_id
-
-        Returns:
-            JSON response with approval confirmation
-        """
-        data = await request.json()
-        user_id = data.get("user_id")
-
-        if not user_id:
-            return web.json_response({"error": self._t("user_id_required")}, status=400)
-
-        participant = self.run.participants.get(user_id)
-        if participant is None:
-            return web.json_response({"error": self._t("user_not_found")}, status=404)
-        if participant.approved:
-            return web.json_response({"success": True, "message": self._t("user_already_approved")})
-
-        self.run.approve(participant)
-
-        # Broadcast approval to admin WebSocket
-        await self.broadcast_to_admin_websockets({"type": "user_approved", "user_id": user_id})
-        await self.notify_admin_user_updated(participant)
-
-        logger.info(f"Approved user: {user_id}")
-        return web.json_response({"success": True, "message": self._t("user_approved"), "user_id": user_id})
-
-    @admin_auth_required
-    async def admin_force_show_answers(self, request):
-        """Force showing answers to all students by marking quiz as completed.
-
-        Sets the force_all_completed flag of the run, which makes QuizRun.all_completed()
-        return True, triggering the existing answer visibility logic.
-
-        This is a one-way toggle - once set, answers remain visible until
-        quiz is switched or server is restarted.
-
-        Args:
-            request: aiohttp request
-
-        Returns:
-            JSON response with success status
-        """
-        # Set the flag
-        self.run.force_all_completed = True
-
-        logger.info(
-            f"Admin force-enabled answer visibility. "
-            f"Completed students: {self.run.completed_count}, "
-            f"Total students: {len(self.run.participants)}"
-        )
-
-        # Broadcast to admin WebSocket clients
-        await self.broadcast_to_admin_websockets(
-            {"type": "answers_forced", "forced": True, "message": self._t("answers_opened")}
-        )
-
-        return web.json_response(
-            {
-                "success": True,
-                "forced": True,
-                "message": self._t("answers_opened"),
-                "completed_count": self.run.completed_count,
-                "total_count": len(self.run.participants),
-            }
-        )
 
     def _validate_quiz_data(self, data, errors=None):
         """See validation.validate_quiz_data; messages are in the configured language."""
         return validate_quiz_data(data, self._t, errors)
 
-    @admin_auth_required
-    async def admin_export_config(self, request):
-        """The settings of the form as a YAML file: {data: {...}} -> {content, filename}."""
-        data = (await request.json()).get("data")
-        if not isinstance(data, dict):
-            return web.json_response({"error": self._t("data_not_dict")}, status=400)
-        settings = form_settings(data)
-        errors = []
-        if not self._validate_config_data(settings, errors):
-            return web.json_response({"error": self._t("config_invalid"), "errors": errors}, status=400)
-        content = yaml.safe_dump(settings, allow_unicode=True, sort_keys=False, default_flow_style=False)
-        return web.json_response({"content": content, "filename": "webquiz-settings.yaml"})
-
-    @admin_auth_required
-    async def admin_import_config(self, request):
-        """Read a settings file (or a whole webquiz.yaml) for the form without saving it.
-
-        {content: yaml} -> {data: the form sections found in it, ignored: other top-level keys}
-        """
-        content = (await request.json()).get("content")
-        try:
-            parsed = yaml.safe_load(content) if isinstance(content, str) else None
-        except yaml.YAMLError as e:
-            return web.json_response({"error": self._t("invalid_yaml_syntax", error=str(e))}, status=400)
-        settings = form_settings(parsed)
-        if not settings:
-            return web.json_response({"error": self._t("settings_file_invalid")}, status=400)
-        errors = []
-        if not self._validate_config_data(settings, errors):
-            return web.json_response({"error": self._t("config_invalid"), "errors": errors}, status=400)
-        ignored = sorted(str(key) for key in parsed if key not in FORM_CONFIG_KEYS)
-        return web.json_response({"data": settings, "ignored": ignored})
-
     def _validate_config_data(self, data, errors=None):
         """See validation.validate_config_data; messages are in the configured language."""
         return validate_config_data(data, self._t, errors)
 
-    @admin_auth_required
-    async def admin_list_images(self, request):
-        """List all images in quizzes/imgs directory.
 
-        Returns:
-            JSON response with list of image files and their paths
-        """
-        # The real folder, shown when there are no images so the admin knows where to put them
-        directory = os.path.abspath(os.path.join(self.quizzes_dir, "imgs"))
-        return web.json_response({"images": self.library.list_images(), "directory": directory})
 
-    @admin_auth_required
-    async def admin_list_files(self, request):
-        """List all files in quizzes/attach directory.
 
-        Returns:
-            JSON response with list of files (filename, path, size)
-        """
-        directory = os.path.abspath(os.path.join(self.quizzes_dir, "attach"))
-        return web.json_response({"files": self.library.list_attachments(), "directory": directory})
 
-    @admin_auth_required
-    async def admin_list_checker_templates(self, request):
-        """List all checker templates from configuration.
 
-        Returns:
-            JSON response with list of templates (name, code)
-        """
-        templates = []
-        if hasattr(self.config, "checker_templates") and self.config.checker_templates.templates:
-            for template in self.config.checker_templates.templates:
-                templates.append({"name": template.name, "code": template.code})
 
-        return web.json_response({"templates": templates})
-
-    async def serve_quiz_file(self, request):
-        """Serve quiz file for download.
-
-        Serves files from quizzes/attach directory with Content-Disposition: attachment
-        to force browser download.
-
-        Args:
-            request: aiohttp request with filename in path
-
-        Returns:
-            File response with attachment disposition header
-        """
-        filename = request.match_info["filename"]
-
-        # Validate filename (prevent path traversal)
-        if not is_safe_filename(filename):
-            return web.json_response({"error": self._t("invalid_filename")}, status=400)
-
-        files_dir = os.path.join(self.quizzes_dir, "attach")
-        file_path = os.path.join(files_dir, filename)
-
-        # Check if file exists
-        if not os.path.exists(file_path):
-            return web.json_response({"error": self._t("file_not_found")}, status=404)
-
-        # Check if it's actually a file (not directory)
-        if not os.path.isfile(file_path):
-            return web.json_response({"error": self._t("not_a_file")}, status=400)
-
-        # Return file response with attachment disposition to force download
-        return web.FileResponse(
-            file_path,
-            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-        )
-
-    @admin_auth_required
-    async def admin_update_config(self, request):
-        """Update server configuration file and apply changes.
-
-        Validates YAML syntax and structure, writes to file, then hot-reloads
-        configuration and restarts current quiz if one is active.
-
-        Accepts two formats:
-        - {"content": "yaml string"} — direct YAML content (existing flow)
-        - {"data": {section: {...}}} — JSON partial update (merges into existing config)
-
-        Args:
-            request: aiohttp request with config content
-
-        Returns:
-            JSON response with success status, config_content and config_data
-        """
-        request_data = await request.json()
-
-        # Get config file path (use the actual path that was loaded)
-        config_path = self.config.config_path
-        if not config_path:
-            return web.json_response(
-                {"error": self._t("no_config_file")}, status=400
-            )
-
-        # Determine format: JSON data merge or direct YAML content
-        if "data" in request_data:
-            # JSON partial update: merge into existing config
-            merge_data = request_data["data"]
-            if not isinstance(merge_data, dict):
-                return web.json_response({"error": self._t("data_not_dict")}, status=400)
-
-            content = merge_config(await read_config_file(config_path), merge_data)
-        else:
-            content = request_data.get("content", "").strip()
-
-        # Validate YAML syntax
-        try:
-            parsed_config = yaml.safe_load(content) if content else {}
-        except yaml.YAMLError as e:
-            return web.json_response({"error": self._t("invalid_yaml_syntax", error=str(e))}, status=400)
-
-        # Validate config structure
-        errors = []
-        if not self._validate_config_data(parsed_config, errors):
-            return web.json_response({"error": self._t("config_invalid"), "errors": errors}, status=400)
-
-        reasons = []
-
-        async def apply(new_config):
-            reasons.extend(restart_reasons(self.config, new_config, parsed_config))
-            await self.apply_config_changes(new_config)
-            await self.restart_current_quiz()
-
-        try:
-            await save_config(config_path, content, apply)
-        except ConfigApplyError as e:
-            return web.json_response(
-                {
-                    "success": False,
-                    "error": self._t("config_apply_failed", error=str(e)),
-                    "config_path": config_path,
-                },
-                status=500,
-            )
-
-        # Build response message based on restart requirements
-        if reasons:
-            message = self._t("config_saved_restart", reasons=", ".join(reasons))
-        elif self.current_quiz_file:
-            message = self._t("config_saved_restarted")
-        else:
-            message = self._t("config_saved")
-
-        # Read back saved content and parse for response
-        saved_content = ""
-        saved_data = config_form_data({"language": self.config.language})
-        try:
-            saved_content = await read_config_file(config_path)
-            saved_data = config_form_data(yaml.safe_load(saved_content) if saved_content.strip() else {})
-        except Exception:
-            pass
-
-        return web.json_response(
-            {
-                "success": True,
-                "message": message,
-                "config_path": config_path,
-                "restart_required": reasons,
-                "config_content": saved_content,
-                "config_data": saved_data,
-            }
-        )
-
-    @admin_auth_required
-    async def tunnel_connect(self, request):
-        """Connect SSH tunnel.
-
-        Args:
-            request: aiohttp request
-
-        Returns:
-            JSON response with success status and URL or error
-        """
-        if not self.tunnel_manager:
-            return web.json_response({"error": self._t("tunnel_not_configured")}, status=400)
-
-        success, result = await self.tunnel_manager.connect()
-
-        if success:
-            logger.info(f"Tunnel connected: {result}")
-            return web.json_response({"success": True, "url": result})
-        else:
-            logger.error(f"Tunnel connection failed: {result}")
-            return web.json_response({"error": result}, status=500)
-
-    @admin_auth_required
-    async def tunnel_disconnect(self, request):
-        """Disconnect SSH tunnel.
-
-        Args:
-            request: aiohttp request
-
-        Returns:
-            JSON response with success status
-        """
-        if not self.tunnel_manager:
-            return web.json_response({"error": self._t("tunnel_not_configured")}, status=400)
-
-        await self.tunnel_manager.disconnect()
-        logger.info("Tunnel disconnected")
-        return web.json_response({"success": True})
-
-    def _config_page_data(self) -> dict:
-        """Config file path, content and structured data for the settings page form editor."""
-        return config_page_data(self.config.config_path)
-
-    async def serve_index_page(self, request):
-        """Serve the index.html page from static directory.
-
-        Returns:
-            HTML file response
-        """
-        index_path = f"{self.static_dir}/index.html"
-        # The page embeds the quiz, so the browser must check for a newer one instead of using its cache
-        return web.FileResponse(
-            index_path, headers={"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache"}
-        )
-
-    async def get_quiz_version(self, request):
-        """Return the current quiz version; open quiz pages poll it to reload after a quiz switch."""
-        return web.json_response({"quiz_version": self.run.version}, headers={"Cache-Control": "no-store"})
-
-    def stale_quiz_response(self, request):
-        """Return a 409 response when a student request comes from a page of another quiz, else None.
-
-        The quiz page sends ``quiz_version`` with every API request. After a quiz switch or a
-        restart the page still shows the old questions; answering them would store answers for
-        the new quiz's questions, so the request is refused and the page reloads.
-        """
-        client_version = request.query.get("quiz_version")
-        if client_version is None or not request.path.startswith(STUDENT_API_PATHS):
-            return None
-        if client_version == self.run.version:
-            return None
-        logger.info(f"Request {request.path} from a page of another quiz version ({client_version}), asking to reload")
-        return web.json_response(
-            {"error": self.translations["quiz_changed"], "quiz_changed": True, "quiz_version": self.run.version},
-            status=409,
-        )
-
-    def _projector_url(self, interfaces):
-        """The URL of the address picked for the projector page, or None without network interfaces."""
-        ip = pick_projector_ip(interfaces, get_route_ip())
-        if ip is None:
-            return None
-        port = str(self.config.server.port)
-        return normalize_url(self.config.server.url_format.replace("{IP}", ip).replace("{PORT}", port))
-
-    @local_network_only
-    async def serve_admin_page(self, request):
-        """Serve the admin app (one page for /admin/, its sections /admin/{section} and /files/).
-
-        Injects trusted IP status, network info, downloadable quizzes, config content and version.
-
-        Returns:
-            HTML response with admin interface
-        """
-        # Check if client IP is trusted (its requests pass without a session)
-        client_ip = get_client_ip(request)
-        is_trusted_ip = client_ip in self.admin_config.trusted_ips if hasattr(self, "admin_config") else False
-
-        # Get network information (external interfaces only)
-        interfaces = get_network_interfaces(include_ipv6=self.config.server.include_ipv6)
-        port = self.config.server.port
-        url_format = self.config.server.url_format
-
-        # URLs for external network interfaces only
-        urls = [normalize_url(url_format.replace("{IP}", ip).replace("{PORT}", str(port))) for ip in interfaces]
-
-        # Get downloadable quizzes configuration
-        downloadable_quizzes = []
-        if hasattr(self.config, "quizzes") and self.config.quizzes and self.config.quizzes.quizzes:
-            for quiz in self.config.quizzes.quizzes:
-                downloadable_quizzes.append(
-                    {"name": quiz.name, "download_path": quiz.download_path, "folder": quiz.folder}
-                )
-
-        # Read SSH public key if tunnel is configured
-        tunnel_public_key = ""
-        if self.tunnel_manager and self.tunnel_manager.config and self.tunnel_manager.config.public_key:
-            try:
-                public_key_path = self.tunnel_manager.config.public_key
-
-                # Resolve path relative to binary directory if needed
-                if not os.path.isabs(public_key_path):
-                    binary_dir = os.environ.get("WEBQUIZ_BINARY_DIR")
-                    if binary_dir:
-                        public_key_path = os.path.join(binary_dir, public_key_path)
-
-                if os.path.exists(public_key_path):
-                    with open(public_key_path, "r") as f:
-                        tunnel_public_key = f.read().strip()
-            except Exception as e:
-                logger.error(f"Error reading tunnel public key: {e}")
-
-        page = {
-            "isTrustedIp": is_trusted_ip,
-            "networkUrls": urls,
-            "downloadableQuizzes": downloadable_quizzes,
-            "tunnelPublicKey": tunnel_public_key,
-            # For the projector page (a static page: it shows what was true when it was opened):
-            # one local address, the current quiz title
-            "projectorUrl": self._projector_url(interfaces),
-            "currentQuizTitle": self.run.quiz.title if self.current_quiz_file else None,
-            **self._config_page_data(),
-        }
-        return render_ui_page(self.templates.get("ui/admin.html"), self._ui_page_data(page))
-
-    async def _handle_websocket_connection(
-        self, request, client_list: List[web.WebSocketResponse], initial_state_data: dict, client_type: str
-    ):
-        """Generic WebSocket connection handler.
-
-        Manages connection lifecycle: adds to list, sends initial state,
-        handles messages, removes on disconnect.
-
-        Args:
-            request: aiohttp request object
-            client_list: List to manage connected clients
-            initial_state_data: Initial data to send on connection
-            client_type: Description for logging
-
-        Returns:
-            WebSocket response object
-        """
-        ws = web.WebSocketResponse()
-        await ws.prepare(request)
-
-        # Add to connected clients
-        client_list.append(ws)
-        logger.info(f"New {client_type} client connected. Total clients: {len(client_list)}")
-
-        # Send initial state
-        try:
-            await ws.send_str(json.dumps(initial_state_data))
-        except Exception as e:
-            logger.error(f"Error sending initial state to {client_type} client: {e}")
-
-        # Listen for messages (mainly for connection keep-alive)
-        async for msg in ws:
-            if msg.type == WSMsgType.TEXT:
-                try:
-                    data = json.loads(msg.data)
-                    if data.get("type") == "ping":
-                        await ws.send_str(json.dumps({"type": "pong"}))
-                except Exception as e:
-                    logger.warning(f"Error processing {client_type} message: {e}")
-            elif msg.type == WSMsgType.ERROR:
-                logger.error(f"{client_type} error: {ws.exception()}")
-                break
-
-        # Remove from connected clients when connection closes
-        if ws in client_list:
-            client_list.remove(ws)
-        logger.info(f"{client_type} client disconnected. Total clients: {len(client_list)}")
-
-        return ws
-
-    @local_network_only
-    async def websocket_admin(self, request):
-        """WebSocket endpoint for admin real-time notifications.
-
-        Sends notifications for user registrations awaiting approval.
-
-        Returns:
-            WebSocket connection with admin notifications
-        """
-        # Filter users waiting for approval and extract only registration fields
-        pending_users = {}
-        for participant in self.run.participants.values():
-            if not participant.approved:
-                pending_users[participant.user_id] = {
-                    "username": participant.username,
-                    "registration_fields": participant.fields,
-                }
-
-        # Get tunnel status if configured
-        tunnel_info = None
-        if self.tunnel_manager:
-            tunnel_status = self.tunnel_manager.get_status()
-            tunnel_info = {
-                "configured": True,
-                "server": self.config.tunnel.server,
-                "socket_name": self.config.tunnel.socket_name,
-                **tunnel_status,
-            }
-
-        initial_data = {
-            "type": "initial_state",
-            "pending_users": pending_users,
-            "requires_approval": self._requires_approval(),
-            "tunnel": tunnel_info,
-            "transfer_requests": self.transfer.list_incoming(),
-            "quiz": self._admin_quiz_info(),
-            "users": [self._admin_user_record(p) for p in self.run.participants.values()],
-        }
-        return await self._handle_websocket_connection(
-            request, self.admin_websocket_clients, initial_data, "admin WebSocket"
-        )
 
 
 async def create_app(config: WebQuizConfig):
@@ -1851,7 +747,7 @@ async def create_app(config: WebQuizConfig):
 
     @web.middleware
     async def quiz_version_middleware(request, handler):
-        stale = server.stale_quiz_response(request)
+        stale = participants.stale_quiz_response(server, request)
         if stale is not None:
             return stale
         return await handler(request)
@@ -1864,50 +760,8 @@ async def create_app(config: WebQuizConfig):
 
     app.on_cleanup.append(stop_checker_processes)
 
-    # Routes
-    app.router.add_post("/api/register", server.register_user)
-    app.router.add_put("/api/update-registration", server.update_registration)
-    app.router.add_post("/api/submit-answer", server.submit_answer)
-    app.router.add_post("/api/skip-question", server.skip_question)
-    app.router.add_post("/api/question-start", server.question_start)
-    app.router.add_get("/api/verify-user/{user_id}", server.verify_user_id)
-    app.router.add_post("/api/finish-test", server.finish_test)
-    app.router.add_get("/api/quiz-version", server.get_quiz_version)
-
-    # Admin routes
-    app.router.add_get("/admin/", server.serve_admin_page)
-    app.router.add_post("/api/admin/auth", server.admin_auth)
-    app.router.add_get("/api/admin/check-session", server.admin_check_session)
-    app.router.add_get("/api/admin/version-check", server.admin_version_check)
-    app.router.add_put("/api/admin/approve-user", server.admin_approve_user)
-    app.router.add_post("/api/admin/force-show-answers", server.admin_force_show_answers)
-    admin_quizzes.register(app, server)
-    app.router.add_get("/api/admin/list-images", server.admin_list_images)
-    app.router.add_get("/api/admin/list-files", server.admin_list_files)
-    app.router.add_get("/api/admin/list-checker-templates", server.admin_list_checker_templates)
-    app.router.add_put("/api/admin/config", server.admin_update_config)
-    app.router.add_post("/api/admin/config/export", server.admin_export_config)
-    app.router.add_post("/api/admin/config/import", server.admin_import_config)
-
-    # Tunnel routes
-    app.router.add_post("/api/admin/tunnel/connect", server.tunnel_connect)
-    app.router.add_post("/api/admin/tunnel/disconnect", server.tunnel_disconnect)
-
-    # File transfer between servers on the same tunnel server
-    transfer_handlers.register(app, server)
-
-    app.router.add_get("/ws/admin", server.websocket_admin)
-
-    # File management routes (admin access)
-    app.router.add_get("/admin/{section:.+}", server.serve_admin_page)
-    # The file manager is a section of the admin app now; the old URL opens it
-    app.router.add_get("/files/", server.serve_admin_page)
-    # Quiz file attachment download route
-    app.router.add_get("/attach/{filename}", server.serve_quiz_file)
-    archive_handlers.register(app, server)
-
-    # Serve index.html at root path
-    app.router.add_get("/", server.serve_index_page)
+    for module in HANDLER_MODULES:
+        module.register(app, server)
 
     # Ensure imgs and attach directories exist
     ensure_directory_exists(os.path.join(config.paths.quizzes_dir, "imgs"))

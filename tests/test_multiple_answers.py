@@ -6,6 +6,7 @@ import pytest
 import json
 from unittest.mock import patch, MagicMock
 from datetime import datetime, timedelta
+from webquiz.handlers.participants import submit_answer
 from webquiz.server import TestingServer
 from webquiz.session import Quiz, QuizRun
 from webquiz.config import WebQuizConfig
@@ -145,7 +146,7 @@ class TestMultipleAnswersAPI:
 
         mock_request.json = mock_json
 
-        response = await server.submit_answer(mock_request)
+        response = await submit_answer(server, mock_request)
 
         # Should be successful
         assert response.status == 200
@@ -173,7 +174,7 @@ class TestMultipleAnswersAPI:
 
         mock_request.json = mock_json
 
-        response = await server.submit_answer(mock_request)
+        response = await submit_answer(server, mock_request)
 
         # Should be successful
         assert response.status == 200
