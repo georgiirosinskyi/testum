@@ -22,6 +22,7 @@ WebQuiz - Python/aiohttp quiz system with multi-quiz management, real-time WebSo
 
 ## Key Files
 - `webquiz/server.py` - Main aiohttp server
+- `webquiz/handlers/` - HTTP handlers taken out of server.py: a module has `register(app, server)` (called by `create_app`) and functions `handler(server, request)`, which work with `@admin_auth_required` too. So far `admin_quizzes.py`: quizzes and folders (list, switch, get, create, update, delete, validate, unite, folders, `download-quiz`, `quiz-file`); the other handlers are still methods of `TestingServer`
 - `webquiz/utils.py` - Stateless helpers taken out of server.py: package resources and versions, built pages (`render_ui_page`), points (`normalize_points`/`sum_points`), startup log, network addresses, `admin_auth_required`/`local_network_only`, `error_middleware`. `server.py` re-exports them; tests that patch their modules use `webquiz.utils`
 - `webquiz/validation.py` - `validate_quiz_data(data, t, errors)` and `validate_config_data(data, t, errors)`: pure functions, messages come from the translation function `t`; `TestingServer._validate_*_data` are thin wrappers
 - `webquiz/grading.py` - Functions without state: `validate_answer`, `execute_checker` (in this process; `submit_answer` uses `CheckerPool`), answer texts (`format_answer_text` for the CSV, `answer_parts` for the admin page), `sort_marks`/`get_mark`, `calculate_stats` (final results of a finished test). `TestingServer` keeps `_validate_answer` and `_format_answer_text` as wrappers
