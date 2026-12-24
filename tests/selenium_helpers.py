@@ -14,7 +14,13 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
-from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException, TimeoutException
+from selenium.common.exceptions import (
+    ElementClickInterceptedException,
+    ElementNotInteractableException,
+    NoSuchElementException,
+    StaleElementReferenceException,
+    TimeoutException,
+)
 from webdriver_manager.chrome import ChromeDriverManager
 
 from conftest import get_worker_port
@@ -93,6 +99,30 @@ def wait_for_results(browser, timeout=10):
 def wait_for_clickable(browser, by, selector, timeout=10):
     """Helper function to wait for clickable element."""
     return WebDriverWait(browser, timeout).until(EC.element_to_be_clickable((by, selector)))
+
+
+def click_select_option(browser, title, timeout=10):
+    """Click a value of an open antd Select.
+
+    The list slides in, so the first click may miss the moving option: repeat it until it lands.
+    """
+
+    def click(driver):
+        for option in driver.find_elements(By.CSS_SELECTOR, f".ant-select-item-option[title='{title}']"):
+            if option.is_displayed():
+                option.click()
+                return True
+        return False
+
+    WebDriverWait(
+        browser,
+        timeout,
+        ignored_exceptions=[
+            ElementClickInterceptedException,
+            ElementNotInteractableException,
+            StaleElementReferenceException,
+        ],
+    ).until(click)
 
 
 # ============================================================================

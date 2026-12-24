@@ -7,6 +7,7 @@ from conftest import custom_testum_server, get_admin_session
 from selenium_helpers import (
     skip_if_selenium_disabled,
     browser,
+    click_select_option,
     wait_for_element,
     wait_for_clickable,
     find_register_button,
@@ -373,17 +374,7 @@ def test_edit_registration_dialog_closes_when_approved(temp_dir, browser):
 def choose_option(browser, select_css, value):
     """Open an antd Select and click one of its values."""
     browser.find_element(By.CSS_SELECTOR, select_css).click()
-    option = WebDriverWait(browser, 10).until(
-        lambda d: next(
-            (
-                el
-                for el in d.find_elements(By.CSS_SELECTOR, f".ant-select-item-option[title='{value}']")
-                if el.is_displayed()
-            ),
-            None,
-        )
-    )
-    option.click()
+    click_select_option(browser, value)
 
 
 @skip_if_selenium_disabled

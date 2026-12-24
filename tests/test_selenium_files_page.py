@@ -6,7 +6,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
 from conftest import custom_testum_server, get_admin_session, get_page_data
-from selenium_helpers import skip_if_selenium_disabled, browser, wait_for_modal
+from selenium_helpers import skip_if_selenium_disabled, browser, click_select_option, wait_for_modal
 
 
 def login(browser, base_url, path="/files/", ready='[data-testid="archive-table"]'):
@@ -253,8 +253,7 @@ def test_csv_table_filters_reload_and_new_window(browser):
 
     def pick(test_id, text):
         browser.find_element(By.CSS_SELECTOR, f'[data-testid="{test_id}"]').click()
-        option = f"//div[contains(@class, 'ant-select-item-option')][@title='{text}']"
-        WebDriverWait(browser, 10).until(lambda d: d.find_element(By.XPATH, option)).click()
+        click_select_option(browser, text)
 
     def wait_for_count(text):
         WebDriverWait(browser, 10).until(
