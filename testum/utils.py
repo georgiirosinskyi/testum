@@ -18,16 +18,16 @@ from typing import Optional
 import aiohttp
 from aiohttp import web
 
-from webquiz import __version__ as package_version
+from testum import __version__ as package_version
 
-from .config import WebQuizConfig
+from .config import AppConfig
 from .translations import get_translations
 
 logger = logging.getLogger(__name__)
 
 
 def read_package_resource(filename: str) -> str:
-    """Read a file from the webquiz package resources.
+    """Read a file from the testum package resources.
 
     Args:
         filename: Name of the resource file to read
@@ -38,7 +38,7 @@ def read_package_resource(filename: str) -> str:
     Raises:
         Various exceptions if file cannot be read
     """
-    return (resources.files("webquiz") / filename).read_text(encoding="utf-8")
+    return (resources.files("testum") / filename).read_text(encoding="utf-8")
 
 
 def copy_resource(filename: str, dst_dir: Path):
@@ -49,28 +49,28 @@ def copy_resource(filename: str, dst_dir: Path):
     if dst_file.exists():
         return
 
-    with resources.as_file(resources.files("webquiz") / filename) as src:
+    with resources.as_file(resources.files("testum") / filename) as src:
         shutil.copy2(src, dst_file)
 
 
 # Pages built from frontend/ (React + antd) by `npm run build`; PyInstaller and the wheel ship them
-UI_DIR = Path(str(resources.files("webquiz") / "ui"))
-UI_DATA_MARKER = "<!--WEBQUIZ_DATA-->"
+UI_DIR = Path(str(resources.files("testum") / "ui"))
+UI_DATA_MARKER = "<!--TESTUM_DATA-->"
 UI_PAGES = ["admin.html", "quiz.html"]
 
 
 def inject_page_data(template: str, data: dict) -> str:
-    """Put `data` into a built frontend page as window.__WEBQUIZ__ (in place of UI_DATA_MARKER)."""
+    """Put `data` into a built frontend page as window.__TESTUM__ (in place of UI_DATA_MARKER)."""
     # "<" is escaped so data can never close the script tag
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    return template.replace(UI_DATA_MARKER, f"<script>window.__WEBQUIZ__ = {payload};</script>")
+    return template.replace(UI_DATA_MARKER, f"<script>window.__TESTUM__ = {payload};</script>")
 
 
 def render_ui_page(template: Optional[str], data: dict) -> web.Response:
-    """Render a built frontend page with its data injected as window.__WEBQUIZ__.
+    """Render a built frontend page with its data injected as window.__TESTUM__.
 
     Args:
-        template: Built HTML from webquiz/ui/, or None when the frontend is not built
+        template: Built HTML from testum/ui/, or None when the frontend is not built
         data: JSON-serializable page data
 
     Returns:
@@ -88,7 +88,7 @@ def render_ui_page(template: Optional[str], data: dict) -> web.Response:
 
 
 def get_package_version() -> str:
-    """Get the webquiz package version.
+    """Get the testum package version.
 
     Returns:
         Package version string or "unknown" if version cannot be determined
@@ -101,7 +101,7 @@ def get_package_version() -> str:
 
 
 def get_file_version() -> str:
-    """Read the webquiz package version directly from the __init__.py file.
+    """Read the testum package version directly from the __init__.py file.
 
     The file is parsed, not executed, to find the __version__ string, detecting if
     the package was updated while the server is running.
@@ -112,8 +112,8 @@ def get_file_version() -> str:
     try:
         import importlib.resources as pkg_resources
 
-        # Get the path to the webquiz package's __init__.py
-        init_file = pkg_resources.files("webquiz") / "__init__.py"
+        # Get the path to the testum package's __init__.py
+        init_file = pkg_resources.files("testum") / "__init__.py"
         content = init_file.read_text(encoding="utf-8")
 
         match = re.search(r"""^__version__\s*=\s*["']([^"']+)["']""", content, re.MULTILINE)
@@ -172,24 +172,24 @@ def sum_points(values) -> float:
     return normalize_points(sum(values))
 
 
-def log_startup_environment(config: WebQuizConfig):
+def log_startup_environment(config: AppConfig):
     """Log important environment information at startup for troubleshooting.
 
     Logs system info, Python version, package versions, server configuration,
     and other useful debugging information to help diagnose issues.
 
     Args:
-        config: WebQuizConfig object with server configuration
+        config: AppConfig object with server configuration
     """
     import sys
     import aiohttp
 
     logger.info("=" * 60)
-    logger.info("WebQuiz Server Starting - Environment Information")
+    logger.info("Testum Server Starting - Environment Information")
     logger.info("=" * 60)
 
-    # WebQuiz version
-    logger.info(f"WebQuiz version: {get_package_version()}")
+    # Testum version
+    logger.info(f"Testum version: {get_package_version()}")
 
     # Python information
     logger.info(f"Python version: {sys.version}")
@@ -215,8 +215,8 @@ def log_startup_environment(config: WebQuizConfig):
     logger.info(f"Config file: {config.config_path or 'None (using defaults)'}")
 
     # Binary mode detection
-    is_binary = os.environ.get("WEBQUIZ_IS_BINARY") == "1"
-    binary_dir = os.environ.get("WEBQUIZ_BINARY_DIR")
+    is_binary = os.environ.get("TESTUM_IS_BINARY") == "1"
+    binary_dir = os.environ.get("TESTUM_BINARY_DIR")
     logger.info(f"Running as binary: {is_binary}")
     if binary_dir:
         logger.info(f"Binary directory: {binary_dir}")

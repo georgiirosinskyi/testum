@@ -1,4 +1,4 @@
-"""Webquiz - A modern light web-based testing platform."""
+"""Testum - A modern light web-based testing platform."""
 
 __version__ = "2.0.0"
 __author__ = "oduvan"

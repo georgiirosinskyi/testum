@@ -1,6 +1,6 @@
-"""SSH Tunnel Manager for WebQuiz
+"""SSH Tunnel Manager for Testum
 
-This module provides SSH tunnel functionality to make local WebQuiz servers
+This module provides SSH tunnel functionality to make local Testum servers
 accessible via public URLs through remote servers.
 """
 
@@ -16,21 +16,21 @@ from cryptography.hazmat.primitives.asymmetric import ed25519
 import httpx
 import yaml
 
-from webquiz.config import TunnelConfig
-from webquiz.translations import admin_text
+from testum.config import TunnelConfig
+from testum.translations import admin_text
 
 logger = logging.getLogger(__name__)
 
 
 class TunnelManager:
-    """Manages SSH tunnel connections for public access to WebQuiz server"""
+    """Manages SSH tunnel connections for public access to Testum server"""
 
     def __init__(self, config: TunnelConfig, local_port: int = 8080, get_language: Optional[Callable[[], str]] = None):
         """Initialize tunnel manager
 
         Args:
             config: TunnelConfig with server and key paths
-            local_port: Local port where WebQuiz server is running
+            local_port: Local port where Testum server is running
             get_language: Returns the language of the status errors shown to the admin ("uk"/"en", default English)
         """
         self.config = config
@@ -145,7 +145,7 @@ class TunnelManager:
             )
 
             # Add comment to public key
-            public_key_with_comment = public_bytes + b" webquiz@tunnel\n"
+            public_key_with_comment = public_bytes + b" testum@tunnel\n"
 
             # Write keys to files with proper permissions
             private_key_path.write_bytes(private_bytes)
@@ -386,7 +386,7 @@ class TunnelManager:
     def get_public_endpoint(self) -> Optional[tuple[str, str]]:
         """Get the public address of this server while the tunnel is connected
 
-        Other WebQuiz servers on the same tunnel server are reachable at
+        Other Testum servers on the same tunnel server are reachable at
         "{base_url}/{their socket name}/".
 
         Returns:

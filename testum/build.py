@@ -20,31 +20,31 @@ def main():
         sys.exit(1)
 
     # The pages built from frontend/ must exist, or the binary would ship without them
-    ui_dir = project_root / "webquiz" / "ui"
+    ui_dir = project_root / "testum" / "ui"
     if not (ui_dir / "admin.html").exists():
         print("Frontend is not built. Run: cd frontend && npm ci && npm run build")
         sys.exit(1)
 
     # PyInstaller command - use the binary entry point
-    binary_entry = project_root / "webquiz" / "binary_entry.py"
+    binary_entry = project_root / "testum" / "binary_entry.py"
     cmd = [
         "pyinstaller",
         "--onefile",
         "--name",
-        "webquiz",
+        "testum",
         "--add-data",
-        f"{project_root / 'webquiz' / 'img'}:webquiz/img",
+        f"{project_root / 'testum' / 'img'}:testum/img",
         "--add-data",
-        f"{project_root / 'webquiz' / 'templates'}:webquiz/templates",
+        f"{project_root / 'testum' / 'templates'}:testum/templates",
         "--add-data",
-        f"{ui_dir}:webquiz/ui",
+        f"{ui_dir}:testum/ui",
         "--add-data",
-        f"{project_root / 'webquiz' / 'server_config.yaml.example'}:webquiz/",
+        f"{project_root / 'testum' / 'server_config.yaml.example'}:testum/",
         # asyncssh imports its key and cipher modules by name, so PyInstaller does not see them
         "--collect-submodules",
         "asyncssh",
         "--hidden-import",
-        "webquiz.server",
+        "testum.server",
         str(binary_entry),
     ]
 
@@ -55,11 +55,11 @@ def main():
     try:
         result = subprocess.run(cmd, cwd=project_root, check=True)
         print("\n[SUCCESS] Build completed successfully!")
-        print(f"[INFO] Binary location: {project_root}/dist/webquiz")
+        print(f"[INFO] Binary location: {project_root}/dist/testum")
         print("\n[INFO] To run the binary:")
-        print("   ./dist/webquiz")
-        print("   ./dist/webquiz --help")
-        print("   ./dist/webquiz --master-key secret123")
+        print("   ./dist/testum")
+        print("   ./dist/testum --help")
+        print("   ./dist/testum --master-key secret123")
     except subprocess.CalledProcessError as e:
         print(f"[ERROR] Build failed with exit code {e.returncode}")
         sys.exit(1)

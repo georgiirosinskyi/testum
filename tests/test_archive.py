@@ -1,6 +1,6 @@
 """Quiz run archive: one folder per run with its CSV files, log and summary.json.
 
-Unit tests for webquiz/archive.py and API tests for the Archive section
+Unit tests for testum/archive.py and API tests for the Archive section
 (GET /api/admin/archive, GET /api/admin/archive/{run}/{file}) and the quiz file download.
 """
 
@@ -13,8 +13,8 @@ from datetime import datetime
 import pytest
 import requests
 
-from conftest import custom_webquiz_server, get_admin_session, get_page_data, latest_run_dir
-from webquiz import archive
+from conftest import custom_testum_server, get_admin_session, get_page_data, latest_run_dir
+from testum import archive
 
 QUIZ = {
     "title": "Archive Quiz",
@@ -118,7 +118,7 @@ def _answer(port, user_id, question_id, answer):
 
 
 def test_run_folder_has_csv_log_and_summary(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": QUIZ}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": QUIZ}) as (proc, port):
         user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Anna"}).json()["user_id"]
         _answer(port, user_id, 1, 0)
         _answer(port, user_id, 2, 0)
@@ -129,7 +129,7 @@ def test_run_folder_has_csv_log_and_summary(temp_dir):
         assert {"answers.csv", "users.csv", "server.log", "summary.json"} <= set(os.listdir(run))
         with open(os.path.join(run, "server.log"), encoding="utf-8") as f:
             log = f.read()
-        assert "WebQuiz Server Starting" in log  # startup lines go to the first run
+        assert "Testum Server Starting" in log  # startup lines go to the first run
         with open(os.path.join(run, "summary.json"), encoding="utf-8") as f:
             summary = json.load(f)
         assert summary["quiz"] == "quiz.yaml"
@@ -141,7 +141,7 @@ def test_run_folder_has_csv_log_and_summary(temp_dir):
 
 def test_switch_starts_a_new_run_and_saves_the_old_one(temp_dir):
     quizzes = {"default.yaml": QUIZ, "other.yaml": QUIZ}
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Anna"}).json()["user_id"]
         _answer(port, user_id, 1, 0)
         first = latest_run_dir(port)
@@ -163,7 +163,7 @@ def test_switch_starts_a_new_run_and_saves_the_old_one(temp_dir):
 
 
 def test_archive_api_lists_runs_with_live_numbers(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": QUIZ}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": QUIZ}) as (proc, port):
         cookies = get_admin_session(port)
         user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Anna"}).json()["user_id"]
         _answer(port, user_id, 1, 0)
@@ -181,7 +181,7 @@ def test_archive_api_lists_runs_with_live_numbers(temp_dir):
 
 
 def test_archive_file_view_and_download(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": QUIZ}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": QUIZ}) as (proc, port):
         cookies = get_admin_session(port)
         requests.post(f"http://localhost:{port}/api/register", json={"username": "Олена"})
         run = os.path.basename(latest_run_dir(port))
@@ -205,14 +205,14 @@ def test_archive_file_view_and_download(temp_dir):
 
 
 def test_archive_api_requires_admin(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         assert requests.get(f"http://localhost:{port}/api/admin/archive").status_code == 401
         run = os.path.basename(latest_run_dir(port))
         assert requests.get(f"http://localhost:{port}/api/admin/archive/{run}/server.log").status_code == 401
 
 
 def test_download_quiz_file(temp_dir):
-    with custom_webquiz_server(quizzes={"grade5/math.yaml": QUIZ}) as (proc, port):
+    with custom_testum_server(quizzes={"grade5/math.yaml": QUIZ}) as (proc, port):
         cookies = get_admin_session(port)
         response = requests.get(f"http://localhost:{port}/api/admin/quiz-file/grade5%2Fmath.yaml", cookies=cookies)
         assert response.status_code == 200
@@ -227,7 +227,7 @@ def test_download_quiz_file(temp_dir):
 
 
 def test_old_files_url_opens_the_admin_app(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.get(f"http://localhost:{port}/files/")
         assert response.status_code == 200
         assert {"isTrustedIp", "configPath", "networkUrls"} <= set(get_page_data(response.text)["page"])
@@ -235,7 +235,7 @@ def test_old_files_url_opens_the_admin_app(temp_dir):
 
 def test_old_path_keys_in_config_are_ignored(temp_dir):
     config = {"paths": {"logs_dir": "old_logs", "csv_dir": "old_data"}}
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         assert requests.get(f"http://localhost:{port}/api/quiz-version").status_code == 200
         assert not os.path.exists("old_logs") and not os.path.exists("old_data")
         assert latest_run_dir(port)
@@ -276,7 +276,7 @@ def test_archive_csv_downloads_as_xlsx(temp_dir):
     import io
     import zipfile
 
-    with custom_webquiz_server(quizzes={"quiz.yaml": QUIZ}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": QUIZ}) as (proc, port):
         cookies = get_admin_session(port)
         requests.post(f"http://localhost:{port}/api/register", json={"username": "Олена"})
         run = os.path.basename(latest_run_dir(port))
@@ -294,7 +294,7 @@ def test_archive_run_downloads_as_zip(temp_dir):
     import io
     import zipfile
 
-    with custom_webquiz_server(quizzes={"quiz.yaml": QUIZ}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": QUIZ}) as (proc, port):
         cookies = get_admin_session(port)
         user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Олена"}).json()["user_id"]
         _answer(port, user_id, 1, 0)

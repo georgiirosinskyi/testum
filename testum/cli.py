@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-CLI interface for WebQuiz Testing System.
+CLI interface for Testum Testing System.
 
 Usage:
-    webquiz           # Start server in foreground
-    webquiz -d        # Start server as daemon
-    webquiz --daemon  # Start server as daemon
-    webquiz --help    # Show help
+    testum           # Start server in foreground
+    testum -d        # Start server as daemon
+    testum --daemon  # Start server as daemon
+    testum --help    # Show help
 """
 
 import argparse
@@ -20,7 +20,7 @@ from pathlib import Path
 import asyncio
 from aiohttp import web
 
-from webquiz import __version__
+from testum import __version__
 
 # Enable coverage tracking for subprocesses only when COVERAGE_PROCESS_START is set
 if os.environ.get("COVERAGE_PROCESS_START"):
@@ -36,7 +36,7 @@ from .server import create_app, load_config_with_overrides
 
 def get_pid_file_path():
     """Get the path to the PID file."""
-    return Path.cwd() / "webquiz.pid"
+    return Path.cwd() / "testum.pid"
 
 
 def is_daemon_running():
@@ -65,7 +65,7 @@ def start_daemon():
         print("❌ Daemon is already running")
         return 1
 
-    print("🚀 Starting webquiz daemon...")
+    print("🚀 Starting testum daemon...")
 
     # Fork the process
     try:
@@ -120,9 +120,9 @@ def start_daemon():
                 # Get config from global variable set in main()
                 config = getattr(start_daemon, "_config", None)
                 if config is None:
-                    from .server import WebQuizConfig
+                    from .server import AppConfig
 
-                    config = WebQuizConfig()
+                    config = AppConfig()
                 run_server(config)
             except Exception as e:
                 print(f"❌ Error starting server: {e}")
@@ -171,7 +171,7 @@ def stop_daemon():
 
 def run_server(config):
     """Run the server in foreground mode."""
-    print("🚀 Starting WebQuiz Testing System...")
+    print("🚀 Starting Testum Testing System...")
     print(f"📁 Quizzes directory: {config.paths.quizzes_dir}")
     print(f"🗄️ Archive directory: {config.paths.archive_dir}")
     print(f"📂 Static directory: {config.paths.static_dir}")
@@ -192,7 +192,7 @@ def run_server(config):
         print("✅ Server started successfully")
 
         # Open browser for admin interface if running as binary
-        if os.environ.get("WEBQUIZ_IS_BINARY") == "1":
+        if os.environ.get("TESTUM_IS_BINARY") == "1":
             admin_url = f"http://127.0.0.1:{config.server.port}/admin/"
             print(f"🌐 Opening admin interface: {admin_url}")
             try:
@@ -223,23 +223,23 @@ def run_server(config):
 def main():
     """Main CLI entry point."""
     parser = argparse.ArgumentParser(
-        prog="webquiz",
-        description="WebQuiz - A modern web-based quiz and testing platform",
+        prog="testum",
+        description="Testum - A modern web-based quiz and testing platform",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  webquiz                              Start server with defaults
-  webquiz -d                           Start server as daemon
-  webquiz --config server.yaml        Use configuration file
-  webquiz --port 9090                  Listen on a custom port
-  webquiz --quizzes-dir my_quizzes     Use custom quizzes directory
-  webquiz --master-key secret123       Set admin master key
-  webquiz --archive-dir /data          Use custom archive directory (CSV files and logs of quiz runs)
-  webquiz --static /var/www/quiz       Use custom static files directory
-  WEBQUIZ_MASTER_KEY=secret webquiz    Set master key via environment
-  webquiz --config prod.yaml --master-key override  Mix config file with CLI overrides
-  webquiz --stop                       Stop daemon server
-  webquiz --status                     Check daemon status
+  testum                              Start server with defaults
+  testum -d                           Start server as daemon
+  testum --config server.yaml        Use configuration file
+  testum --port 9090                  Listen on a custom port
+  testum --quizzes-dir my_quizzes     Use custom quizzes directory
+  testum --master-key secret123       Set admin master key
+  testum --archive-dir /data          Use custom archive directory (CSV files and logs of quiz runs)
+  testum --static /var/www/quiz       Use custom static files directory
+  TESTUM_MASTER_KEY=secret testum    Set master key via environment
+  testum --config prod.yaml --master-key override  Mix config file with CLI overrides
+  testum --stop                       Stop daemon server
+  testum --status                     Check daemon status
 
 The server will be available at http://0.0.0.0:8080 (accessible on network)
 Quiz files loaded from quizzes/ directory (auto-created if missing)
@@ -262,7 +262,7 @@ CLI parameters always override config file values
 
     parser.add_argument("--quizzes-dir", help="Path to quizzes directory (default: quizzes)")
 
-    parser.add_argument("--master-key", help="Master key for admin access (can also use WEBQUIZ_MASTER_KEY env var)")
+    parser.add_argument("--master-key", help="Master key for admin access (can also use TESTUM_MASTER_KEY env var)")
 
     parser.add_argument("--archive-dir", help="Directory for quiz runs: CSV files and logs (default: archive/)")
 

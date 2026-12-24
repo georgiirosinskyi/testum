@@ -11,7 +11,7 @@ from aiohttp import web
 import aiofiles
 import logging
 
-from .config import WebQuizConfig
+from .config import AppConfig
 from .config_service import (  # noqa: F401 (some names are only re-exported for the CLI and the tests)
     config_form_data,
     get_default_config_path,
@@ -54,7 +54,7 @@ from .utils import (  # noqa: F401 (some names are only re-exported for the CLI 
 )
 from .validation import validate_config_data, validate_quiz_data
 
-from webquiz import __version__ as package_version
+from testum import __version__ as package_version
 
 # Logger will be configured in create_app() with custom log file
 logger = logging.getLogger(__name__)
@@ -76,11 +76,11 @@ HANDLER_MODULES = (
 
 
 class QuizServer:
-    def __init__(self, config: WebQuizConfig):
+    def __init__(self, config: AppConfig):
         """Initialize the server with its configuration.
 
         Args:
-            config: WebQuizConfig object with server settings
+            config: AppConfig object with server settings
         """
         self.config = config
         self.quizzes_dir = config.paths.quizzes_dir
@@ -159,7 +159,7 @@ class QuizServer:
         return templates
 
     def _ui_page_data(self, page: Optional[dict] = None) -> dict:
-        """Data a built frontend page receives as window.__WEBQUIZ__ (`page` holds the page's own data)."""
+        """Data a built frontend page receives as window.__TESTUM__ (`page` holds the page's own data)."""
         data = {"language": self.config.language, "version": package_version}
         if page is not None:
             data["page"] = page
@@ -173,7 +173,7 @@ class QuizServer:
             registration_fields=list(self.config.registration.fields or []),
         )
 
-    async def apply_config_changes(self, new_config: WebQuizConfig):
+    async def apply_config_changes(self, new_config: AppConfig):
         """Apply hot-reloadable config changes to running server.
 
         Updates registration, admin.trusted_ips, quizzes, tunnel config.
@@ -537,7 +537,7 @@ class QuizServer:
         else:
             html_content = inject_page_data(template, self._ui_page_data(page))
             html_content = html_content.replace(
-                "<title>WebQuiz</title>", f"<title>{html.escape(self.run.quiz.title)}</title>"
+                "<title>Testum</title>", f"<title>{html.escape(self.run.quiz.title)}</title>"
             )
             # Relative asset URLs: the quiz page may be served under a reverse proxy prefix (server.url_format)
             html_content = html_content.replace('="/ui/', '="ui/')
@@ -701,7 +701,7 @@ class QuizServer:
         return validate_config_data(data, self._t, errors)
 
 
-async def create_app(config: WebQuizConfig):
+async def create_app(config: AppConfig):
     """Create and configure the application"""
 
     server = QuizServer(config)

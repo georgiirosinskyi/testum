@@ -1,29 +1,29 @@
 ## First Run
 
-This section will help you quickly launch **WebQuiz** in a local network.
+This section will help you quickly launch **Testum** in a local network.
 The system is designed to work **inside your own network**, so you should not open its port to the public internet. This ensures that quiz results remain private and accessible only to users connected to your local environment.
 
 ---
 
 ### Download and Launch
 
-The easiest way to start using **WebQuiz** is by running the prebuilt binary file.
+The easiest way to start using **Testum** is by running the prebuilt binary file.
 
-1. Go to the [Releases](https://github.com/georgiirosinskyi/webquiz/releases) page on the project’s GitHub repository.
+1. Go to the [Releases](https://github.com/georgiirosinskyi/testum/releases) page on the project’s GitHub repository.
 2. Download the binary file that matches your operating system (Windows, macOS, or Linux).
 3. If the file comes as an archive, extract it into any folder you prefer.
 4. Run the file:
-   - **Windows (Installer):** download `webquiz-windows-setup.exe`, run the installer, and launch WebQuiz from the Start Menu.
-   - **Windows (Portable):** extract `webquiz-windows.exe.zip`, then double-click `webquiz-windows.exe` or run it from the command line.
+   - **Windows (Installer):** download `testum-windows-setup.exe`, run the installer, and launch Testum from the Start Menu.
+   - **Windows (Portable):** extract `testum-windows.exe.zip`, then double-click `testum-windows.exe` or run it from the command line.
    - **macOS / Linux:** first grant execution permission:
      ```
-     chmod +x webquiz-linux
+     chmod +x testum-linux
      ```
      then start it:
      ```
-     ./webquiz-linux
+     ./testum-linux
      ```
-     On macOS the file is called `webquiz-macos-intel` or `webquiz-macos-apple-silicon` (M1 and newer processors).
+     On macOS the file is called `testum-macos-intel` or `testum-macos-apple-silicon` (M1 and newer processors).
 
 #### Important for macOS Users
 
@@ -43,16 +43,16 @@ To allow the application to run:
 
 ![Confirmation dialog](../imgs/mac_open_anyway_2.png)
 
-WebQuiz will now launch normally. This is a one-time procedure — subsequent launches won't require confirmation.
+Testum will now launch normally. This is a one-time procedure — subsequent launches won't require confirmation.
 
 #### Important for Windows Users
 
 Windows Defender or other antivirus software may flag the binary file as a potential threat. **This is normal behavior for applications created with PyInstaller** — it's a well-known false-positive issue ([details on GitHub](https://github.com/pyinstaller/pyinstaller/issues/6754)).
 
-This is **not a virus**. WebQuiz is safe, open-source software. You can:
-- Review the source code on [GitHub](https://github.com/georgiirosinskyi/webquiz)
+This is **not a virus**. Testum is safe, open-source software. You can:
+- Review the source code on [GitHub](https://github.com/georgiirosinskyi/testum)
 - Add the file to Windows Defender exclusions
-- Use the alternative Python installation method (`pip install webquizplus`)
+- Use the alternative Python installation method (`pip install testum`)
 
 If you see a warning, allow the application to run or add it to your antivirus's trusted applications list.
 
@@ -66,18 +66,18 @@ The admin panel opens on the **Overview**:
 - The current quiz with a list to switch to another one, and **Edit** / **Restart** buttons
 - A live table of participants: status, progress, points, grade and time (empty right after the start; the picture shows a quiz that is being taken)
 - A menu at the top: **Quizzes** (manage quiz files), **Archive** (results and logs of every run), **Settings** and **Access** (the local network URL for other devices)
-- The current WebQuiz version and a link to the documentation at the bottom
+- The current Testum version and a link to the documentation at the bottom
 
 ---
 
 ### Files and Folders Created
 
-After the first launch, WebQuiz will automatically create several service files and folders in the same directory as the executable.
+After the first launch, Testum will automatically create several service files and folders in the same directory as the executable.
 They are used to store configuration, results, and diagnostic information.
 
 | File / Folder | Purpose |
 |---------------|----------|
-| **webquiz.yaml** | The main configuration file. Stores system parameters, including user registration settings, test format, and general options. |
+| **testum.yaml** | The main configuration file. Stores system parameters, including user registration settings, test format, and general options. If only a `webquiz.yaml` from WebQuiz (the former name of Testum) is there, the server uses it. |
 | **quizzes/** | Directory for storing quizzes in YAML format. You can create your own question files or edit the default example that comes included. |
 | **archive/** | The archive of quiz runs: every run gets its own folder with the CSV results and the server log. View and download them in the **Archive** section of the admin panel; the log helps to find the cause if something goes wrong. |
 | **static/** | The quiz page users see. The server creates it, you don't need to edit it. Only the logos in the page corners (`static/img/top-left.png` and `static/img/top-right.png`) can be replaced with your own pictures under the same names: the server does not overwrite them. |
@@ -86,7 +86,7 @@ They are used to store configuration, results, and diagnostic information.
 
 ### The First Quiz
 
-When the `quizzes` folder is empty, WebQuiz creates a simple example quiz (`default.yaml`).
+When the `quizzes` folder is empty, Testum creates a simple example quiz (`default.yaml`).
 This allows you to test the system right away without any additional configuration. The pictures below show another quiz and a "Class" registration field, so your page will look a little different.
 
 To take the quiz:
@@ -96,7 +96,7 @@ To take the quiz:
 ![Quiz registration](../imgs/reg_default_test.png)
 
 2. Enter your name (or any test name if you're just checking functionality).
-3. Click the **Register** button. When approval is on (`registration.approve: true`, as in the `webquiz.yaml` created on the first start), approve the user with **Approve** in the **Overview** section of the admin panel, and the quiz starts.
+3. Click the **Register** button. When approval is on (`registration.approve: true`, as in the `testum.yaml` created on the first start), approve the user with **Approve** in the **Overview** section of the admin panel, and the quiz starts.
 
 ![A quiz question](../imgs/quiz_question.png)
 
@@ -116,21 +116,21 @@ An answer or a registration is never counted twice, even if the server got the f
 
 ### Alternative Launch and Configuration Methods
 
-If you want to configure WebQuiz more flexibly or integrate it into your own scripts, additional launch methods are available:
+If you want to configure Testum more flexibly or integrate it into your own scripts, additional launch methods are available:
 
 - **Run via Python:**
   ```
-  pip install webquizplus
-  webquiz
+  pip install testum
+  testum
   ```
 
 - **Run via Poetry (for developers):**
   ```
-  git clone https://github.com/georgiirosinskyi/webquiz.git
-  cd webquiz
+  git clone https://github.com/georgiirosinskyi/testum.git
+  cd testum
   cd frontend && npm ci && npm run build && cd ..
   poetry install
-  poetry run webquiz
+  poetry run testum
   ```
 
 - **Additional command-line options:**
@@ -142,4 +142,4 @@ If you want to configure WebQuiz more flexibly or integrate it into your own scr
   - `-d` or `--daemon` — run the server in background mode (Linux and macOS only).
   - `--stop`, `--status` — stop or check the status of the server.
 
-These capabilities will come in handy if you want to use WebQuiz as part of a larger system or automatically start it when your device boots.
+These capabilities will come in handy if you want to use Testum as part of a larger system or automatically start it when your device boots.

@@ -12,7 +12,7 @@ import { useTransfer } from "./useTransfer";
 import { archiveFileUrl, archiveZipUrl, fileLabelKey, runStart, viewMode, visibleRuns, type ArchiveRun } from "./archive";
 import { transferKey } from "./types";
 
-const SHOW_EMPTY_KEY = "webquiz-archive-show-empty";
+const SHOW_EMPTY_KEY = "testum-archive-show-empty";
 
 function storedShowEmpty(): boolean {
   try {

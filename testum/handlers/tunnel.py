@@ -1,4 +1,4 @@
-"""Admin API: connect and disconnect the SSH tunnel (webquiz/tunnel.py)."""
+"""Admin API: connect and disconnect the SSH tunnel (testum/tunnel.py)."""
 
 import logging
 from functools import partial

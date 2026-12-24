@@ -3,10 +3,10 @@
 import pytest
 import requests
 
-from conftest import custom_webquiz_server
-from webquiz.config import WebQuizConfig
-from webquiz.handlers.admin_auth import LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS, is_master_key, login_wait_seconds
-from webquiz.server import QuizServer
+from conftest import custom_testum_server
+from testum.config import AppConfig
+from testum.handlers.admin_auth import LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS, is_master_key, login_wait_seconds
+from testum.server import QuizServer
 
 QUIZ = {
     "title": "Validation",
@@ -20,7 +20,7 @@ QUIZ = {
 
 @pytest.fixture
 def quiz_url():
-    with custom_webquiz_server(quizzes={"default.yaml": QUIZ}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": QUIZ}) as (proc, port):
         yield f"http://localhost:{port}"
 
 
@@ -72,7 +72,7 @@ def test_wrong_answer_types_get_400_and_record_nothing(quiz_url):
 
 
 def test_login_is_refused_after_too_many_wrong_keys():
-    with custom_webquiz_server(config={"language": "en"}) as (proc, port):
+    with custom_testum_server(config={"language": "en"}) as (proc, port):
         url = f"http://localhost:{port}/api/admin/auth"
         for _ in range(LOGIN_MAX_FAILURES):
             assert requests.post(url, json={"master_key": "wrong"}).status_code == 401
@@ -84,7 +84,7 @@ def test_login_is_refused_after_too_many_wrong_keys():
 
 
 def test_successful_login_forgets_wrong_keys():
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         url = f"http://localhost:{port}/api/admin/auth"
         for _ in range(2):
             for _ in range(LOGIN_MAX_FAILURES - 1):
@@ -93,9 +93,9 @@ def test_successful_login_forgets_wrong_keys():
 
 
 def test_login_wait_ends_with_the_window_and_is_per_address(monkeypatch):
-    server = QuizServer(WebQuizConfig())
+    server = QuizServer(AppConfig())
     now = 1000.0
-    monkeypatch.setattr("webquiz.handlers.admin_auth.time.monotonic", lambda: now)
+    monkeypatch.setattr("testum.handlers.admin_auth.time.monotonic", lambda: now)
     server.login_failures["10.0.0.1"] = [now] * LOGIN_MAX_FAILURES
 
     assert login_wait_seconds(server, "10.0.0.1") == LOGIN_WINDOW_SECONDS
@@ -118,6 +118,6 @@ def test_login_wait_ends_with_the_window_and_is_per_address(monkeypatch):
     ],
 )
 def test_master_key_comparison(master_key, provided, expected):
-    server = QuizServer(WebQuizConfig())
+    server = QuizServer(AppConfig())
     server.master_key = master_key
     assert is_master_key(server, provided) is expected

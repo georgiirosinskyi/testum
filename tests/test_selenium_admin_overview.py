@@ -4,7 +4,7 @@ import requests
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from conftest import custom_webquiz_server
+from conftest import custom_testum_server
 from selenium_helpers import admin_login, browser, skip_if_selenium_disabled, wait_for_element
 
 
@@ -18,7 +18,7 @@ def user_status(browser, username):
 @skip_if_selenium_disabled
 def test_overview_shows_users_live_and_approves(temp_dir, browser):
     config = {"registration": {"approve": True, "fields": ["Class"]}}
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         admin_login(browser, port, section="")
         title = wait_for_element(browser, By.CSS_SELECTOR, '[data-testid="current-quiz-title"]')
         WebDriverWait(browser, 10).until(lambda d: title.text == "Test Quiz")
@@ -33,7 +33,7 @@ def test_overview_shows_users_live_and_approves(temp_dir, browser):
 
 @skip_if_selenium_disabled
 def test_overview_shows_progress_and_grade(temp_dir, browser):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         admin_login(browser, port, section="")
         user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Petro"}).json()["user_id"]
         WebDriverWait(browser, 10).until(lambda d: user_status(d, "Petro") == "in_progress")
@@ -50,7 +50,7 @@ def test_overview_shows_progress_and_grade(temp_dir, browser):
 
 @skip_if_selenium_disabled
 def test_menu_switches_sections_without_reload(temp_dir, browser):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         admin_login(browser, port, section="")
         wait_for_element(browser, By.CSS_SELECTOR, '[data-testid="overview"]')
         browser.execute_script("window.__notReloaded = true")
@@ -74,7 +74,7 @@ def test_projector_page_shows_the_addresses_large(temp_dir, browser):
     import requests
     from conftest import get_page_data
 
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         admin_login(browser, port, section="access")
         projector_url = get_page_data(requests.get(f"http://localhost:{port}/admin/access").text)["page"][
             "projectorUrl"

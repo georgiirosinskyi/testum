@@ -3,7 +3,7 @@
 import pytest
 import requests
 import os
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def test_randomization_disabled_by_default(temp_dir):
@@ -17,7 +17,7 @@ def test_randomization_disabled_by_default(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         # Register a user
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert response.status_code == 200
@@ -46,7 +46,7 @@ def test_randomization_enabled(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         # Register a user
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert response.status_code == 200
@@ -80,7 +80,7 @@ def test_different_users_get_different_orders(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         question_orders = []
 
         # Register 5 different users and collect their question orders
@@ -112,7 +112,7 @@ def test_question_order_persists_across_verifications(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         # Register a user
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         user_id = response.json()["user_id"]
@@ -143,7 +143,7 @@ def test_randomization_with_approval_workflow(temp_dir):
 
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config, quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"test.yaml": quiz_data}) as (proc, port):
         # Register a user (not yet approved)
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert response.status_code == 200
@@ -185,7 +185,7 @@ def test_yaml_validation_accepts_randomize_questions_boolean(temp_dir):
         "questions": [{"question": "Q1", "options": ["A", "B"], "correct_answer": 0}],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": valid_quiz}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": valid_quiz}) as (proc, port):
         # Validate quiz via admin API (send as YAML string in content field)
         yaml_content = yaml.dump(valid_quiz)
         response = requests.post(
@@ -209,7 +209,7 @@ def test_yaml_validation_rejects_non_boolean_randomize_questions(temp_dir):
         "questions": [{"question": "Q1", "options": ["A", "B"], "correct_answer": 0}],
     }
 
-    with custom_webquiz_server(
+    with custom_testum_server(
         quizzes={
             "test.yaml": {"title": "Default", "questions": [{"question": "Q", "options": ["A"], "correct_answer": 0}]}
         }
@@ -238,7 +238,7 @@ def test_randomization_false_behaves_like_disabled(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         # Register a user
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         user_id = response.json()["user_id"]
@@ -259,7 +259,7 @@ def test_question_order_all_ids_present(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         user_id = response.json()["user_id"]
 
@@ -285,7 +285,7 @@ def test_randomization_with_single_question(temp_dir):
         "questions": [{"question": "Q1", "options": ["A", "B"], "correct_answer": 0}],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         user_id = response.json()["user_id"]
 
@@ -305,7 +305,7 @@ def test_yaml_validation_accepts_other_top_level_fields(temp_dir):
         "questions": [{"question": "Q1", "options": ["A", "B"], "correct_answer": 0}],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         # Server should start successfully and accept the quiz
         yaml_content = yaml.dump(quiz_data)
         response = requests.post(
@@ -333,7 +333,7 @@ def test_progress_tracking_with_randomization(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         # Register a user
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert response.status_code == 200
@@ -399,7 +399,7 @@ def test_progress_tracking_without_randomization(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         # Register a user
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert response.status_code == 200
@@ -440,7 +440,7 @@ def test_final_results_with_randomization(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         # Register a user
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert response.status_code == 200
@@ -501,7 +501,7 @@ def test_sequential_answering_allowed_without_randomization(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         # Register a user
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         user_id = response.json()["user_id"]

@@ -1,7 +1,7 @@
 """
 Test CLI interface directory and file creation functionality.
 
-This test verifies that the webquiz CLI creates the expected directories
+This test verifies that the testum CLI creates the expected directories
 and files when initialized.
 """
 
@@ -15,7 +15,7 @@ import sys
 import time
 
 # CLI tests start a real server, so they need ports outside the 8080-8087 range
-# used by the custom_webquiz_server fixture in conftest.py. Otherwise a CLI test
+# used by the custom_testum_server fixture in conftest.py. Otherwise a CLI test
 # running on one xdist worker holds a port another worker is trying to bind.
 CLI_TEST_PORTS = [8090, 8091, 8092, 8093, 8094, 8095, 8096, 8097]
 
@@ -31,13 +31,13 @@ def cli_test_port():
     return CLI_TEST_PORTS[0]
 
 
-def run_webquiz_cli_briefly(args=None):
-    """Helper to start webquiz CLI briefly for directory creation tests."""
+def run_testum_cli_briefly(args=None):
+    """Helper to start testum CLI briefly for directory creation tests."""
     args = list(args) if args else []
     # Always bind a worker-specific port unless the test sets one itself
     if "--port" not in args:
         args += ["--port", str(cli_test_port())]
-    cmd = [sys.executable, "-m", "webquiz.cli"] + args
+    cmd = [sys.executable, "-m", "testum.cli"] + args
     # DEVNULL, not PIPE: an unread pipe fills up on Windows and blocks the server
     proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # The port opens after the server has created its files; a fixed pause is too short on a busy machine
@@ -86,9 +86,9 @@ def run_log(archive_dir):
     return os.path.join(archive_dir, runs[-1], "server.log")
 
 
-def test_webquiz_cli_creates_all_files(temp_dir):
-    """Test that webquiz CLI creates all expected directories and files."""
-    run_webquiz_cli_briefly()
+def test_testum_cli_creates_all_files(temp_dir):
+    """Test that testum CLI creates all expected directories and files."""
+    run_testum_cli_briefly()
     print(f"Contents of temp_dir: {os.listdir(temp_dir)}")
     expected_dirs = ["quizzes", "archive", "static"]
     for dir_name in expected_dirs:
@@ -104,12 +104,12 @@ def test_webquiz_cli_creates_all_files(temp_dir):
     assert os.path.exists(index_file), "index.html was not created in static directory"
 
 
-def test_webquiz_cli_with_custom_directories(temp_dir):
-    """Test that webquiz CLI respects custom directory arguments."""
+def test_testum_cli_with_custom_directories(temp_dir):
+    """Test that testum CLI respects custom directory arguments."""
     custom_quizzes = os.path.join(temp_dir, "my_quizzes")
     custom_archive = os.path.join(temp_dir, "my_archive")
     custom_static = os.path.join(temp_dir, "my_static")
-    run_webquiz_cli_briefly(
+    run_testum_cli_briefly(
         [
             "--quizzes-dir",
             custom_quizzes,
@@ -127,14 +127,14 @@ def test_webquiz_cli_with_custom_directories(temp_dir):
     assert os.path.exists(default_quiz), "Default quiz file was not created in custom quizzes directory"
 
 
-def test_webquiz_cli_handles_existing_directories(temp_dir):
-    """Test that webquiz CLI handles pre-existing directories gracefully."""
+def test_testum_cli_handles_existing_directories(temp_dir):
+    """Test that testum CLI handles pre-existing directories gracefully."""
     quizzes_dir = os.path.join(temp_dir, "quizzes")
     os.makedirs(quizzes_dir)
     custom_file = os.path.join(quizzes_dir, "custom.yaml")
     with open(custom_file, "w") as f:
         f.write("title: Custom Quiz\nquestions: []")
-    run_webquiz_cli_briefly()
+    run_testum_cli_briefly()
     assert os.path.exists(quizzes_dir)
     assert os.path.exists(custom_file)
     with open(custom_file, "r") as f:
@@ -145,8 +145,8 @@ def test_webquiz_cli_handles_existing_directories(temp_dir):
         assert os.path.exists(dir_path), f"Directory {dir_name} was not created"
 
 
-def test_webquiz_cli_with_config_file(temp_dir):
-    """Test that webquiz CLI respects configuration file."""
+def test_testum_cli_with_config_file(temp_dir):
+    """Test that testum CLI respects configuration file."""
     # Create a custom config file
     config_content = """
 server:
@@ -165,7 +165,7 @@ admin:
     with open(config_file, "w") as f:
         f.write(config_content)
 
-    run_webquiz_cli_briefly(["--config", config_file])
+    run_testum_cli_briefly(["--config", config_file])
 
     # Check that custom directories from config were created
     expected_dirs = ["custom_quizzes", "custom_archive", "custom_static"]
@@ -179,7 +179,7 @@ admin:
     assert os.path.exists(default_quiz), "Default quiz file was not created in custom quizzes directory"
 
 
-def test_webquiz_cli_config_file_with_cli_overrides(temp_dir):
+def test_testum_cli_config_file_with_cli_overrides(temp_dir):
     """Test that CLI arguments override configuration file settings."""
     # Create a config file with one set of paths
     config_content = """
@@ -196,7 +196,7 @@ paths:
     override_quizzes = os.path.join(temp_dir, "cli_override_quizzes")
     override_archive = os.path.join(temp_dir, "cli_override_archive")
 
-    run_webquiz_cli_briefly(
+    run_testum_cli_briefly(
         ["--config", config_file, "--quizzes-dir", override_quizzes, "--archive-dir", override_archive]
     )
 
@@ -216,10 +216,10 @@ paths:
     ), "Config archive dir should not exist (overridden)"
 
 
-def test_webquiz_cli_with_master_key(temp_dir):
-    """Test that webquiz CLI accepts master key configuration."""
+def test_testum_cli_with_master_key(temp_dir):
+    """Test that testum CLI accepts master key configuration."""
     # Test with master key via CLI argument
-    run_webquiz_cli_briefly(["--master-key", "secret123"])
+    run_testum_cli_briefly(["--master-key", "secret123"])
 
     # Check that all directories are still created normally
     expected_dirs = ["quizzes", "archive", "static"]
@@ -227,8 +227,8 @@ def test_webquiz_cli_with_master_key(temp_dir):
         dir_path = os.path.join(temp_dir, dir_name)
         assert os.path.exists(dir_path), f"Directory {dir_name} was not created with master key"
 
-    # Check that webquiz.yaml config file was created (it contains master key info)
-    config_file = os.path.join(temp_dir, "webquiz.yaml")
+    # Check that testum.yaml config file was created (it contains master key info)
+    config_file = os.path.join(temp_dir, "testum.yaml")
     if os.path.exists(config_file):
         with open(config_file, "r") as f:
             content = f.read()
@@ -236,13 +236,13 @@ def test_webquiz_cli_with_master_key(temp_dir):
             assert "admin:" in content or "master_key:" in content
 
 
-def test_webquiz_cli_creates_webquiz_yaml_config(temp_dir):
-    """Test that webquiz CLI creates a webquiz.yaml configuration file."""
-    run_webquiz_cli_briefly()
+def test_testum_cli_creates_testum_yaml_config(temp_dir):
+    """Test that testum CLI creates a testum.yaml configuration file."""
+    run_testum_cli_briefly()
 
-    # Check that webquiz.yaml was created
-    config_file = os.path.join(temp_dir, "webquiz.yaml")
-    assert os.path.exists(config_file), "webquiz.yaml configuration file was not created"
+    # Check that testum.yaml was created
+    config_file = os.path.join(temp_dir, "testum.yaml")
+    assert os.path.exists(config_file), "testum.yaml configuration file was not created"
 
     # Check that the config file contains expected sections
     with open(config_file, "r") as f:
@@ -252,18 +252,18 @@ def test_webquiz_cli_creates_webquiz_yaml_config(temp_dir):
             assert section in content, f"Config file missing {section} section"
 
 
-def test_webquiz_cli_version():
+def test_testum_cli_version():
     """Test that --version prints the version of the package."""
-    from webquiz import __version__
+    from testum import __version__
 
     result = subprocess.run(
-        [sys.executable, "-m", "webquiz.cli", "--version"], capture_output=True, text=True, timeout=30
+        [sys.executable, "-m", "testum.cli", "--version"], capture_output=True, text=True, timeout=30
     )
     assert result.returncode == 0
-    assert result.stdout.strip() == f"webquiz {__version__}"
+    assert result.stdout.strip() == f"testum {__version__}"
 
 
-def test_webquiz_cli_port_override(temp_dir):
+def test_testum_cli_port_override(temp_dir):
     """Test that --port overrides the port coming from the config file."""
     config_content = """
 server:
@@ -274,7 +274,7 @@ server:
         f.write(config_content)
 
     override_port = cli_test_port()
-    run_webquiz_cli_briefly(["--config", config_file, "--port", str(override_port)])
+    run_testum_cli_briefly(["--config", config_file, "--port", str(override_port)])
 
     with open(run_log(os.path.join(temp_dir, "archive")), "r", encoding="utf-8") as f:
         log_content = f.read()

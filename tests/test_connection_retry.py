@@ -9,7 +9,7 @@ import time
 
 import requests
 
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 THREE_QUESTIONS = {
     "title": "Retry Quiz",
@@ -42,7 +42,7 @@ def verify(port, user_id):
 
 def test_repeated_answer_returns_stored_result(temp_dir):
     """The same answer sent twice is recorded once and the retry gets the first result."""
-    with custom_webquiz_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
         user_id = register(port)["user_id"]
 
         first = submit(port, user_id, 1, 0)
@@ -69,7 +69,7 @@ def test_repeated_answer_returns_stored_result(temp_dir):
 
 def test_different_answer_to_answered_question_rejected(temp_dir):
     """A new answer to an already answered question is not accepted and does not replace the first one."""
-    with custom_webquiz_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
         user_id = register(port)["user_id"]
 
         assert submit(port, user_id, 1, 0).status_code == 200
@@ -95,7 +95,7 @@ def test_repeated_text_answer_returns_stored_result(temp_dir):
             {"question": "Q2", "options": ["A", "B"], "correct_answer": 0},
         ],
     }
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz}) as (proc, port):
         user_id = register(port)["user_id"]
 
         first = submit(port, user_id, 1, "41")
@@ -110,7 +110,7 @@ def test_repeated_text_answer_returns_stored_result(temp_dir):
 def test_repeated_answer_with_randomization(temp_dir):
     """With randomized order a retry of the answered question no longer fails with 403."""
     quiz = {**THREE_QUESTIONS, "randomize_questions": True}
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz}) as (proc, port):
         data = register(port)
         user_id = data["user_id"]
         order = data["question_order"]
@@ -125,7 +125,7 @@ def test_repeated_answer_with_randomization(temp_dir):
 def test_repeated_last_answer_after_completion(temp_dir):
     """A retry of the last answer after the quiz is completed gets the stored result."""
     quiz = {**THREE_QUESTIONS, "randomize_questions": True}
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz}) as (proc, port):
         data = register(port)
         user_id = data["user_id"]
         order = data["question_order"]
@@ -144,7 +144,7 @@ def test_repeated_last_answer_after_completion(temp_dir):
 def test_repeated_answer_with_hidden_feedback(temp_dir):
     """With show_right_answer: false the stored result also hides correctness."""
     quiz = {**THREE_QUESTIONS, "show_right_answer": False}
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz}) as (proc, port):
         user_id = register(port)["user_id"]
 
         submit(port, user_id, 1, 1)
@@ -155,7 +155,7 @@ def test_repeated_answer_with_hidden_feedback(temp_dir):
 
 def test_late_question_start_for_answered_question_is_ignored(temp_dir):
     """A question-start notice that arrives after the answer must not start timing for the next question."""
-    with custom_webquiz_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
         user_id = register(port)["user_id"]
         url = f"http://localhost:{port}/api/question-start"
 
@@ -172,7 +172,7 @@ def test_late_question_start_for_answered_question_is_ignored(temp_dir):
 
 def test_question_start_unknown_user_returns_404(temp_dir):
     """A question-start notice for a user the server does not know is a 404, not a server error."""
-    with custom_webquiz_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
         response = requests.post(
             f"http://localhost:{port}/api/question-start", json={"user_id": "000000", "question_id": 1}
         )
@@ -181,7 +181,7 @@ def test_question_start_unknown_user_returns_404(temp_dir):
 
 def test_repeated_registration_returns_same_user(temp_dir):
     """A registration retried with the same token returns the user created by the first attempt."""
-    with custom_webquiz_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
         first = register(port, "anna", registration_token="token-1")
         retry = register(port, "anna", registration_token="token-1")
         assert retry["user_id"] == first["user_id"]
@@ -191,7 +191,7 @@ def test_repeated_registration_returns_same_user(temp_dir):
 
 def test_registration_token_does_not_bypass_unique_username(temp_dir):
     """Another token, or no token, still cannot take a username that is in use."""
-    with custom_webquiz_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
         register(port, "anna", registration_token="token-1")
 
         url = f"http://localhost:{port}/api/register"
@@ -204,7 +204,7 @@ def test_registration_token_does_not_bypass_unique_username(temp_dir):
 def test_repeated_registration_keeps_question_order(temp_dir):
     """A retried registration returns the question order generated the first time."""
     quiz = {**THREE_QUESTIONS, "randomize_questions": True}
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz}) as (proc, port):
         first = register(port, "anna", registration_token="token-1")
         retry = register(port, "anna", registration_token="token-1")
         assert retry["question_order"] == first["question_order"]
@@ -213,7 +213,7 @@ def test_repeated_registration_keeps_question_order(temp_dir):
 def test_repeated_registration_with_approval(temp_dir):
     """A retried registration reports the current approval state of the existing user."""
     config = {"registration": {"approve": True}}
-    with custom_webquiz_server(config=config, quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"quiz.yaml": THREE_QUESTIONS}) as (proc, port):
         first = register(port, "anna", registration_token="token-1")
         assert first["requires_approval"] is True
         assert first["approved"] is False

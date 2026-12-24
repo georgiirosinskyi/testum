@@ -4,12 +4,12 @@ Tests _validate_quiz_data method through the validation endpoint
 """
 
 import requests
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def test_validate_quiz_invalid_data_type_not_dict(temp_dir):
     """Test validation rejects non-dictionary data"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Test with list instead of dict
@@ -27,7 +27,7 @@ def test_validate_quiz_invalid_data_type_not_dict(temp_dir):
 
 def test_validate_quiz_missing_questions_field(temp_dir):
     """Test validation rejects quiz without 'questions' field"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: No Questions Quiz
@@ -45,7 +45,7 @@ description: This quiz has no questions field"""
 
 def test_validate_quiz_questions_not_list(temp_dir):
     """Test validation rejects when 'questions' is not a list"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Invalid Questions Type
@@ -63,7 +63,7 @@ questions: "not a list"  # Should be array"""
 
 def test_validate_quiz_empty_questions_array(temp_dir):
     """Test validation rejects empty questions array"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Empty Questions
@@ -81,7 +81,7 @@ questions: []"""
 
 def test_validate_quiz_question_not_dict(temp_dir):
     """Test validation rejects non-dictionary questions"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Invalid Question Type
@@ -103,7 +103,7 @@ questions:
 
 def test_validate_quiz_missing_required_fields(temp_dir):
     """Test validation rejects questions missing required fields"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Missing 'options'
@@ -139,7 +139,7 @@ questions:
 
 def test_validate_quiz_no_question_text_or_image(temp_dir):
     """Test validation rejects questions with neither text nor image"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: No Question Content
@@ -159,7 +159,7 @@ questions:
 
 def test_validate_quiz_options_not_list(temp_dir):
     """Test validation rejects when options is not a list"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Options Not List
@@ -180,7 +180,7 @@ questions:
 
 def test_validate_quiz_options_too_few(temp_dir):
     """Test validation rejects questions with less than 2 options"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Too Few Options
@@ -201,7 +201,7 @@ questions:
 
 def test_validate_quiz_options_not_all_strings(temp_dir):
     """Test validation rejects when options contain non-string values"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Non-String Options
@@ -222,7 +222,7 @@ questions:
 
 def test_validate_quiz_correct_answer_out_of_range(temp_dir):
     """Test validation rejects correct_answer index out of range"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Answer Out of Range
@@ -243,7 +243,7 @@ questions:
 
 def test_validate_quiz_correct_answer_array_empty(temp_dir):
     """Test validation rejects empty correct_answer array"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Empty Answer Array
@@ -264,7 +264,7 @@ questions:
 
 def test_validate_quiz_correct_answer_array_non_integers(temp_dir):
     """Test validation rejects correct_answer array with non-integers"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Non-Integer Answers
@@ -285,7 +285,7 @@ questions:
 
 def test_validate_quiz_correct_answer_array_out_of_range(temp_dir):
     """Test validation rejects correct_answer array with out-of-range indices"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Answer Index Out of Range
@@ -306,7 +306,7 @@ questions:
 
 def test_validate_quiz_correct_answer_array_duplicates(temp_dir):
     """Test validation rejects correct_answer array with duplicate indices"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Duplicate Answer Indices
@@ -327,7 +327,7 @@ questions:
 
 def test_validate_quiz_correct_answer_wrong_type(temp_dir):
     """Test validation rejects correct_answer that's neither int nor array"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Wrong Answer Type
@@ -348,7 +348,7 @@ questions:
 
 def test_validate_quiz_min_correct_without_correct_answer(temp_dir):
     """Test validation rejects min_correct without correct_answer"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Min Correct Without Answer
@@ -369,7 +369,7 @@ questions:
 
 def test_validate_quiz_min_correct_with_single_answer(temp_dir):
     """Test validation rejects min_correct with single answer question"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Min Correct With Single Answer
@@ -391,7 +391,7 @@ questions:
 
 def test_validate_quiz_min_correct_not_integer(temp_dir):
     """Test validation rejects non-integer min_correct"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Min Correct Not Integer
@@ -413,7 +413,7 @@ questions:
 
 def test_validate_quiz_min_correct_too_low(temp_dir):
     """Test validation rejects min_correct < 1"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Min Correct Too Low
@@ -435,7 +435,7 @@ questions:
 
 def test_validate_quiz_min_correct_exceeds_answers(temp_dir):
     """Test validation rejects min_correct > number of correct answers"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Min Correct Exceeds Answers
@@ -457,7 +457,7 @@ questions:
 
 def test_validate_quiz_show_right_answer_not_boolean(temp_dir):
     """Test validation rejects non-boolean show_right_answer"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Invalid Show Right Answer Type
@@ -479,7 +479,7 @@ questions:
 
 def test_validate_quiz_randomize_questions_not_boolean(temp_dir):
     """Test validation rejects non-boolean randomize_questions"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: Invalid Randomize Type
@@ -501,7 +501,7 @@ questions:
 
 def test_validate_quiz_title_not_string(temp_dir):
     """Test validation rejects non-string title"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         quiz_yaml = """title: 123  # Number instead of string
@@ -528,7 +528,7 @@ questions:
   - question: "Q?"
     options: ["A", "B"]
     correct_answer: 0"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         def validate(value):

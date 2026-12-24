@@ -13,12 +13,12 @@ import pytest
 from pathlib import Path
 from unittest.mock import Mock, AsyncMock, patch, MagicMock
 
-from webquiz.config import (
+from testum.config import (
     load_config_from_yaml,
     TunnelConfig,
-    WebQuizConfig,
+    AppConfig,
 )
-from webquiz.tunnel import TunnelManager
+from testum.tunnel import TunnelManager
 
 
 def test_tunnel_config_defaults():
@@ -51,10 +51,10 @@ def test_tunnel_config_with_socket_name():
 
 def test_tunnel_config_path_resolution():
     """Test that TunnelConfig resolves relative paths when running as binary."""
-    # Set WEBQUIZ_BINARY_DIR
-    old_value = os.environ.get("WEBQUIZ_BINARY_DIR")
+    # Set TESTUM_BINARY_DIR
+    old_value = os.environ.get("TESTUM_BINARY_DIR")
     test_binary_dir = "/test/binary/dir"
-    os.environ["WEBQUIZ_BINARY_DIR"] = test_binary_dir
+    os.environ["TESTUM_BINARY_DIR"] = test_binary_dir
 
     try:
         tunnel = TunnelConfig(server="example.com", public_key="keys/public.pub", private_key="keys/private")
@@ -64,9 +64,9 @@ def test_tunnel_config_path_resolution():
     finally:
         # Restore environment
         if old_value is not None:
-            os.environ["WEBQUIZ_BINARY_DIR"] = old_value
+            os.environ["TESTUM_BINARY_DIR"] = old_value
         else:
-            del os.environ["WEBQUIZ_BINARY_DIR"]
+            del os.environ["TESTUM_BINARY_DIR"]
 
 
 def test_tunnel_config_absolute_paths_unchanged():
@@ -256,7 +256,7 @@ async def test_ensure_keys_generate_new():
         with open(public_key_path, "r") as f:
             public_content = f.read()
             assert public_content.startswith("ssh-ed25519 ")
-            assert "webquiz@tunnel" in public_content
+            assert "testum@tunnel" in public_content
 
         # Status should be updated
         assert manager.status["keys_status"] == "ok"
@@ -351,7 +351,7 @@ async def test_fetch_tunnel_config_success():
     }
 
     # Mock httpx client
-    with patch("webquiz.tunnel.httpx.AsyncClient") as mock_client_class:
+    with patch("testum.tunnel.httpx.AsyncClient") as mock_client_class:
         mock_response = Mock()
         mock_response.text = yaml.dump(tunnel_config_data)
         mock_response.raise_for_status = Mock()
@@ -385,7 +385,7 @@ async def test_fetch_tunnel_config_from_ip_address():
     }
 
     # Mock httpx client
-    with patch("webquiz.tunnel.httpx.AsyncClient") as mock_client_class:
+    with patch("testum.tunnel.httpx.AsyncClient") as mock_client_class:
         mock_response = Mock()
         mock_response.text = yaml.dump(tunnel_config_data)
         mock_response.raise_for_status = Mock()
@@ -419,7 +419,7 @@ async def test_fetch_tunnel_config_from_ipv6_address():
     }
 
     # Mock httpx client
-    with patch("webquiz.tunnel.httpx.AsyncClient") as mock_client_class:
+    with patch("testum.tunnel.httpx.AsyncClient") as mock_client_class:
         mock_response = Mock()
         mock_response.text = yaml.dump(tunnel_config_data)
         mock_response.raise_for_status = Mock()
@@ -440,7 +440,7 @@ async def test_fetch_tunnel_config_from_ipv6_address():
 @pytest.mark.asyncio
 async def test_fetch_tunnel_config_uses_local_config():
     """Test that local config is used instead of fetching from server."""
-    from webquiz.config import TunnelServerConfig
+    from testum.config import TunnelServerConfig
 
     local_config = TunnelServerConfig(
         username="localuser", socket_directory="/local/sockets", base_url="https://local.example.com/app"
@@ -470,7 +470,7 @@ async def test_fetch_tunnel_config_missing_fields():
         "base_url": "https://example.com/tests",
     }
 
-    with patch("webquiz.tunnel.httpx.AsyncClient") as mock_client_class:
+    with patch("testum.tunnel.httpx.AsyncClient") as mock_client_class:
         mock_response = Mock()
         mock_response.text = yaml.dump(tunnel_config_data)
         mock_response.raise_for_status = Mock()
@@ -545,9 +545,9 @@ async def test_connect_success():
         mock_connection.forward_remote_path_to_port = forward_mock
 
         with (
-            patch("webquiz.tunnel.httpx.AsyncClient") as mock_client_class,
+            patch("testum.tunnel.httpx.AsyncClient") as mock_client_class,
             patch(
-                "webquiz.tunnel.asyncssh.connect", new_callable=AsyncMock, return_value=mock_connection
+                "testum.tunnel.asyncssh.connect", new_callable=AsyncMock, return_value=mock_connection
             ) as mock_connect,
         ):
 
@@ -614,9 +614,9 @@ async def test_connect_with_custom_socket_name():
         mock_connection.forward_remote_path_to_port = forward_mock
 
         with (
-            patch("webquiz.tunnel.httpx.AsyncClient") as mock_client_class,
+            patch("testum.tunnel.httpx.AsyncClient") as mock_client_class,
             patch(
-                "webquiz.tunnel.asyncssh.connect", new_callable=AsyncMock, return_value=mock_connection
+                "testum.tunnel.asyncssh.connect", new_callable=AsyncMock, return_value=mock_connection
             ) as mock_connect,
         ):
 

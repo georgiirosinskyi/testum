@@ -49,11 +49,11 @@ jobs:
     - name: Update version in pyproject.toml and __init__.py
       run: |
         poetry version ${{ github.event.inputs.version }}
-        sed -i 's/__version__ = "[^"]*"/__version__ = "${{ github.event.inputs.version }}"/' webquiz/__init__.py
+        sed -i 's/__version__ = "[^"]*"/__version__ = "${{ github.event.inputs.version }}"/' testum/__init__.py
 
     - name: Commit version change
       run: |
-        git add pyproject.toml webquiz/__init__.py
+        git add pyproject.toml testum/__init__.py
         git commit -m "Bump version to ${{ github.event.inputs.version }}"
 
     - name: Create and push tag
@@ -72,17 +72,17 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            binary_name: webquiz-linux
-            artifact_name: webquiz-linux
+            binary_name: testum-linux
+            artifact_name: testum-linux
           - os: macos-15-intel
-            binary_name: webquiz-macos-intel
-            artifact_name: webquiz-macos-intel
+            binary_name: testum-macos-intel
+            artifact_name: testum-macos-intel
           - os: macos-15
-            binary_name: webquiz-macos-apple-silicon
-            artifact_name: webquiz-macos-apple-silicon
+            binary_name: testum-macos-apple-silicon
+            artifact_name: testum-macos-apple-silicon
           - os: windows-latest
-            binary_name: webquiz-windows.exe
-            artifact_name: webquiz-windows.exe
+            binary_name: testum-windows.exe
+            artifact_name: testum-windows.exe
 
     steps:
     - name: Checkout code with updated version
@@ -121,11 +121,11 @@ jobs:
 
     - name: Rename binary (Linux/macOS)
       if: runner.os != 'Windows'
-      run: mv dist/webquiz dist/${{ matrix.binary_name }}
+      run: mv dist/testum dist/${{ matrix.binary_name }}
 
     - name: Rename binary (Windows)
       if: runner.os == 'Windows'
-      run: move dist\webquiz.exe dist\${{ matrix.binary_name }}
+      run: move dist\testum.exe dist\${{ matrix.binary_name }}
 
     - name: Check that the binary starts
       run: python .github/scripts/check_binary.py dist/${{ matrix.binary_name }}
@@ -146,8 +146,8 @@ jobs:
       if: runner.os == 'Windows'
       run: |
         choco install innosetup --yes
-        Copy-Item "dist\${{ matrix.binary_name }}" "installer\webquiz.exe"
-        & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DMyAppVersion="${{ github.event.inputs.version }}" installer\webquiz.iss
+        Copy-Item "dist\${{ matrix.binary_name }}" "installer\testum.exe"
+        & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DMyAppVersion="${{ github.event.inputs.version }}" installer\testum.iss
 
     - name: Upload binary artifact
       uses: actions/upload-artifact@v4
@@ -160,8 +160,8 @@ jobs:
       if: runner.os == 'Windows'
       uses: actions/upload-artifact@v4
       with:
-        name: webquiz-windows-setup
-        path: installer/webquiz-windows-setup.exe
+        name: testum-windows-setup
+        path: installer/testum-windows-setup.exe
         retention-days: 1
 
   release:
@@ -221,7 +221,7 @@ jobs:
         cat $(ls *.md | sort) > ../combined_uk.md
         cd ..
         pandoc combined_uk.md \
-          -o webquiz-documentation-uk.pdf \
+          -o testum-documentation-uk.pdf \
           --pdf-engine=xelatex \
           --toc \
           --toc-depth=2 \
@@ -232,9 +232,9 @@ jobs:
           -V documentclass=report \
           -V header-includes='\usepackage{float} \floatplacement{figure}{H}' \
           --resource-path=.:imgs \
-          --metadata title="WebQuiz Documentation (Ukrainian)" \
+          --metadata title="Testum Documentation (Ukrainian)" \
           --metadata subtitle="Version ${{ github.event.inputs.version }}" \
-          --metadata author="WebQuiz Team" \
+          --metadata author="Testum Team" \
           --metadata date="$(date +%Y-%m-%d)"
 
     - name: Generate English PDF Documentation
@@ -243,7 +243,7 @@ jobs:
         cat $(ls *.md | sort) > ../combined_en.md
         cd ..
         pandoc combined_en.md \
-          -o webquiz-documentation-en.pdf \
+          -o testum-documentation-en.pdf \
           --pdf-engine=xelatex \
           --toc \
           --toc-depth=2 \
@@ -254,9 +254,9 @@ jobs:
           -V documentclass=report \
           -V header-includes='\usepackage{float} \floatplacement{figure}{H}' \
           --resource-path=.:imgs \
-          --metadata title="WebQuiz Documentation (English)" \
+          --metadata title="Testum Documentation (English)" \
           --metadata subtitle="Version ${{ github.event.inputs.version }}" \
-          --metadata author="WebQuiz Team" \
+          --metadata author="Testum Team" \
           --metadata date="$(date +%Y-%m-%d)"
 
     - name: Publish to PyPI
@@ -281,24 +281,24 @@ jobs:
       run: |
         # Create release notes
         cat > release_notes.md << 'EOF'
-        🚀 **WebQuiz v${{ github.event.inputs.version }}**
+        🚀 **Testum v${{ github.event.inputs.version }}**
 
         This release includes:
 
         ### 📦 Python Packages
-        - Python wheel package (`webquizplus-${{ github.event.inputs.version }}-py3-none-any.whl`)
-        - Source distribution (`webquizplus-${{ github.event.inputs.version }}.tar.gz`)
+        - Python wheel package (`testum-${{ github.event.inputs.version }}-py3-none-any.whl`)
+        - Source distribution (`testum-${{ github.event.inputs.version }}.tar.gz`)
 
         ### 🖥️ Pre-built Binaries (Zipped)
-        - **Linux**: `webquiz-linux.zip` (x86_64, no Python required)
-        - **macOS Intel**: `webquiz-macos-intel.zip` (x86_64, no Python required)
-        - **macOS Apple Silicon**: `webquiz-macos-apple-silicon.zip` (ARM64/M1-M5, no Python required)
-        - **Windows Portable**: `webquiz-windows.exe.zip` (x86_64, no Python required)
-        - **Windows Installer**: `webquiz-windows-setup.exe` (x86_64, installs with Start Menu shortcut and uninstaller)
+        - **Linux**: `testum-linux.zip` (x86_64, no Python required)
+        - **macOS Intel**: `testum-macos-intel.zip` (x86_64, no Python required)
+        - **macOS Apple Silicon**: `testum-macos-apple-silicon.zip` (ARM64/M1-M5, no Python required)
+        - **Windows Portable**: `testum-windows.exe.zip` (x86_64, no Python required)
+        - **Windows Installer**: `testum-windows-setup.exe` (x86_64, installs with Start Menu shortcut and uninstaller)
 
         ### 📖 Documentation
-        - Ukrainian: `webquiz-documentation-uk.pdf`
-        - English: `webquiz-documentation-en.pdf`
+        - Ukrainian: `testum-documentation-uk.pdf`
+        - English: `testum-documentation-en.pdf`
 
         ## Installation
 
@@ -306,51 +306,51 @@ jobs:
         Download the zipped binary for your platform from the assets below:
 
         **⚠️ Windows Defender Warning**: Windows may flag the executable as a threat (false positive). This is common with PyInstaller binaries. The executable is safe - it's open source and built by GitHub Actions. You can:
-        - Add an exclusion in Windows Security for the webquiz executable
+        - Add an exclusion in Windows Security for the testum executable
         - Verify the executable on [VirusTotal](https://www.virustotal.com/)
-        - Install via `pip install webquizplus` instead (requires Python)
+        - Install via `pip install testum` instead (requires Python)
 
         **Linux:**
         ```bash
-        wget https://github.com/georgiirosinskyi/webquiz/releases/download/v${{ github.event.inputs.version }}/webquiz-linux.zip
-        unzip webquiz-linux.zip
-        chmod +x webquiz-linux
-        ./webquiz-linux --help
+        wget https://github.com/georgiirosinskyi/testum/releases/download/v${{ github.event.inputs.version }}/testum-linux.zip
+        unzip testum-linux.zip
+        chmod +x testum-linux
+        ./testum-linux --help
         ```
 
         **macOS Intel (x86_64):**
         ```bash
-        wget https://github.com/georgiirosinskyi/webquiz/releases/download/v${{ github.event.inputs.version }}/webquiz-macos-intel.zip
-        unzip webquiz-macos-intel.zip
-        chmod +x webquiz-macos-intel
-        ./webquiz-macos-intel --help
+        wget https://github.com/georgiirosinskyi/testum/releases/download/v${{ github.event.inputs.version }}/testum-macos-intel.zip
+        unzip testum-macos-intel.zip
+        chmod +x testum-macos-intel
+        ./testum-macos-intel --help
         ```
 
         **macOS Apple Silicon (ARM64/M1-M5):**
         ```bash
-        wget https://github.com/georgiirosinskyi/webquiz/releases/download/v${{ github.event.inputs.version }}/webquiz-macos-apple-silicon.zip
-        unzip webquiz-macos-apple-silicon.zip
-        chmod +x webquiz-macos-apple-silicon
-        ./webquiz-macos-apple-silicon --help
+        wget https://github.com/georgiirosinskyi/testum/releases/download/v${{ github.event.inputs.version }}/testum-macos-apple-silicon.zip
+        unzip testum-macos-apple-silicon.zip
+        chmod +x testum-macos-apple-silicon
+        ./testum-macos-apple-silicon --help
         ```
 
         **Windows (Installer - Recommended):**
-        Download `webquiz-windows-setup.exe` and run the installer.
-        WebQuiz will be available from the Start Menu.
+        Download `testum-windows-setup.exe` and run the installer.
+        Testum will be available from the Start Menu.
 
         **Windows (Portable):**
         ```powershell
-        # Download webquiz-windows.exe.zip from assets, extract, then run:
-        webquiz-windows.exe --help
+        # Download testum-windows.exe.zip from assets, extract, then run:
+        testum-windows.exe --help
         ```
 
         ### Option 2: Python Package (For Developers)
         ```bash
-        pip install webquizplus==${{ github.event.inputs.version }}
+        pip install testum==${{ github.event.inputs.version }}
         ```
 
         ## What's Changed
-        See the [commit history](https://github.com/georgiirosinskyi/webquiz/commits/v${{ github.event.inputs.version }}) for detailed changes.
+        See the [commit history](https://github.com/georgiirosinskyi/testum/commits/v${{ github.event.inputs.version }}) for detailed changes.
 
         ---
         *This release was automatically created by the release workflow.*
@@ -362,13 +362,13 @@ jobs:
           --notes-file release_notes.md \
           --target ${{ github.ref_name }} \
           dist/* \
-          docs/webquiz-documentation-uk.pdf \
-          docs/webquiz-documentation-en.pdf \
-          binaries/webquiz-linux/webquiz-linux.zip \
-          binaries/webquiz-macos-intel/webquiz-macos-intel.zip \
-          binaries/webquiz-macos-apple-silicon/webquiz-macos-apple-silicon.zip \
-          binaries/webquiz-windows.exe/webquiz-windows.exe.zip \
-          binaries/webquiz-windows-setup/webquiz-windows-setup.exe
+          docs/testum-documentation-uk.pdf \
+          docs/testum-documentation-en.pdf \
+          binaries/testum-linux/testum-linux.zip \
+          binaries/testum-macos-intel/testum-macos-intel.zip \
+          binaries/testum-macos-apple-silicon/testum-macos-apple-silicon.zip \
+          binaries/testum-windows.exe/testum-windows.exe.zip \
+          binaries/testum-windows-setup/testum-windows-setup.exe
 
 #  deploy-pages:
 #    needs: release

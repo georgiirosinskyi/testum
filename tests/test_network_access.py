@@ -7,8 +7,8 @@ import requests
 import pytest
 from types import SimpleNamespace
 
-from conftest import custom_webquiz_server
-from webquiz.server import get_client_ip
+from conftest import custom_testum_server
+from testum.server import get_client_ip
 
 
 def make_request(remote, headers=None):
@@ -51,7 +51,7 @@ def test_spoofed_localhost_through_tunnel_is_blocked():
     "X-Forwarded-For: 127.0.0.1" must not be treated as the trusted localhost.
     """
     config = {"admin": {"trusted_ips": ["127.0.0.1"]}}
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         headers = {"X-Forwarded-For": "127.0.0.1, 8.8.8.8", "X-Real-IP": "8.8.8.8"}
 
         response = requests.get(f"http://localhost:{port}/api/admin/archive", headers=headers)
@@ -67,7 +67,7 @@ def test_spoofed_localhost_through_tunnel_is_blocked():
 
 def test_admin_page_from_local_ip():
     """Test admin page access from local IP (127.0.0.1)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Direct access from localhost (no X-Forwarded-For header)
         response = requests.get(f"http://localhost:{port}/admin/")
 
@@ -78,7 +78,7 @@ def test_admin_page_from_local_ip():
 
 def test_admin_page_from_private_ip():
     """Test admin page access from private network IP."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Simulate request from private network via X-Forwarded-For
         headers = {"X-Forwarded-For": "192.168.1.100"}
         response = requests.get(f"http://localhost:{port}/admin/", headers=headers)
@@ -90,7 +90,7 @@ def test_admin_page_from_private_ip():
 
 def test_admin_page_from_public_ip():
     """Test admin page access from public IP (should be blocked)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Simulate request from public IP via X-Forwarded-For
         headers = {"X-Forwarded-For": "8.8.8.8"}
         response = requests.get(f"http://localhost:{port}/admin/", headers=headers)
@@ -104,14 +104,14 @@ def test_admin_page_from_public_ip():
 
 def test_live_stats_page_is_removed():
     """The live stats page and its WebSocket are gone; the overview shows the same data."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         assert requests.get(f"http://localhost:{port}/live-stats/").status_code == 404
         assert requests.get(f"http://localhost:{port}/ws/live-stats").status_code == 404
 
 
 def test_files_page_from_local_ip():
     """Test files page access from local IP."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.get(f"http://localhost:{port}/files/")
 
         # Should allow access from localhost
@@ -121,7 +121,7 @@ def test_files_page_from_local_ip():
 
 def test_files_page_from_public_ip():
     """Test files page access from public IP (should be blocked)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         headers = {"X-Forwarded-For": "93.184.216.34"}
         response = requests.get(f"http://localhost:{port}/files/", headers=headers)
 
@@ -133,7 +133,7 @@ def test_files_page_from_public_ip():
 
 def test_multiple_private_ip_ranges():
     """Test access from different private IP ranges."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Test various private IP ranges
         private_ips = [
             "127.0.0.1",  # Localhost
@@ -152,7 +152,7 @@ def test_multiple_private_ip_ranges():
 
 def test_multiple_public_ip_addresses():
     """Test that various public IPs are blocked."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Test various public IP addresses
         public_ips = [
             "8.8.8.8",  # Google DNS
@@ -169,7 +169,7 @@ def test_multiple_public_ip_addresses():
 
 def test_x_real_ip_header():
     """Test that X-Real-IP header is also respected."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Test with public IP in X-Real-IP
         headers = {"X-Real-IP": "8.8.8.8"}
         response = requests.get(f"http://localhost:{port}/admin/", headers=headers)
@@ -187,7 +187,7 @@ def test_x_real_ip_header():
 
 def test_invalid_ip_format():
     """Test that invalid IP addresses are rejected."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Test with invalid IP format
         headers = {"X-Forwarded-For": "not-an-ip"}
         response = requests.get(f"http://localhost:{port}/admin/", headers=headers)
@@ -200,7 +200,7 @@ def test_invalid_ip_format():
 
 def test_quiz_page_not_restricted():
     """Test that the main quiz page is NOT restricted (public access)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Test from public IP - quiz page should still be accessible
         headers = {"X-Forwarded-For": "8.8.8.8"}
         response = requests.get(f"http://localhost:{port}/", headers=headers)
@@ -212,7 +212,7 @@ def test_quiz_page_not_restricted():
 
 def test_admin_api_from_local_ip():
     """Test admin API access from local IP."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
 
         # Should allow access from localhost
@@ -223,7 +223,7 @@ def test_admin_api_from_local_ip():
 
 def test_admin_api_from_public_ip():
     """Test admin API access from public IP (should be blocked)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Even with valid key in body, should be blocked by network check
         headers = {"X-Forwarded-For": "8.8.8.8"}
         response = requests.post(
@@ -239,7 +239,7 @@ def test_admin_api_from_public_ip():
 
 def test_admin_list_quizzes_from_public_ip():
     """Test admin list quizzes API from public IP (should be blocked)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         headers = {"X-Forwarded-For": "1.1.1.1"}
         response = requests.get(f"http://localhost:{port}/api/admin/list-quizzes", headers=headers)
 
@@ -251,7 +251,7 @@ def test_admin_list_quizzes_from_public_ip():
 
 def test_admin_approve_user_from_public_ip():
     """Test admin approve user API from public IP (should be blocked)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         headers = {"X-Forwarded-For": "93.184.216.34"}
         response = requests.put(
             f"http://localhost:{port}/api/admin/approve-user", headers=headers, json={"user_id": "123456"}

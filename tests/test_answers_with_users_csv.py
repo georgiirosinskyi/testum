@@ -2,7 +2,7 @@
 Tests for the extra answers_with_users CSV (per-answer rows enriched with user info).
 
 This optional third CSV is generated when ``extra_answers_with_users_csv: true``
-is set in the top-level WebQuiz config. It writes one row per submitted answer,
+is set in the top-level Testum config. It writes one row per submitted answer,
 with ``user_id``, ``username`` and any configured registration fields prepended
 to the standard answers columns.
 """
@@ -14,7 +14,7 @@ import time
 import pytest
 import requests
 
-from tests.conftest import custom_webquiz_server, latest_run_dir
+from tests.conftest import custom_testum_server, latest_run_dir
 
 QUIZ_DATA = {
     "title": "Answers-with-users CSV Quiz",
@@ -57,7 +57,7 @@ def _submit_all(base_url, user_id, answers):
 
 def test_answers_with_users_csv_not_created_when_disabled():
     """By default, no .answers_with_users.csv file is generated."""
-    with custom_webquiz_server(quizzes={"default.yaml": QUIZ_DATA}) as (_, port):
+    with custom_testum_server(quizzes={"default.yaml": QUIZ_DATA}) as (_, port):
         base_url = f"http://localhost:{port}"
         csv_dir = latest_run_dir(port)
 
@@ -81,7 +81,7 @@ def test_answers_with_users_csv_not_created_when_disabled():
 def test_answers_with_users_csv_created_when_enabled():
     """With ``extra_answers_with_users_csv: true``, a .answers_with_users.csv file is generated."""
     config = {"extra_answers_with_users_csv": True}
-    with custom_webquiz_server(config=config, quizzes={"default.yaml": QUIZ_DATA}) as (_, port):
+    with custom_testum_server(config=config, quizzes={"default.yaml": QUIZ_DATA}) as (_, port):
         base_url = f"http://localhost:{port}"
         csv_dir = latest_run_dir(port)
 
@@ -123,7 +123,7 @@ def test_answers_with_users_csv_includes_registration_fields():
         "extra_answers_with_users_csv": True,
         "registration": {"fields": ["School", "Grade Level"]},
     }
-    with custom_webquiz_server(config=config, quizzes={"default.yaml": QUIZ_DATA}) as (_, port):
+    with custom_testum_server(config=config, quizzes={"default.yaml": QUIZ_DATA}) as (_, port):
         base_url = f"http://localhost:{port}"
         csv_dir = latest_run_dir(port)
 
@@ -165,7 +165,7 @@ def test_answers_with_users_csv_includes_registration_fields():
 def test_answers_with_users_csv_appends_across_flushes():
     """A second batch of answers is appended (not overwritten) to the extra CSV."""
     config = {"extra_answers_with_users_csv": True}
-    with custom_webquiz_server(config=config, quizzes={"default.yaml": QUIZ_DATA}) as (_, port):
+    with custom_testum_server(config=config, quizzes={"default.yaml": QUIZ_DATA}) as (_, port):
         base_url = f"http://localhost:{port}"
         csv_dir = latest_run_dir(port)
 
@@ -199,7 +199,7 @@ def test_answers_with_users_csv_config_validation_rejects_non_bool():
     """Saving a config with a non-boolean extra_answers_with_users_csv via admin API returns 400."""
     from tests.conftest import get_admin_session
 
-    with custom_webquiz_server(quizzes={"default.yaml": QUIZ_DATA}) as (_, port):
+    with custom_testum_server(quizzes={"default.yaml": QUIZ_DATA}) as (_, port):
         base_url = f"http://localhost:{port}"
         cookies = get_admin_session(port)
 

@@ -17,7 +17,7 @@ from pathlib import Path
 import requests
 from websockets.sync.client import connect
 
-from conftest import custom_webquiz_server, get_admin_session, get_page_data
+from conftest import custom_testum_server, get_admin_session, get_page_data
 
 SNAPSHOTS_DIR = Path(__file__).parent / "snapshots"
 
@@ -179,7 +179,7 @@ def test_run_with_approval_and_all_question_types(temp_dir):
         "registration": {"approve": True, "fields": ["Клас", "Номер школи"], "field_options": {"Клас": ["9", "10"]}},
         "extra_answers_with_users_csv": True,
     }
-    with custom_webquiz_server(config=config, quizzes={"grade 9/full.yaml": FULL_QUIZ}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"grade 9/full.yaml": FULL_QUIZ}) as (proc, port):
         run = Recorder(port)  # The only quiz is selected at the start
         run.page()
 
@@ -251,7 +251,7 @@ HIDDEN_QUIZ = {
 def test_hidden_answers_and_quiz_switch(temp_dir):
     config = {"language": "en"}
     quizzes = {"hidden.yaml": HIDDEN_QUIZ, "other.yaml": {"title": "Other", "questions": HIDDEN_QUIZ["questions"][:1]}}
-    with custom_webquiz_server(config=config, quizzes=quizzes) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quizzes) as (proc, port):
         run = Recorder(port)
         run.call("select the quiz", "POST", "/api/admin/switch-quiz", {"quiz_filename": "hidden.yaml"}, admin=True)
         run.page()

@@ -25,7 +25,7 @@ export function ProjectorPage({ url, quizTitle }: { url?: string | null; quizTit
   const qrSize = Math.round(Math.max(160, Math.min(height * 0.45, width * 0.8)));
 
   useEffect(() => {
-    document.title = `${t("projector.title")} · WebQuiz`;
+    document.title = `${t("projector.title")} · Testum`;
     const update = () => setFullscreen(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", update);
     return () => document.removeEventListener("fullscreenchange", update);

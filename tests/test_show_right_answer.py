@@ -3,7 +3,7 @@ import yaml
 import requests
 import json
 from pathlib import Path
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def test_show_right_answer_true_explicit():
@@ -16,7 +16,7 @@ def test_show_right_answer_true_explicit():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register a user
         register_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert register_response.status_code == 200
@@ -62,7 +62,7 @@ def test_show_right_answer_false():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register a user
         register_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert register_response.status_code == 200
@@ -107,7 +107,7 @@ def test_show_right_answer_correct_answers_not_leaked():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register a user
         register_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert register_response.status_code == 200
@@ -140,7 +140,7 @@ def test_show_right_answer_multiple_questions():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register a user
         register_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert register_response.status_code == 200
@@ -191,7 +191,7 @@ def test_show_right_answer_admin_quiz_update():
 
     quizzes = {"update_test.yaml": original_quiz}
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         updated_quiz_data = {
             "title": "Updated Quiz",
             "show_right_answer": False,  # Changed to false

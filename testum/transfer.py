@@ -1,4 +1,4 @@
-"""File transfer between WebQuiz servers through the SSH tunnel server
+"""File transfer between Testum servers through the SSH tunnel server
 
 Servers connected to the same tunnel server (one SSH user, one socket
 directory) reach each other at "{base_url}/{socket name}/". The transfer is
@@ -222,7 +222,7 @@ def rewrite_quiz_media(quiz_path: str, renamed: Dict[Tuple[str, str], str]) -> b
 
 
 class TransferManager:
-    """Keeps outgoing offers and incoming requests of one WebQuiz server"""
+    """Keeps outgoing offers and incoming requests of one Testum server"""
 
     def __init__(
         self,

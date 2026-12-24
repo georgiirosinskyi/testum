@@ -16,7 +16,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-from conftest import custom_webquiz_server
+from conftest import custom_testum_server
 from selenium_helpers import (
     skip_if_selenium_disabled,
     browser,
@@ -53,7 +53,7 @@ def test_multiple_choice_renders_options(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         # Verify options are rendered
@@ -74,7 +74,7 @@ def test_single_choice_renders_options(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         # Verify options are rendered
@@ -101,7 +101,7 @@ def test_select_multiple_options_and_submit(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -133,7 +133,7 @@ def test_unselect_and_reselect_options(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -167,7 +167,7 @@ def test_multiple_choice_hint_displayed(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         # Check for multiple choice hint
@@ -196,7 +196,7 @@ def test_submit_all_correct_checkboxes(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -239,7 +239,7 @@ def test_submit_partial_correct_fails(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -278,7 +278,7 @@ def test_submit_with_one_wrong_checkbox_fails(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -310,7 +310,7 @@ def test_submit_empty_multiple_choice_blocked(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         # Do not select any checkbox
@@ -330,7 +330,7 @@ def test_submit_button_enables_after_checkbox_selection(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         submit_button = browser.find_element(By.ID, "submit-answer-btn")
@@ -369,7 +369,7 @@ def test_multiple_submissions_different_questions(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         # Question 1: Single answer (radio buttons)
@@ -418,7 +418,7 @@ def test_correct_checkboxes_turn_green(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -449,7 +449,7 @@ def test_incorrect_checkbox_turns_red(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -481,7 +481,7 @@ def test_missed_correct_answer_highlighted(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -509,7 +509,7 @@ def test_no_feedback_when_show_right_answer_false(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -536,7 +536,7 @@ def test_checkboxes_disabled_after_submit(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -573,7 +573,7 @@ def test_min_correct_hint_shows_requirement(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         # Check for min_correct hint
@@ -601,7 +601,7 @@ def test_min_correct_submit_exact_minimum(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -635,7 +635,7 @@ def test_min_correct_submit_more_than_minimum(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -671,7 +671,7 @@ def test_min_correct_submit_less_than_minimum_fails(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         options = find_options(browser)
@@ -716,7 +716,7 @@ def test_complete_all_multiple_choice_quiz(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "CompleteJourney")
 
         # Q1: Answer correctly
@@ -761,7 +761,7 @@ def test_mixed_single_and_multiple_choice_quiz(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "MixedQuiz")
 
         # Q1: Radio buttons
@@ -797,7 +797,7 @@ def test_perfect_score_multiple_choice(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "PerfectScore")
 
         # Q1: Correct
@@ -833,7 +833,7 @@ def test_zero_score_multiple_choice(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "ZeroScore")
 
         # Q1: Select wrong answers
@@ -869,7 +869,7 @@ def test_partial_score_mixed_quiz(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "PartialScore")
 
         # Q1: Correct
@@ -921,7 +921,7 @@ def test_results_show_multiple_answers_with_pipe(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "PipeTest")
 
         options = find_options(browser)
@@ -960,7 +960,7 @@ def test_results_show_correct_answers_multiple_choice(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "CorrectAnswers")
 
         # Submit wrong answers
@@ -991,7 +991,7 @@ def test_results_checkmark_and_x_for_multiple_choice(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "CheckmarkTest")
 
         # Q1: Correct
@@ -1030,7 +1030,7 @@ def test_results_table_displays_all_questions(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "ResultsTable")
 
         # Q1: Single
@@ -1075,7 +1075,7 @@ def test_continue_button_works_multiple_choice(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "Continue")
 
         # Answer Q1
@@ -1110,7 +1110,7 @@ def test_many_checkboxes_all_visible(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "ManyOptions")
 
         options = find_options(browser)
@@ -1133,7 +1133,7 @@ def test_select_all_options_when_all_correct(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "AllCorrect")
 
         options = find_options(browser)
@@ -1161,7 +1161,7 @@ def test_rapid_option_clicking_stable(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port, "RapidClick")
 
         options = find_options(browser)

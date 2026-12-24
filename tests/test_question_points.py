@@ -7,7 +7,7 @@ import requests
 import time
 import csv
 import os
-from tests.conftest import custom_webquiz_server, get_admin_session
+from tests.conftest import custom_testum_server, get_admin_session
 
 
 @pytest.fixture
@@ -38,7 +38,7 @@ def points_server():
 
     quizzes = {"default.yaml": quiz_data}
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         yield proc, port
 
 
@@ -56,7 +56,7 @@ def default_points_server():
 
     quizzes = {"default.yaml": quiz_data}
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         yield proc, port
 
 
@@ -255,7 +255,7 @@ class TestPointsWithRandomization:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             yield proc, port
 
     def test_points_with_randomized_order(self, randomized_points_server):

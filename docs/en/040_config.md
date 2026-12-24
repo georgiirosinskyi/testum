@@ -59,12 +59,12 @@ server:
   Use `"0.0.0.0"` if other devices on your local network will be connecting to the quiz.
 - **port** — the port on which the server runs.
   By default, `8080` is used. If this port is occupied, you can change it to another, such as `8000`.
-  You can also set it on the command line with `webquiz --port 8000`, which overrides the config file.
+  You can also set it on the command line with `testum --port 8000`, which overrides the config file.
 - **include_ipv6** — whether to include IPv6 addresses in the network interfaces list.
   Default is `false`. If set to `true`, IPv6 addresses will be shown in the list of URLs for accessing from other devices.
 - **url_format** — URL format for displaying in the admin panel.
   Default is `"http://{IP}:{PORT}/"`. Use placeholders `{IP}` and `{PORT}`.
-  Example for reverse proxy: `"http://{IP}/webquiz/"`
+  Example for reverse proxy: `"http://{IP}/testum/"`
 
 ---
 
@@ -143,7 +143,7 @@ This section defines how users register before taking quizzes.
 - **approve**
   If set to `true`, the user will not be able to start the quiz immediately after filling out the form — their request will be added to a waiting list, and the administrator must approve it manually. Until then the user can correct the name and the other fields: a click on the name at the top of the page (with the ✎ icon) opens a dialog (**Save changes**); the administrator sees the new data right away. Once the administrator approves the user, the data can no longer be changed and an open dialog closes by itself.
   If the value is `false`, the user can start the quiz immediately after registration.
-  The `webquiz.yaml` the server creates on the first start has `approve: true`; without this line in the file it is `false`.
+  The `testum.yaml` the server creates on the first start has `approve: true`; without this line in the file it is `false`.
 
 - **username_label**
   Customizes the label text for the username input field in the registration form.
@@ -245,10 +245,10 @@ The `tunnel` section allows you to configure an SSH tunnel for public access to 
 **Parameters:**
 
 - **server** — domain name or IP address of the tunnel server (e.g., `"tunnel.example.com"`).
-  This is the server that provides public access to your local WebQuiz instance.
+  This is the server that provides public access to your local Testum instance.
 
 - **public_key** — path to the SSH public key file.
-  If the file doesn't exist, WebQuiz will automatically generate an ED25519 key pair.
+  If the file doesn't exist, Testum will automatically generate an ED25519 key pair.
   Example: `"keys/id_ed25519.pub"`
 
 - **private_key** — path to the SSH private key file.
@@ -264,14 +264,14 @@ The `tunnel` section allows you to configure an SSH tunnel for public access to 
   Example: `"my-quiz-socket"`
 
 - **config** (optional subsection) — local tunnel configuration.
-  If provided, WebQuiz will use this configuration instead of fetching from the server.
+  If provided, Testum will use this configuration instead of fetching from the server.
   - **username** — SSH user for tunnel server connection
   - **socket_directory** — directory on server for Unix domain sockets
   - **base_url** — base URL for tunnel access (e.g., `"https://tunnel.example.com/tests"`)
 
 **How it works:**
 
-1. **Automatic key generation**: If keys are missing, WebQuiz automatically creates an ED25519 key pair without a passphrase.
+1. **Automatic key generation**: If keys are missing, Testum automatically creates an ED25519 key pair without a passphrase.
 
 2. **Admin panel control**: Open the administrative panel to view the tunnel status.
 
@@ -281,7 +281,7 @@ The `tunnel` section allows you to configure an SSH tunnel for public access to 
 
 5. **Public URL**: Once connected, a public URL will be displayed (e.g., `https://tunnel.example.com/tests/a3f7b2/`).
 
-6. **Auto-reconnect**: If the connection drops, WebQuiz automatically attempts to restore it.
+6. **Auto-reconnect**: If the connection drops, Testum automatically attempts to restore it.
 
 **Server requirements:**
 - The tunnel server must support Unix domain socket forwarding

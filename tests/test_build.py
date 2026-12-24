@@ -1,8 +1,8 @@
-"""Tests for the PyInstaller command of webquiz/build.py."""
+"""Tests for the PyInstaller command of testum/build.py."""
 
 from unittest.mock import patch
 
-from webquiz import build
+from testum import build
 
 
 def test_binary_includes_all_asyncssh_modules():

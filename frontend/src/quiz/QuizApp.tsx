@@ -150,7 +150,7 @@ export function QuizApp({ page }: { page: QuizPageData }) {
             </div>
           </Section>
         </Card>
-        <div className="page-footer">WebQuiz v{version}</div>
+        <div className="page-footer">Testum v{version}</div>
       </main>
     </>
   );

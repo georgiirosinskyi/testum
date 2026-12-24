@@ -10,7 +10,7 @@ import requests
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 from selenium_helpers import (
     skip_if_selenium_disabled,
     browser,
@@ -65,7 +65,7 @@ def quiz_content(port):
 
 @skip_if_selenium_disabled
 def test_points_input_accepts_decimal_values(browser):
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "default.yaml")
         field = set_points(browser, 0, "0.25")
@@ -74,7 +74,7 @@ def test_points_input_accepts_decimal_values(browser):
 
 @skip_if_selenium_disabled
 def test_editor_saves_decimal_points(browser):
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "default.yaml")
         set_points(browser, 0, "0.5")
@@ -98,7 +98,7 @@ def test_decimal_points_reload_into_editor(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz) as (proc, port):
+    with custom_testum_server(quizzes=quiz) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "default.yaml")
         values = [points_input(browser, i).get_attribute("value") for i in range(2)]
@@ -108,7 +108,7 @@ def test_decimal_points_reload_into_editor(browser):
 @skip_if_selenium_disabled
 def test_more_than_two_decimals_shows_error(browser):
     """Typing 0.255 is refused with a message instead of being rounded silently."""
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "default.yaml")
         set_points(browser, 0, "0.255")
@@ -124,7 +124,7 @@ def test_more_than_two_decimals_shows_error(browser):
 
 @skip_if_selenium_disabled
 def test_zero_points_shows_error(browser):
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "default.yaml")
         set_points(browser, 0, "0")
@@ -138,7 +138,7 @@ def test_zero_points_shows_error(browser):
 
 @skip_if_selenium_disabled
 def test_two_decimals_still_saves(browser):
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "default.yaml")
         set_points(browser, 0, "0.25")

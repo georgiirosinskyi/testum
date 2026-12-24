@@ -18,7 +18,7 @@ import yaml
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 from selenium_helpers import (
     skip_if_selenium_disabled,
     browser,
@@ -59,7 +59,7 @@ def test_questions_collapsed_when_editing_quiz(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "test_quiz.yaml")
 
@@ -79,7 +79,7 @@ def test_click_header_toggles_collapse(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "test_quiz.yaml")
 
@@ -101,7 +101,7 @@ def test_new_question_is_expanded(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "test_quiz.yaml")
 
@@ -138,7 +138,7 @@ def test_header_shows_number_preview_and_indicators(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "test_quiz.yaml")
         items = question_items(browser)
@@ -157,7 +157,7 @@ def test_header_shows_number_preview_and_indicators(temp_dir, browser):
 
 @skip_if_selenium_disabled
 def test_save_and_continue_keeps_editor_open(temp_dir, browser):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         admin_login(browser, port)
         click_js(browser, browser.find_element(By.CSS_SELECTOR, '[data-testid="create-btn"]'))
         wait_for_modal(browser)
@@ -201,7 +201,7 @@ def test_save_and_continue_in_edit_mode(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "test_quiz.yaml")
 
@@ -229,7 +229,7 @@ def test_editor_keeps_settings_it_does_not_show(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         admin_login(browser, port)
         open_quiz_editor(browser, "test_quiz.yaml")
         assert browser.find_element(By.ID, "time-limit").get_attribute("value") == "300"
@@ -279,7 +279,7 @@ def fill_new_quiz(browser, name):
 @skip_if_selenium_disabled
 def test_create_folder_and_a_quiz_in_it(temp_dir, browser):
     """A new folder becomes the selected one; a new quiz goes into it and the name field takes the name alone"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         admin_login(browser, port)
         folder_row(browser, "")
         assert target_folder(browser) == "quizzes/"
@@ -300,7 +300,7 @@ def test_create_folder_and_a_quiz_in_it(temp_dir, browser):
 
 @skip_if_selenium_disabled
 def test_subfolder_goes_into_the_clicked_folder_and_root_can_be_selected(temp_dir, browser):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         requests.post(
             f"http://localhost:{port}/api/admin/create-folder",
             cookies=get_admin_session(port),
@@ -328,7 +328,7 @@ def test_subfolder_goes_into_the_clicked_folder_and_root_can_be_selected(temp_di
 
 @skip_if_selenium_disabled
 def test_quiz_file_name_cannot_have_a_folder(temp_dir, browser):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         admin_login(browser, port)
         fill_new_quiz(browser, "grade5/math")
         click_js(browser, browser.find_element(By.CSS_SELECTOR, '[data-testid="save-quiz"]'))
@@ -342,7 +342,7 @@ def test_quiz_file_name_cannot_have_a_folder(temp_dir, browser):
 @skip_if_selenium_disabled
 def test_rename_and_delete_a_folder(temp_dir, browser):
     """Edit and Delete work on a selected folder: it is renamed with its quizzes, then deleted (not quizzes/ itself)"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         requests.post(
             f"http://localhost:{port}/api/admin/create-quiz",
             cookies=get_admin_session(port),

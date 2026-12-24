@@ -10,7 +10,7 @@ import re
 import pytest
 import requests
 
-from conftest import custom_webquiz_server, get_admin_session, get_page_data
+from conftest import custom_testum_server, get_admin_session, get_page_data
 
 QUIZ_A = {
     "title": "Quiz A",
@@ -49,20 +49,20 @@ def switch(port, cookies, filename):
 
 
 def test_page_embeds_current_quiz_version(temp_dir):
-    with custom_webquiz_server(quizzes={"default.yaml": QUIZ_A, "b.yaml": QUIZ_B}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": QUIZ_A, "b.yaml": QUIZ_B}) as (proc, port):
         version = page_version(port)
         assert len(version) == 16
         assert current_version(port) == version
 
 
 def test_quiz_page_is_not_cached(temp_dir):
-    with custom_webquiz_server(quizzes={"default.yaml": QUIZ_A}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": QUIZ_A}) as (proc, port):
         response = requests.get(f"http://localhost:{port}/")
         assert response.headers.get("Cache-Control") == "no-cache"
 
 
 def test_switch_and_restart_change_version(temp_dir):
-    with custom_webquiz_server(quizzes={"default.yaml": QUIZ_A, "b.yaml": QUIZ_B}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": QUIZ_A, "b.yaml": QUIZ_B}) as (proc, port):
         cookies = get_admin_session(port)
         first = current_version(port)
 
@@ -91,7 +91,7 @@ def test_switch_and_restart_change_version(temp_dir):
 )
 def test_requests_from_old_quiz_page_are_refused(temp_dir, method, path, body):
     """After a switch, a page of the old quiz must not register or answer in the new quiz."""
-    with custom_webquiz_server(quizzes={"default.yaml": QUIZ_A, "b.yaml": QUIZ_B}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": QUIZ_A, "b.yaml": QUIZ_B}) as (proc, port):
         cookies = get_admin_session(port)
         old_version = page_version(port)
         switch(port, cookies, "b.yaml")
@@ -119,7 +119,7 @@ def test_requests_from_old_quiz_page_are_refused(temp_dir, method, path, body):
 
 def test_old_page_answer_not_stored_for_new_quiz(temp_dir):
     """The original problem: an old page answered question 1 of quiz A, the server stored it for quiz B."""
-    with custom_webquiz_server(quizzes={"default.yaml": QUIZ_A, "b.yaml": QUIZ_B}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": QUIZ_A, "b.yaml": QUIZ_B}) as (proc, port):
         cookies = get_admin_session(port)
         old_version = page_version(port)
         switch(port, cookies, "b.yaml")
@@ -139,7 +139,7 @@ def test_old_page_answer_not_stored_for_new_quiz(temp_dir):
 
 def test_current_version_and_no_version_accepted(temp_dir):
     """Requests with the current version, and API clients that send no version, work as before."""
-    with custom_webquiz_server(quizzes={"default.yaml": QUIZ_A}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": QUIZ_A}) as (proc, port):
         version = current_version(port)
         response = requests.post(
             f"http://localhost:{port}/api/register", json={"username": "a"}, params={"quiz_version": version}
@@ -158,7 +158,7 @@ def test_current_version_and_no_version_accepted(temp_dir):
 
 
 def test_admin_and_other_endpoints_ignore_quiz_version(temp_dir):
-    with custom_webquiz_server(quizzes={"default.yaml": QUIZ_A}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": QUIZ_A}) as (proc, port):
         cookies = get_admin_session(port)
         response = requests.get(
             f"http://localhost:{port}/api/admin/list-quizzes", params={"quiz_version": "stale"}, cookies=cookies
@@ -168,7 +168,7 @@ def test_admin_and_other_endpoints_ignore_quiz_version(temp_dir):
 
 def test_quiz_page_reload_logic_present(temp_dir):
     """The page script sends quiz_version and polls api/quiz-version (logic tested in frontend/src/quiz/connection.test.ts)."""
-    with custom_webquiz_server(quizzes={"default.yaml": QUIZ_A}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": QUIZ_A}) as (proc, port):
         html = requests.get(f"http://localhost:{port}/").text
         script = re.search(r'src="(ui/assets/quiz-[^"]+\.js)"', html).group(1)
         js = requests.get(f"http://localhost:{port}/{script}").text
@@ -178,7 +178,7 @@ def test_quiz_page_reload_logic_present(temp_dir):
 
 def test_selection_page_waits_for_quiz(temp_dir):
     """With several quizzes and no default, students see a waiting page that reloads once a quiz is selected."""
-    with custom_webquiz_server(quizzes={"a.yaml": QUIZ_A, "b.yaml": QUIZ_B}) as (proc, port):
+    with custom_testum_server(quizzes={"a.yaml": QUIZ_A, "b.yaml": QUIZ_B}) as (proc, port):
         assert current_version(port) is None
         html = requests.get(f"http://localhost:{port}/").text
         assert "api/quiz-version" in html

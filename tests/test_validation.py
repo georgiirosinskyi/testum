@@ -2,7 +2,7 @@
 
 import pytest
 
-from webquiz.validation import validate_config_data, validate_quiz_data
+from testum.validation import validate_config_data, validate_quiz_data
 
 
 def t(key, **params):

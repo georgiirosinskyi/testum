@@ -19,7 +19,7 @@ export const uk = {
   "plural.quizzes": "{n} тест|{n} тести|{n} тестів|{n} тесту",
 
   // Login
-  "auth.title": "🔧 Панель адміністратора WebQuiz",
+  "auth.title": "🔧 Панель адміністратора Testum",
   "auth.master_key": "Ключ адміністратора",
   "auth.placeholder": "Введіть ключ",
   "auth.login": "Увійти",

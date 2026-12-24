@@ -12,7 +12,7 @@ import time
 
 import requests
 
-from conftest import custom_webquiz_server, get_admin_session, get_page_data, latest_run_dir
+from conftest import custom_testum_server, get_admin_session, get_page_data, latest_run_dir
 
 FOUR_QUESTIONS = {
     "title": "Fork Quiz",
@@ -60,7 +60,7 @@ def verify(port, user_id):
 
 
 def test_register_returns_time_limit_and_skip_settings(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz(time_limit=120, allow_skip_questions=True)}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz(time_limit=120, allow_skip_questions=True)}) as (proc, port):
         data = register(port)
         assert data["time_limit"] == 120
         assert data["allow_skip_questions"] is True
@@ -70,7 +70,7 @@ def test_register_returns_time_limit_and_skip_settings(temp_dir):
 def test_questions_can_be_answered_in_any_order(temp_dir):
     """Navigation lets a student answer questions out of order, also with randomization."""
     for settings in ({}, {"randomize_questions": True}):
-        with custom_webquiz_server(quizzes={"quiz.yaml": quiz(**settings)}) as (proc, port):
+        with custom_testum_server(quizzes={"quiz.yaml": quiz(**settings)}) as (proc, port):
             user_id = register(port)["user_id"]
             for question_id in (3, 1, 4, 2):
                 response = submit(port, user_id, question_id, 0)
@@ -86,7 +86,7 @@ def test_questions_can_be_answered_in_any_order(temp_dir):
 
 
 def test_answered_question_cannot_be_answered_again(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
         user_id = register(port)["user_id"]
         assert submit(port, user_id, 2, 1).status_code == 200
         assert submit(port, user_id, 2, 0).status_code == 409
@@ -94,7 +94,7 @@ def test_answered_question_cannot_be_answered_again(temp_dir):
 
 
 def test_skip_forbidden_by_default(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
         user_id = register(port)["user_id"]
         response = skip(port, user_id, 1)
         assert response.status_code == 403
@@ -102,13 +102,13 @@ def test_skip_forbidden_by_default(temp_dir):
 
 
 def test_skip_message_translated_to_english(temp_dir):
-    with custom_webquiz_server(config={"language": "en"}, quizzes={"quiz.yaml": quiz()}) as (proc, port):
+    with custom_testum_server(config={"language": "en"}, quizzes={"quiz.yaml": quiz()}) as (proc, port):
         user_id = register(port)["user_id"]
         assert skip(port, user_id, 1).json()["error"] == "Skipping questions is not allowed"
 
 
 def test_skipped_question_can_be_answered_later(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz(allow_skip_questions=True)}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz(allow_skip_questions=True)}) as (proc, port):
         user_id = register(port)["user_id"]
 
         assert skip(port, user_id, 1).status_code == 200
@@ -125,7 +125,7 @@ def test_skipped_question_can_be_answered_later(temp_dir):
 
 
 def test_finish_by_timeout_fills_unanswered_questions(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz(time_limit=60)}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz(time_limit=60)}) as (proc, port):
         user_id = register(port)["user_id"]
         assert submit(port, user_id, 1, 0).status_code == 200  # correct
         assert submit(port, user_id, 3, 1).status_code == 200  # wrong
@@ -153,7 +153,7 @@ def test_finish_by_timeout_fills_unanswered_questions(temp_dir):
 def test_default_marks(temp_dir):
     cases = [((0, 1, 0, 1), 5), ((0, 1, 0, 0), 3), ((1, 0, 1, 0), 2)]
     for answers, expected_mark in cases:
-        with custom_webquiz_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
+        with custom_testum_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
             user_id = register(port)["user_id"]
             for question_id, answer in enumerate(answers, start=1):
                 assert submit(port, user_id, question_id, answer).status_code == 200
@@ -162,7 +162,7 @@ def test_default_marks(temp_dir):
 
 def test_custom_marks(temp_dir):
     marks = [{"grade": 12, "min_score": 75}, {"grade": 6, "min_score": 50}]
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz(marks=marks)}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz(marks=marks)}) as (proc, port):
         user_id = register(port)["user_id"]
         for question_id, answer in enumerate((0, 1, 0, 0), start=1):  # 3 of 4 correct = 75%
             assert submit(port, user_id, question_id, answer).status_code == 200
@@ -170,7 +170,7 @@ def test_custom_marks(temp_dir):
 
 
 def test_csv_files_use_localized_format(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
         user_id = register(port, username="Іваненко")["user_id"]
         for question_id, answer in enumerate((0, 1, 0, 0), start=1):
             assert submit(port, user_id, question_id, answer).status_code == 200
@@ -217,7 +217,7 @@ def test_csv_files_use_localized_format(temp_dir):
 
 def test_quizzes_found_in_subfolders(temp_dir):
     quizzes = {"main.yaml": quiz(title="Main")}
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         sub_dir = os.path.join(f"quizzes_{port}", "grade5")
         os.makedirs(sub_dir)
         with open(os.path.join(sub_dir, "math.yaml"), "w", encoding="utf-8") as f:
@@ -262,7 +262,7 @@ def test_quizzes_found_in_subfolders(temp_dir):
 
 
 def test_quiz_paths_outside_quizzes_dir_rejected(temp_dir):
-    with custom_webquiz_server(quizzes={"main.yaml": quiz()}) as (proc, port):
+    with custom_testum_server(quizzes={"main.yaml": quiz()}) as (proc, port):
         cookies = get_admin_session(port)
         base = f"http://localhost:{port}"
         with open("outside.yaml", "w", encoding="utf-8") as f:
@@ -278,7 +278,7 @@ def test_quiz_paths_outside_quizzes_dir_rejected(temp_dir):
 
 
 def test_quiz_page_has_fork_elements(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
         # The elements are rendered by the page script (frontend/src/quiz/QuizApp.tsx)
         html = requests.get(f"http://localhost:{port}/").text
         script = re.search(r'src="(ui/assets/quiz-[^"]+\.js)"', html).group(1)
@@ -292,13 +292,13 @@ def test_quiz_page_has_fork_elements(temp_dir):
         assert "img/background.png" not in js
         assert get_page_data(html)["page"]["background"]["color"].startswith("#")
 
-    with custom_webquiz_server(config={"language": "en"}, quizzes={"quiz.yaml": quiz()}) as (proc, port):
+    with custom_testum_server(config={"language": "en"}, quizzes={"quiz.yaml": quiz()}) as (proc, port):
         html = requests.get(f"http://localhost:{port}/").text
         assert get_page_data(html)["page"]["translations"]["skip_question"] == "Skip question"
 
 
 def test_pages_have_only_light_theme(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
         cookies = get_admin_session(port)
         for path in ["/", "/admin/", "/files/"]:
             response = requests.get(f"http://localhost:{port}{path}", cookies=cookies)
@@ -310,7 +310,7 @@ def test_pages_have_only_light_theme(temp_dir):
 
 
 def test_corner_images_served(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
         for name in ("top-left.png", "top-right.png"):
             response = requests.get(f"http://localhost:{port}/img/{name}")
             assert response.status_code == 200, name
@@ -345,7 +345,7 @@ MIXED_QUESTIONS = {
 
 def test_verify_returns_state_for_page_reload(temp_dir):
     """After a reload the page needs the timer, skip permission and answered/skipped questions."""
-    with custom_webquiz_server(quizzes={"quiz.yaml": MIXED_QUESTIONS}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": MIXED_QUESTIONS}) as (proc, port):
         user_id = register(port)["user_id"]
         assert submit(port, user_id, 1, 1).status_code == 200
         assert skip(port, user_id, 2).status_code == 200
@@ -364,7 +364,7 @@ def test_verify_returns_state_for_page_reload(temp_dir):
 
 
 def test_verify_without_time_limit(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
         data = verify(port, register(port)["user_id"])
         assert data["remaining_seconds"] is None
         assert not data["time_limit"]
@@ -372,7 +372,7 @@ def test_verify_without_time_limit(temp_dir):
 
 
 def test_answered_question_cannot_be_skipped(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz(allow_skip_questions=True)}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz(allow_skip_questions=True)}) as (proc, port):
         user_id = register(port)["user_id"]
         assert submit(port, user_id, 1, 0).status_code == 200
         assert skip(port, user_id, 1).status_code == 409
@@ -383,7 +383,7 @@ def test_time_limit_enforced_by_server(temp_dir):
 
     The page may be closed or its timer delayed, so the server has to enforce the limit.
     """
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz(time_limit=1, allow_skip_questions=True)}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz(time_limit=1, allow_skip_questions=True)}) as (proc, port):
         late_user = register(port, username="late")["user_id"]
         away_user = register(port, username="away")["user_id"]
         assert submit(port, late_user, 1, 0).status_code == 200
@@ -409,7 +409,7 @@ def test_time_limit_enforced_by_server(temp_dir):
 
 def test_finish_after_completion_keeps_results(temp_dir):
     """A late timeout request must not move the finish time of a completed test."""
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz(time_limit=600)}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz(time_limit=600)}) as (proc, port):
         user_id = register(port)["user_id"]
         for question_id in (1, 2, 3, 4):
             assert submit(port, user_id, question_id, 0).status_code == 200
@@ -423,7 +423,7 @@ def test_finish_after_completion_keeps_results(temp_dir):
 
 
 def test_finish_test_validation(temp_dir):
-    with custom_webquiz_server(
+    with custom_testum_server(
         config={"registration": {"approve": True}}, quizzes={"quiz.yaml": quiz(time_limit=60)}
     ) as (proc, port):
         user_id = register(port)["user_id"]
@@ -432,7 +432,7 @@ def test_finish_test_validation(temp_dir):
         response = requests.post(f"http://localhost:{port}/api/finish-test", json={"user_id": "000000"})
         assert response.status_code == 404
 
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
         user_id = register(port)["user_id"]
         # The reason is optional
         response = requests.post(f"http://localhost:{port}/api/finish-test", json={"user_id": user_id})
@@ -441,7 +441,7 @@ def test_finish_test_validation(temp_dir):
 
 
 def test_total_time_ignores_unanswered_placeholders(temp_dir):
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz(time_limit=600)}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz(time_limit=600)}) as (proc, port):
         user_id = register(port)["user_id"]
         assert submit(port, user_id, 1, 0).status_code == 200
         assert finish(port, user_id).status_code == 200
@@ -459,7 +459,7 @@ def test_mark_uses_points(temp_dir):
             {"question": "Q4", "options": ["A", "B"], "correct_answer": 0},
         ],
     }
-    with custom_webquiz_server(quizzes={"quiz.yaml": weighted}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": weighted}) as (proc, port):
         user_id = register(port)["user_id"]
         for question_id, answer in ((1, 0), (2, 1), (3, 1), (4, 1)):
             assert submit(port, user_id, question_id, answer).status_code == 200
@@ -472,7 +472,7 @@ def test_mark_uses_points(temp_dir):
 
 def test_default_mark_and_invalid_rules(temp_dir):
     marks = [{"grade": 12, "min_score": 90}, {"grade": "bad", "min_score": "x"}, {"grade": 6}]
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz(marks=marks, default_mark=1)}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz(marks=marks, default_mark=1)}) as (proc, port):
         user_id = register(port)["user_id"]
         for question_id in (1, 2, 3, 4):
             assert submit(port, user_id, question_id, 0).status_code == 200  # 2 of 4 correct
@@ -481,7 +481,7 @@ def test_default_mark_and_invalid_rules(temp_dir):
 
 def test_question_time_follows_shown_question(temp_dir):
     """Time spent on another question before navigating away is not counted for the answered one."""
-    with custom_webquiz_server(quizzes={"quiz.yaml": quiz(allow_skip_questions=True)}) as (proc, port):
+    with custom_testum_server(quizzes={"quiz.yaml": quiz(allow_skip_questions=True)}) as (proc, port):
         user_id = register(port)["user_id"]
         assert question_start(port, user_id, 1).status_code == 200
         time.sleep(1.5)  # on question 1

@@ -13,7 +13,7 @@ import csv
 import os
 import glob
 import time
-from tests.conftest import custom_webquiz_server, get_admin_session
+from tests.conftest import custom_testum_server, get_admin_session
 
 
 @pytest.fixture
@@ -29,7 +29,7 @@ def decimal_points_server():
         ],
     }
 
-    with custom_webquiz_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
         yield proc, port
 
 
@@ -46,7 +46,7 @@ def inexact_points_server():
         ],
     }
 
-    with custom_webquiz_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
         yield proc, port
 
 
@@ -153,7 +153,7 @@ async def test_admin_overview_carries_decimal_points():
         ],
     }
 
-    with custom_webquiz_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
         base_url = f"http://localhost:{port}"
 
         async with websockets.connect(f"ws://localhost:{port}/ws/admin") as websocket:
@@ -186,7 +186,7 @@ class TestDecimalPointsValidation:
             "questions": [{"question": "Test?", "options": ["A", "B"], "correct_answer": 0}],
         }
 
-        with custom_webquiz_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
+        with custom_testum_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
             base_url = f"http://localhost:{port}"
             cookies = get_admin_session(port)
 
@@ -201,7 +201,7 @@ class TestDecimalPointsValidation:
             "questions": [{"question": "Test?", "options": ["A", "B"], "correct_answer": 0}],
         }
 
-        with custom_webquiz_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
+        with custom_testum_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
             base_url = f"http://localhost:{port}"
             cookies = get_admin_session(port)
 
@@ -216,7 +216,7 @@ class TestDecimalPointsValidation:
             "questions": [{"question": "Test?", "options": ["A", "B"], "correct_answer": 0}],
         }
 
-        with custom_webquiz_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
+        with custom_testum_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
             base_url = f"http://localhost:{port}"
             cookies = get_admin_session(port)
 
@@ -230,7 +230,7 @@ class TestDecimalPointsValidation:
             "questions": [{"question": "Test?", "options": ["A", "B"], "correct_answer": 0}],
         }
 
-        with custom_webquiz_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
+        with custom_testum_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
             base_url = f"http://localhost:{port}"
             cookies = get_admin_session(port)
 
@@ -257,7 +257,7 @@ class TestDecimalPointsRoundTrip:
             "questions": [{"question": "Test?", "options": ["A", "B"], "correct_answer": 0}],
         }
 
-        with custom_webquiz_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
+        with custom_testum_server(quizzes={"default.yaml": quiz_data}) as (proc, port):
             base_url = f"http://localhost:{port}"
             cookies = get_admin_session(port)
 

@@ -14,7 +14,7 @@ import aiofiles
 import yaml
 from ruamel.yaml import YAML as RuamelYAML
 
-from .config import DEFAULT_BACKGROUND_COLOR, WebQuizConfig, load_config_from_yaml
+from .config import DEFAULT_BACKGROUND_COLOR, AppConfig, load_config_from_yaml
 from .utils import read_package_resource
 
 logger = logging.getLogger(__name__)
@@ -73,20 +73,25 @@ def get_default_config_path() -> Optional[str]:
 
     Determines the appropriate location for the config file (binary directory
     or current working directory) and creates a default config file if none exists.
+    A webquiz.yaml left from the time the project was called WebQuiz is used when
+    there is no testum.yaml, so an update keeps the settings.
 
     Returns:
         Path to config file or None if creation failed
     """
     # Determine where to look for/create config file
-    binary_dir = os.environ.get("WEBQUIZ_BINARY_DIR")
-    if binary_dir:
-        config_path = Path(binary_dir) / "webquiz.yaml"
-    else:
-        config_path = Path.cwd() / "webquiz.yaml"
+    binary_dir = os.environ.get("TESTUM_BINARY_DIR")
+    config_dir = Path(binary_dir) if binary_dir else Path.cwd()
+    config_path = config_dir / "testum.yaml"
 
     # If config file exists, return it
     if config_path.exists():
         return str(config_path)
+
+    old_config_path = config_dir / "webquiz.yaml"
+    if old_config_path.exists():
+        logger.info(f"Using the config file with the old name: {old_config_path} (rename it to testum.yaml)")
+        return str(old_config_path)
 
     # Create default config file
     try:
@@ -113,7 +118,7 @@ def create_default_config_file(config_path: Path):
     logger.info(f"Created default config file: {config_path}")
 
 
-def load_config_with_overrides(config_path: Optional[str] = None, **cli_overrides) -> WebQuizConfig:
+def load_config_with_overrides(config_path: Optional[str] = None, **cli_overrides) -> AppConfig:
     """Load configuration with CLI parameter overrides.
 
     Priority: CLI parameters > environment variables > config file > defaults
@@ -123,7 +128,7 @@ def load_config_with_overrides(config_path: Optional[str] = None, **cli_override
         **cli_overrides: CLI parameters that override config file values
 
     Returns:
-        WebQuizConfig object with final merged configuration
+        AppConfig object with final merged configuration
     """
     # Use default config file if none provided
     if not config_path:
@@ -140,7 +145,7 @@ def load_config_with_overrides(config_path: Optional[str] = None, **cli_override
             config = load_config_from_yaml(config_path)
             logger.info(f"Loaded configuration from newly created: {config_path}")
     else:
-        config = WebQuizConfig()
+        config = AppConfig()
         logger.info("Using default configuration")
 
     # Apply CLI overrides
@@ -154,7 +159,7 @@ def load_config_with_overrides(config_path: Optional[str] = None, **cli_override
                 setattr(config.admin, key, value)
 
     # Environment variable override for master key
-    env_master_key = os.environ.get("WEBQUIZ_MASTER_KEY")
+    env_master_key = os.environ.get("TESTUM_MASTER_KEY")
     if env_master_key and not cli_overrides.get("master_key"):
         config.admin.master_key = env_master_key
         logger.info("Master key loaded from environment variable")
@@ -165,7 +170,7 @@ def load_config_with_overrides(config_path: Optional[str] = None, **cli_override
     return config
 
 
-def restart_reasons(current: WebQuizConfig, new_config: WebQuizConfig, raw_config: Optional[dict] = None) -> List[str]:
+def restart_reasons(current: AppConfig, new_config: AppConfig, raw_config: Optional[dict] = None) -> List[str]:
     """Check which config changes require server restart.
 
     Only checks sections that were explicitly specified in the raw config.
@@ -262,7 +267,7 @@ async def _write_config_file(config_path: str, content: str):
         os.fsync(f.fileno())
 
 
-async def save_config(config_path: str, content: str, apply: Callable[[WebQuizConfig], Awaitable[None]]):
+async def save_config(config_path: str, content: str, apply: Callable[[AppConfig], Awaitable[None]]):
     """Write the config file and apply it; the previous text comes back when that fails.
 
     Args:

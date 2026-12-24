@@ -1,4 +1,4 @@
-"""Unit tests for file transfer between WebQuiz servers (webquiz/transfer.py).
+"""Unit tests for file transfer between Testum servers (testum/transfer.py).
 
 Two TransferManager instances act as two servers. A small aiohttp app plays
 the tunnel server: it routes "/start/{name}/api/transfer/..." to the manager
@@ -15,8 +15,8 @@ import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 
-from webquiz import transfer as transfer_module
-from webquiz.transfer import (
+from testum import transfer as transfer_module
+from testum.transfer import (
     TransferError,
     TransferManager,
     is_allowed_file,
@@ -27,7 +27,7 @@ from webquiz.transfer import (
 
 
 class Machine:
-    """One WebQuiz server with its own directories"""
+    """One Testum server with its own directories"""
 
     def __init__(self, root, name, tunnel):
         self.name = name

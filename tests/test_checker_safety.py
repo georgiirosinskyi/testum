@@ -9,10 +9,10 @@ import time
 import pytest
 import requests
 
-from webquiz.checker_runner import checker_violation, run_checker
-from webquiz.config import WebQuizConfig
-from webquiz.server import QuizServer
-from tests.conftest import custom_webquiz_server
+from testum.checker_runner import checker_violation, run_checker
+from testum.config import AppConfig
+from testum.server import QuizServer
+from tests.conftest import custom_testum_server
 
 ESCAPES = [
     "().__class__.__base__.__subclasses__()",
@@ -51,7 +51,7 @@ def test_ordinary_checkers_are_allowed(code):
 
 
 def test_quiz_validation_rejects_a_forbidden_checker():
-    server = QuizServer(WebQuizConfig())
+    server = QuizServer(AppConfig())
     errors = []
     quiz = {"questions": [{"question": "Q", "correct_value": "1", "checker": "().__class__"}]}
     assert server._validate_quiz_data(quiz, errors) is False
@@ -69,7 +69,7 @@ def endless_checker_server():
             {"question": "Escape", "correct_value": "3", "checker": "().__class__.__base__.__subclasses__()"},
         ],
     }
-    with custom_webquiz_server(quizzes={"default.yaml": quiz}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": quiz}) as (proc, port):
         yield f"http://localhost:{port}"
 
 
@@ -113,7 +113,7 @@ def test_checker_from_a_hand_edited_quiz_cannot_escape(endless_checker_server):
 
 POOL_WITH_A_RUNNING_CHECKER = """
 import time
-from webquiz.checker_runner import CheckerPool, run_checker
+from testum.checker_runner import CheckerPool, run_checker
 
 executor = CheckerPool(max_workers=2)._get_executor()
 executor.submit(run_checker, "pass", "").result()

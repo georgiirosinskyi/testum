@@ -5,7 +5,7 @@ import yaml
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from conftest import custom_webquiz_server, get_admin_session, get_page_data
+from conftest import custom_testum_server, get_admin_session, get_page_data
 from selenium_helpers import skip_if_selenium_disabled, browser, wait_for_modal
 
 
@@ -19,7 +19,7 @@ def login(browser, base_url, path="/files/", ready='[data-testid="archive-table"
 @skip_if_selenium_disabled
 def test_archive_shows_run_and_its_csv(browser):
     # The English admin pages; the old /files/ address opens the archive
-    with custom_webquiz_server(config={"language": "en"}) as (proc, port):
+    with custom_testum_server(config={"language": "en"}) as (proc, port):
         base_url = f"http://localhost:{port}"
         user_id = requests.post(f"{base_url}/api/register", json={"username": "Olena"}).json()["user_id"]
         requests.post(
@@ -49,7 +49,7 @@ def test_csv_viewer_resizes_by_the_corner(browser):
     """Dragging the bottom right corner makes the table viewer wider and taller"""
     from selenium.webdriver.common.action_chains import ActionChains
 
-    with custom_webquiz_server(config={"language": "en"}) as (proc, port):
+    with custom_testum_server(config={"language": "en"}) as (proc, port):
         base_url = f"http://localhost:{port}"
         user_id = requests.post(f"{base_url}/api/register", json={"username": "Olena"}).json()["user_id"]
         requests.post(
@@ -80,7 +80,7 @@ def test_csv_viewer_resizes_by_the_corner(browser):
 
 @skip_if_selenium_disabled
 def test_config_form_saves_registration_fields(browser):
-    with custom_webquiz_server(config={"registration": {"fields": ["Grade"], "disabled_fields": ["School"]}}) as (
+    with custom_testum_server(config={"registration": {"fields": ["Grade"], "disabled_fields": ["School"]}}) as (
         proc,
         port,
     ):
@@ -115,7 +115,7 @@ def test_config_form_edits_the_values_of_a_field(browser):
     from selenium_helpers import clear_input
 
     config = {"registration": {"fields": ["Рівень"], "field_options": {"Рівень": ["перший", "другий"]}}}
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         base_url = f"http://localhost:{port}"
         login(browser, base_url, "/admin/settings", '[data-testid="cfg-reg-fields-list"]')
 
@@ -155,7 +155,7 @@ def test_config_form_edits_the_values_of_a_field(browser):
 def test_settings_export_and_import(browser, tmp_path):
     """Export gives the form settings as YAML; import fills the form, saving writes it"""
     config = {"registration": {"fields": ["Відділ"], "field_options": {"Відділ": ["перший", "другий"]}}}
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         base_url = f"http://localhost:{port}"
         login(browser, base_url, "/admin/settings", '[data-testid="cfg-reg-fields-list"]')
 
@@ -202,7 +202,7 @@ def test_settings_export_and_import(browser, tmp_path):
 
 @skip_if_selenium_disabled
 def test_settings_form_sets_quiz_background(browser):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         base_url = f"http://localhost:{port}"
         login(browser, base_url, "/admin/settings", '[data-testid="cfg-background"]')
 
@@ -229,7 +229,7 @@ def test_settings_form_sets_quiz_background(browser):
 
 @skip_if_selenium_disabled
 def test_quiz_page_has_dark_background_by_default(browser):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         browser.get(f"http://localhost:{port}/")
         WebDriverWait(browser, 10).until(lambda d: d.find_element(By.ID, "username"))
         color = browser.execute_script("return getComputedStyle(document.body).backgroundColor")
@@ -261,7 +261,7 @@ def test_csv_table_filters_reload_and_new_window(browser):
             lambda d: d.find_element(By.CSS_SELECTOR, '[data-testid="csv-row-count"]').text == text
         )
 
-    with custom_webquiz_server(config={"language": "en"}, quizzes=quiz) as (proc, port):
+    with custom_testum_server(config={"language": "en"}, quizzes=quiz) as (proc, port):
         base_url = f"http://localhost:{port}"
 
         def answer(user_id, question_id):

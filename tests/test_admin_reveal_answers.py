@@ -1,5 +1,5 @@
 import requests
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def make_admin_request(method, url, cookies, **kwargs):
@@ -23,7 +23,7 @@ def test_basic_manual_reveal_flow():
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         # Get admin session
         admin_session = get_admin_session(port, "test123")
 
@@ -121,7 +121,7 @@ def test_show_right_answer_precedence():
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         # Register and complete quiz
         user_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "user1"})
         assert user_response.status_code == 200
@@ -166,7 +166,7 @@ def test_reset_on_quiz_switch():
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         admin_session = get_admin_session(port, "test123")
 
         # Select quiz1 first
@@ -238,7 +238,7 @@ def test_new_student_after_manual_reveal():
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         admin_session = get_admin_session(port, "test123")
 
         # Register user1 and complete quiz
@@ -287,7 +287,7 @@ def test_authentication_required():
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         # Try to force show answers without authentication
         response = requests.post(f"http://localhost:{port}/api/admin/force-show-answers")
         assert response.status_code in [401, 403]  # Should be unauthorized/forbidden
@@ -308,7 +308,7 @@ def test_force_show_answers_idempotent():
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         admin_session = get_admin_session(port, "test123")
 
         # Force show answers first time
@@ -339,7 +339,7 @@ def test_force_show_with_no_students():
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         admin_session = get_admin_session(port, "test123")
 
         # Force show answers with no students
@@ -365,7 +365,7 @@ def test_admin_list_quizzes_includes_flag():
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         admin_session = get_admin_session(port, "test123")
 
         # Check initial state - flag should be False
@@ -408,7 +408,7 @@ def test_manual_reveal_with_approval_mode():
         },
     }
 
-    with custom_webquiz_server(config=config_data, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config_data, quizzes=quiz_data) as (proc, port):
         admin_session = get_admin_session(port, "test123")
 
         # Register two users

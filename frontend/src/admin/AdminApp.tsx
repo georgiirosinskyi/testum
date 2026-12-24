@@ -83,7 +83,7 @@ function AdminShell() {
   const [config, setConfig] = useState({ content: page.configContent || "", data: page.configData });
 
   useEffect(() => {
-    document.title = `${t(SECTION_TITLES[section])} · WebQuiz`;
+    document.title = `${t(SECTION_TITLES[section])} · Testum`;
   }, [section]);
 
   const loadQuizzes = useCallback(async () => {
@@ -264,7 +264,7 @@ function AdminShell() {
     <Layout style={{ minHeight: "100vh" }} data-testid="admin-panel">
       <Layout.Header className="admin-header">
         <span className="admin-brand" onClick={() => navigate("overview")}>
-          🔧 WebQuiz
+          🔧 Testum
         </span>
         <Menu
           className="admin-menu"

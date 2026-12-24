@@ -2,7 +2,7 @@ import re
 import json
 import requests
 from pathlib import Path
-from conftest import custom_webquiz_server, get_admin_session, get_page_data
+from conftest import custom_testum_server, get_admin_session, get_page_data
 
 
 def test_show_final_list_default_true(temp_dir):
@@ -16,7 +16,7 @@ def test_show_final_list_default_true(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         static_path = Path(temp_dir) / f"static_{port}"
         index_path = static_path / "index.html"
 
@@ -39,7 +39,7 @@ def test_show_final_list_true_explicit(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         static_path = Path(temp_dir) / f"static_{port}"
         index_path = static_path / "index.html"
 
@@ -61,7 +61,7 @@ def test_show_final_list_false(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         static_path = Path(temp_dir) / f"static_{port}"
         index_path = static_path / "index.html"
 
@@ -83,7 +83,7 @@ def test_show_final_list_false_still_shows_score():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register and complete quiz
         register_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert register_response.status_code == 200
@@ -110,7 +110,7 @@ def test_show_final_list_false_still_shows_score():
 
 def test_show_final_list_validation():
     """Test that show_final_list validation rejects non-boolean values."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Validate a quiz with invalid show_final_list via validate endpoint
@@ -146,7 +146,7 @@ def test_show_final_list_in_quiz_switch(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         static_path = Path(temp_dir) / f"static_{port}"
         index_path = static_path / "index.html"
 

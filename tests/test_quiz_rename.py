@@ -2,7 +2,7 @@
 
 import pytest
 import requests
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def test_rename_quiz_basic(temp_dir):
@@ -22,7 +22,7 @@ def test_rename_quiz_basic(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"original_name.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
+    with custom_testum_server(config=config, quizzes={"original_name.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
         proc,
         port,
     ):
@@ -72,7 +72,7 @@ def test_rename_quiz_with_extension(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"test.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
+    with custom_testum_server(config=config, quizzes={"test.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
         proc,
         port,
     ):
@@ -109,7 +109,7 @@ def test_rename_quiz_no_change(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"unchanged.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"unchanged.yaml": quiz_data}) as (proc, port):
         # Update quiz content but keep same filename
         updated_data = {
             "title": "Updated Title",
@@ -150,7 +150,7 @@ def test_rename_active_quiz_blocked(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"active.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"active.yaml": quiz_data}) as (proc, port):
         # Switch to this quiz to make it active
         response = requests.post(
             f"http://localhost:{port}/api/admin/switch-quiz",
@@ -205,7 +205,7 @@ def test_rename_quiz_filename_conflict(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"quiz_a.yaml": quiz_a, "quiz_b.yaml": quiz_b}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"quiz_a.yaml": quiz_a, "quiz_b.yaml": quiz_b}) as (proc, port):
         # Try to rename quiz_a to quiz_b (conflict)
         response = requests.put(
             f"http://localhost:{port}/api/admin/quiz/quiz_a.yaml",
@@ -242,7 +242,7 @@ def test_rename_nonexistent_quiz(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Try to rename a quiz that doesn't exist
         response = requests.put(
             f"http://localhost:{port}/api/admin/quiz/nonexistent.yaml",
@@ -274,7 +274,7 @@ def test_rename_quiz_text_mode(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"text_quiz.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
+    with custom_testum_server(config=config, quizzes={"text_quiz.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
         proc,
         port,
     ):
@@ -347,7 +347,7 @@ def test_rename_quiz_preserves_content(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"complex.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
+    with custom_testum_server(config=config, quizzes={"complex.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
         proc,
         port,
     ):
@@ -396,7 +396,7 @@ def test_rename_after_switch_away(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"quiz_a.yaml": quiz_a, "quiz_b.yaml": quiz_b}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"quiz_a.yaml": quiz_a, "quiz_b.yaml": quiz_b}) as (proc, port):
         # Switch to quiz_a (make it active)
         response = requests.post(
             f"http://localhost:{port}/api/admin/switch-quiz",
@@ -461,7 +461,7 @@ def test_rename_quiz_empty_filename(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"test.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
+    with custom_testum_server(config=config, quizzes={"test.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
         proc,
         port,
     ):
@@ -502,7 +502,7 @@ def test_rename_quiz_yml_extension(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"test.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
+    with custom_testum_server(config=config, quizzes={"test.yaml": quiz_data, "dummy.yaml": dummy_quiz}) as (
         proc,
         port,
     ):

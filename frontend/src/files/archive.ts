@@ -1,6 +1,6 @@
 import type { MessageKey } from "../shared/i18n";
 
-// One quiz run of the archive (see GET /api/admin/archive and webquiz/archive.py)
+// One quiz run of the archive (see GET /api/admin/archive and testum/archive.py)
 export interface ArchiveRun {
   name: string;
   quiz?: string | null;

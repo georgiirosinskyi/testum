@@ -2,7 +2,7 @@
 
 import pytest
 
-from webquiz.grading import DEFAULT_MARK, DEFAULT_MARKS, answer_parts, calculate_stats, get_mark, sort_marks
+from testum.grading import DEFAULT_MARK, DEFAULT_MARKS, answer_parts, calculate_stats, get_mark, sort_marks
 
 
 @pytest.mark.parametrize("percentage, mark", [(100, 5), (95, 5), (94, 4), (80, 4), (60, 3), (59, 2), (0, 2)])

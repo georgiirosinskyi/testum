@@ -1,11 +1,11 @@
-## WebQuiz — a local network testing system
+## Testum — a local network testing system
 
 ### Introduction
 
-**WebQuiz** is a lightweight and easy-to-use system for creating and running quizzes or tests within a **local network**.
+**Testum** is a lightweight and easy-to-use system for creating and running quizzes or tests within a **local network**.
 It is designed for teachers, trainers, and educators who want to conduct quick and secure testing sessions **without an internet connection**.
 
-WebQuiz does not rely on any external servers or online services. All data — questions, answers, and test results — remain **inside your local network**, ensuring complete **privacy and security**.
+Testum does not rely on any external servers or online services. All data — questions, answers, and test results — remain **inside your local network**, ensuring complete **privacy and security**.
 This way, you can be confident that participants’ results will not be shared or exposed anywhere online.
 
 ---

@@ -9,7 +9,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-from conftest import custom_webquiz_server
+from conftest import custom_testum_server
 from selenium_helpers import (
     skip_if_selenium_disabled,
     browser,
@@ -33,7 +33,7 @@ def test_points_badge_shows_decimal_value(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         badge = wait_for_element(browser, By.CSS_SELECTOR, ".question-points-badge")
@@ -51,7 +51,7 @@ def test_no_badge_for_default_one_point(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
         find_options(browser)
 
@@ -73,7 +73,7 @@ def test_final_score_shows_clean_decimal(browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         register_user(browser, port)
 
         # Answer the first question correctly

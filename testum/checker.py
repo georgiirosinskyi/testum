@@ -1,5 +1,5 @@
 """
-Docstring for webquiz.checker
+Docstring for testum.checker
 
 A list of checker functions for different types of questions.
 """

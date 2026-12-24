@@ -1,12 +1,12 @@
-## Using AI with WebQuiz
+## Using AI with Testum
 
-Artificial Intelligence (ChatGPT, Claude, and other tools) can significantly simplify working with WebQuiz — from analyzing test results to creating new quizzes based on existing materials.
+Artificial Intelligence (ChatGPT, Claude, and other tools) can significantly simplify working with Testum — from analyzing test results to creating new quizzes based on existing materials.
 
 In this section, you'll learn how to effectively use AI for:
 - **Analyzing CSV files** with quiz results (with privacy considerations)
 - **Generating quizzes** from text documents, Word files, and other formats
 
-> ⚠️ **Important about privacy:** all WebQuiz CSV files contain personal data — **both `answers.csv` and `users.csv` have names** (the "ПІБ" column). Before you give a file to AI, delete this column or replace the names with codes (see **How to Remove Names** below).
+> ⚠️ **Important about privacy:** all Testum CSV files contain personal data — **both `answers.csv` and `users.csv` have names** (the "ПІБ" column). Before you give a file to AI, delete this column or replace the names with codes (see **How to Remove Names** below).
 
 ---
 
@@ -30,9 +30,9 @@ In this section, you'll learn how to effectively use AI for:
 
 ---
 
-### Understanding WebQuiz CSV Data Structure
+### Understanding Testum CSV Data Structure
 
-WebQuiz stores quiz results in **two separate CSV files**:
+Testum stores quiz results in **two separate CSV files**:
 
 1. **Answers file** — `answers.csv`
 2. **Users file** — `users.csv`
@@ -299,13 +299,13 @@ Question Quality Assessment:
 
 ### Generating Quizzes with AI
 
-AI can help create quizzes from scratch or convert existing materials to WebQuiz YAML format.
+AI can help create quizzes from scratch or convert existing materials to Testum YAML format.
 
 ---
 
 #### Creating Quiz from Text Documents
 
-**Goal:** Convert lecture materials, Word documents, or text files into a WebQuiz quiz.
+**Goal:** Convert lecture materials, Word documents, or text files into a Testum quiz.
 
 **Preparation:**
 1. Copy text from Word document or PDF
@@ -315,7 +315,7 @@ AI can help create quizzes from scratch or convert existing materials to WebQuiz
 **Prompt for ChatGPT/Claude:**
 
 ```
-Create a quiz in WebQuiz YAML format based on the following text.
+Create a quiz in Testum YAML format based on the following text.
 
 Requirements:
 - 15 multiple choice questions
@@ -386,7 +386,7 @@ questions:
 
 #### Converting from Other Quiz Formats
 
-**Goal:** Convert existing quizzes from Google Forms, Moodle, and other platforms to WebQuiz.
+**Goal:** Convert existing quizzes from Google Forms, Moodle, and other platforms to Testum.
 
 ---
 
@@ -401,7 +401,7 @@ I have a quiz from Google Forms in this format:
 
 [paste Google Forms questions]
 
-Convert it to WebQuiz YAML format:
+Convert it to Testum YAML format:
 
 Requirements:
 - Use 0-based indexing for correct_answer
@@ -429,7 +429,7 @@ questions:
 **Prompt:**
 
 ```
-I have a quiz in Moodle XML format. Convert it to WebQuiz YAML.
+I have a quiz in Moodle XML format. Convert it to Testum YAML.
 
 Consider:
 - <question type="multichoice"> → single correct answer question
@@ -441,7 +441,7 @@ Here's the XML:
 
 [paste Moodle XML]
 
-Output format: WebQuiz YAML (as in example above)
+Output format: Testum YAML (as in example above)
 ```
 
 ---
@@ -458,7 +458,7 @@ To get the best results from AI when generating quizzes:
 2. **Always request YAML format:** Specify structure in prompt
 
    ```
-   Output format: WebQuiz YAML
+   Output format: Testum YAML
    title: "..."
    questions:
      - question: "..."
@@ -576,7 +576,7 @@ Look for:
 2. Students with identical answer sequences
 3. Students with suspicious answer time synchronization (difference <2 seconds on same questions)
 
-Consider: WebQuiz can randomize question order (randomize_questions: true), so check if matches are random.
+Consider: Testum can randomize question order (randomize_questions: true), so check if matches are random.
 
 Data (CSV: Дата і час, ПІБ, Питання, Відповідь, Правильна відповідь, Результат, Витрачено часу; the ПІБ column has the student code):
 
@@ -612,7 +612,7 @@ Users CSV:
 #### Prompt 6: Basic Quiz Generation
 
 ```
-Create a WebQuiz YAML quiz with 10 multiple choice questions on topic: [TOPIC].
+Create a Testum YAML quiz with 10 multiple choice questions on topic: [TOPIC].
 
 Requirements:
 - Each question has 4 answer options
@@ -644,7 +644,7 @@ questions:
 #### Prompt 7: Converting from Google Forms
 
 ```
-Convert a quiz from Google Forms to WebQuiz YAML.
+Convert a quiz from Google Forms to Testum YAML.
 
 Source (Google Forms format):
 
@@ -656,7 +656,7 @@ Requirements:
 - Add title based on form name
 - If form had "Multiple answers", write correct_answer as a list of indexes, for example [0, 2]
 
-Output format: WebQuiz YAML
+Output format: Testum YAML
 ```
 
 ---
@@ -682,7 +682,7 @@ Content:
 
 [paste text or topic]
 
-Format: WebQuiz YAML
+Format: Testum YAML
 ```
 
 ---
@@ -753,7 +753,7 @@ Question 2: "What is 2+2?" (100% correct)
 Problem: Too easy
 Task: Make harder or replace with another
 
-Output format: WebQuiz YAML (only these 2 questions)
+Output format: Testum YAML (only these 2 questions)
 ```
 
 **Step 6:** Replace problematic questions in **Quizzes** → **Edit**
@@ -771,7 +771,7 @@ If you need to create quizzes from multiple documents:
 **Step 2:** For each topic use the same prompt:
 
 ```
-Create a WebQuiz quiz with 12 questions on topic: [TOPIC_1]
+Create a Testum quiz with 12 questions on topic: [TOPIC_1]
 
 Requirements:
 - 4 answer options
@@ -889,6 +889,6 @@ Content:
 
 ---
 
-Now you know how to effectively use AI with WebQuiz! Start with simple scenarios (difficulty analysis, basic quiz generation) and gradually move to more complex tasks.
+Now you know how to effectively use AI with Testum! Start with simple scenarios (difficulty analysis, basic quiz generation) and gradually move to more complex tasks.
 
 > **Summary:** AI is a powerful tool for teachers, but it works best in combination with professional expertise. Use AI to automate routine tasks and analyze data, but always apply critical thinking and pedagogical experience when working with results.

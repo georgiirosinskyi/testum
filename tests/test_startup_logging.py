@@ -6,12 +6,12 @@ import platform
 import tempfile
 import time
 
-from conftest import custom_webquiz_server, latest_run_dir
+from conftest import custom_testum_server, latest_run_dir
 
 
 def test_startup_logging_creates_log_file():
     """Test that startup logging writes to log file."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Give the server time to write logs
         time.sleep(0.5)
 
@@ -21,7 +21,7 @@ def test_startup_logging_creates_log_file():
 
 def test_startup_logging_contains_environment_info():
     """Test that startup log contains environment information."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Give the server time to write logs
         time.sleep(0.5)
 
@@ -31,15 +31,15 @@ def test_startup_logging_contains_environment_info():
             log_content = f.read()
 
         # Check for environment information markers
-        assert "WebQuiz Server Starting - Environment Information" in log_content
-        assert "WebQuiz version:" in log_content
+        assert "Testum Server Starting - Environment Information" in log_content
+        assert "Testum version:" in log_content
         assert "Python version:" in log_content
         assert "Platform:" in log_content
 
 
 def test_startup_logging_contains_python_info():
     """Test that startup log contains Python information."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         time.sleep(0.5)
 
         log_path = os.path.join(latest_run_dir(port), "server.log")
@@ -54,7 +54,7 @@ def test_startup_logging_contains_python_info():
 
 def test_startup_logging_contains_os_info():
     """Test that startup log contains OS information."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         time.sleep(0.5)
 
         log_path = os.path.join(latest_run_dir(port), "server.log")
@@ -70,7 +70,7 @@ def test_startup_logging_contains_os_info():
 
 def test_startup_logging_contains_server_config():
     """Test that startup log contains server configuration."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         time.sleep(0.5)
 
         log_path = os.path.join(latest_run_dir(port), "server.log")
@@ -87,7 +87,7 @@ def test_startup_logging_contains_server_config():
 
 def test_startup_logging_contains_path_config():
     """Test that startup log contains path configuration."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         time.sleep(0.5)
 
         log_path = os.path.join(latest_run_dir(port), "server.log")
@@ -104,7 +104,7 @@ def test_startup_logging_contains_path_config():
 
 def test_startup_logging_contains_admin_config():
     """Test that startup log contains admin configuration (without exposing master key)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         time.sleep(0.5)
 
         log_path = os.path.join(latest_run_dir(port), "server.log")
@@ -121,7 +121,7 @@ def test_startup_logging_contains_admin_config():
 
 def test_startup_logging_contains_registration_config():
     """Test that startup log contains registration configuration."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         time.sleep(0.5)
 
         log_path = os.path.join(latest_run_dir(port), "server.log")
@@ -137,7 +137,7 @@ def test_startup_logging_contains_registration_config():
 
 def test_startup_logging_contains_dependency_versions():
     """Test that startup log contains key dependency versions."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         time.sleep(0.5)
 
         log_path = os.path.join(latest_run_dir(port), "server.log")
@@ -151,7 +151,7 @@ def test_startup_logging_contains_dependency_versions():
 
 def test_startup_logging_contains_working_directory():
     """Test that startup log contains working directory information."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         time.sleep(0.5)
 
         log_path = os.path.join(latest_run_dir(port), "server.log")
@@ -166,7 +166,7 @@ def test_startup_logging_contains_working_directory():
 
 def test_startup_logging_contains_binary_mode_info():
     """Test that startup log contains binary mode information."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         time.sleep(0.5)
 
         log_path = os.path.join(latest_run_dir(port), "server.log")
@@ -180,8 +180,8 @@ def test_startup_logging_contains_binary_mode_info():
 
 def test_log_startup_environment_function_directly():
     """Test log_startup_environment function directly."""
-    from webquiz.utils import log_startup_environment
-    from webquiz.config import WebQuizConfig
+    from testum.utils import log_startup_environment
+    from testum.config import AppConfig
     import logging
     import io
 
@@ -191,13 +191,13 @@ def test_log_startup_environment_function_directly():
     handler.setLevel(logging.INFO)
 
     # Configure logger
-    test_logger = logging.getLogger("webquiz.utils")
+    test_logger = logging.getLogger("testum.utils")
     test_logger.addHandler(handler)
     test_logger.setLevel(logging.INFO)
 
     try:
         # Create config with test values
-        config = WebQuizConfig()
+        config = AppConfig()
         config.server.host = "127.0.0.1"
         config.server.port = 9999
         config.paths.quizzes_dir = "/test/quizzes"
@@ -210,8 +210,8 @@ def test_log_startup_environment_function_directly():
         log_output = log_capture.getvalue()
 
         # Verify key information is logged
-        assert "WebQuiz Server Starting" in log_output
-        assert "WebQuiz version:" in log_output
+        assert "Testum Server Starting" in log_output
+        assert "Testum version:" in log_output
         assert "Python version:" in log_output
         assert "Host: 127.0.0.1" in log_output
         assert "Port: 9999" in log_output
@@ -227,8 +227,8 @@ def test_log_startup_environment_function_directly():
 
 def test_log_startup_environment_with_tunnel_config():
     """Test that tunnel configuration is logged when present."""
-    from webquiz.utils import log_startup_environment
-    from webquiz.config import WebQuizConfig, TunnelConfig
+    from testum.utils import log_startup_environment
+    from testum.config import AppConfig, TunnelConfig
     import logging
     import io
 
@@ -236,13 +236,13 @@ def test_log_startup_environment_with_tunnel_config():
     handler = logging.StreamHandler(log_capture)
     handler.setLevel(logging.INFO)
 
-    test_logger = logging.getLogger("webquiz.utils")
+    test_logger = logging.getLogger("testum.utils")
     test_logger.addHandler(handler)
     test_logger.setLevel(logging.INFO)
 
     try:
         # Create config with tunnel settings
-        config = WebQuizConfig()
+        config = AppConfig()
         config.tunnel = TunnelConfig(
             server="tunnel.example.com",
             public_key="/path/to/public.key",

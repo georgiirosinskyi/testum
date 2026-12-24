@@ -1,4 +1,4 @@
-"""Admin API of the archive: the list of runs, their files and downloads (webquiz/archive.py reads the folders)."""
+"""Admin API of the archive: the list of runs, their files and downloads (testum/archive.py reads the folders)."""
 
 import os
 from functools import partial

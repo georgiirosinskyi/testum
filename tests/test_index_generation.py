@@ -1,13 +1,13 @@
 """Tests for the generated quiz page (static/index.html, built from frontend/src/quiz).
 
-The server writes the built page with its data in window.__WEBQUIZ__ on every quiz switch.
+The server writes the built page with its data in window.__TESTUM__ on every quiz switch.
 """
 
 import html
 import re
 import requests
 from pathlib import Path
-from conftest import custom_webquiz_server, get_admin_session, get_page_data
+from conftest import custom_testum_server, get_admin_session, get_page_data
 
 
 def read_index(temp_dir, port):
@@ -37,7 +37,7 @@ def test_questions_data_embedded_correctly(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         q1, q2 = page_questions(read_index(temp_dir, port))
 
         assert q1["id"] == 1
@@ -59,14 +59,14 @@ def test_quiz_title_embedded(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         html_content = read_index(temp_dir, port)
         assert "<title>Amazing Quiz Title!</title>" in html_content
         assert get_page_data(html_content)["page"]["title"] == "Amazing Quiz Title!"
 
 
-def test_webquiz_version_embedded(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+def test_testum_version_embedded(temp_dir):
+    with custom_testum_server() as (proc, port):
         version = get_page_data(read_index(temp_dir, port))["version"]
         assert re.fullmatch(r"[\d\w\.\-]+", version), version
 
@@ -88,7 +88,7 @@ def test_correct_answers_excluded_from_client_data(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         html_content = read_index(temp_dir, port)
         for question in page_questions(html_content):
             assert "correct_answer" not in question
@@ -121,7 +121,7 @@ def test_optional_fields_included(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         q1, q2, q3, q4, q5 = page_questions(read_index(temp_dir, port))
 
         assert q1["question"] == "Text only question?" and "image" not in q1
@@ -141,9 +141,9 @@ def test_page_data_and_assets(temp_dir):
         }
     }
 
-    with custom_webquiz_server(config={"registration": {"fields": ["Grade"]}}, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config={"registration": {"fields": ["Grade"]}}, quizzes=quiz_data) as (proc, port):
         html_content = read_index(temp_dir, port)
-        assert "<!--WEBQUIZ_DATA-->" not in html_content
+        assert "<!--TESTUM_DATA-->" not in html_content
         assert '="/ui/' not in html_content, "Assets must be linked relative to the page"
         assets = re.findall(r'(?:src|href)="(ui/assets/[^"]+)"', html_content)
         assert assets
@@ -161,7 +161,7 @@ def test_page_data_and_assets(temp_dir):
 
 def test_quiz_page_loads_shared_chunks(temp_dir):
     """The quiz page uses antd like the admin pages: it loads the shared react and vendor chunks by relative URLs."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         html_content = read_index(temp_dir, port)
         for chunk in ("react", "vendor"):
             asset = re.search(rf'ui/assets/{chunk}-[^"]+\.js', html_content)
@@ -170,7 +170,7 @@ def test_quiz_page_loads_shared_chunks(temp_dir):
 
 
 def test_index_html_file_created_in_static_dir(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         static_path = Path(temp_dir) / f"static_{port}"
         index_path = static_path / "index.html"
         assert static_path.is_dir(), f"Static directory should be created at {static_path}"
@@ -179,7 +179,7 @@ def test_index_html_file_created_in_static_dir(temp_dir):
 
 
 def test_index_html_content_is_valid_html(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         html_content = read_index(temp_dir, port).lower()
         assert html_content.startswith("<!doctype html>")
         assert "<head>" in html_content and "</head>" in html_content
@@ -201,7 +201,7 @@ def test_regeneration_on_quiz_switch(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         initial = read_index(temp_dir, port)
         assert "First Quiz" in initial and "Question 1?" in initial
 
@@ -220,7 +220,7 @@ def test_regeneration_on_quiz_switch(temp_dir):
 
 
 def test_empty_quiz_handling(temp_dir):
-    with custom_webquiz_server(quizzes={"empty.yaml": {"title": "Empty Quiz", "questions": []}}) as (proc, port):
+    with custom_testum_server(quizzes={"empty.yaml": {"title": "Empty Quiz", "questions": []}}) as (proc, port):
         html_content = read_index(temp_dir, port)
         assert "<title>Empty Quiz</title>" in html_content
         assert page_questions(html_content) == []
@@ -246,7 +246,7 @@ def test_special_characters_in_quiz_data(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=special_quiz) as (proc, port):
+    with custom_testum_server(quizzes=special_quiz) as (proc, port):
         html_content = read_index(temp_dir, port)
         assert f"<title>{html.escape(title)}</title>" in html_content
         assert "</script><script>alert(1)" not in html_content, "Quiz data must not close the data script"
@@ -260,7 +260,7 @@ def test_special_characters_in_quiz_data(temp_dir):
 
 def test_question_text_copy_prevention(temp_dir):
     """The question text cannot be selected or copied; the text answer input stays selectable."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         html_content = read_index(temp_dir, port)
         css = "".join(
             requests.get(f"http://localhost:{port}/{asset}").text
@@ -288,7 +288,7 @@ def test_very_long_quiz_titles(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz) as (proc, port):
+    with custom_testum_server(quizzes=quiz) as (proc, port):
         html_content = read_index(temp_dir, port)
         assert f"<title>{long_title}</title>" in html_content
         assert get_page_data(html_content)["page"]["title"] == long_title

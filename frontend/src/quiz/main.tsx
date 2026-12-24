@@ -9,7 +9,7 @@ import { QuizApp } from "./QuizApp";
 import "./quiz.css";
 
 const page = getPageData<QuizPageData>({
-  title: "WebQuiz",
+  title: "Testum",
   quizVersion: "",
   questions: [],
   showRightAnswer: true,

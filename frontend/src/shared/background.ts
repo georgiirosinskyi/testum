@@ -1,5 +1,5 @@
 // Background of the user quiz page: a color, or an image over that color
-// (config section `appearance`, see AppearanceConfig in webquiz/config.py).
+// (config section `appearance`, see AppearanceConfig in testum/config.py).
 
 export const DEFAULT_BACKGROUND_COLOR = "#1f2937";
 

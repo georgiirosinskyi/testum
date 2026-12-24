@@ -19,7 +19,7 @@ import threading
 from concurrent.futures import ProcessPoolExecutor
 from typing import Optional, Tuple
 
-from webquiz import checker as checker_module
+from testum import checker as checker_module
 
 logger = logging.getLogger(__name__)
 

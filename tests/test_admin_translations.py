@@ -1,11 +1,11 @@
-"""Admin API messages follow the `language` config option (ADMIN_TRANSLATIONS in webquiz/translations.py)."""
+"""Admin API messages follow the `language` config option (ADMIN_TRANSLATIONS in testum/translations.py)."""
 
 import string
 
 import requests
 
-from conftest import custom_webquiz_server, get_admin_session
-from webquiz.translations import ADMIN_TRANSLATIONS, TRANSLATIONS, admin_text
+from conftest import custom_testum_server, get_admin_session
+from testum.translations import ADMIN_TRANSLATIONS, TRANSLATIONS, admin_text
 
 
 def placeholders(text):
@@ -43,7 +43,7 @@ def admin_errors(port):
 
 
 def test_admin_messages_in_ukrainian_by_default(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         missing, invalid = admin_errors(port)
         assert missing == "Файл тесту не знайдено"
         assert invalid["error"] == "Конфігурація не пройшла перевірку"
@@ -51,7 +51,7 @@ def test_admin_messages_in_ukrainian_by_default(temp_dir):
 
 
 def test_admin_messages_in_english(temp_dir):
-    with custom_webquiz_server(config={"language": "en"}) as (proc, port):
+    with custom_testum_server(config={"language": "en"}) as (proc, port):
         missing, invalid = admin_errors(port)
         assert missing == "Quiz file not found"
         assert invalid["error"] == "Configuration validation failed"

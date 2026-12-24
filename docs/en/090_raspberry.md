@@ -1,6 +1,6 @@
-## Using Raspberry Pi to Run WebQuiz
+## Using Raspberry Pi to Run Testum
 
-This section describes how to prepare a **Raspberry Pi** to work with **WebQuiz** using a ready-made system image.
+This section describes how to prepare a **Raspberry Pi** to work with **Testum** using a ready-made system image.
 As a result, you will have a device that automatically launches a local testing server on your Wi-Fi network.
 
 ---
@@ -38,11 +38,11 @@ After the first boot, you need to **split the SD card into two areas**:
 
 1. **Main System Area**
    Don't change its contents — only reduce its size to free up space for the second part.
-   This area contains the operating system and installed WebQuiz.
+   This area contains the operating system and installed Testum.
 
 2. **Data Area**
    Create a new partition in **exFAT** format and name it **`data`**.
-   WebQuiz will use this partition to store tests, results, and configuration files.
+   Testum will use this partition to store tests, results, and configuration files.
 
 The `data` partition is accessible from any OS (Windows, macOS, Linux).
 You can copy, edit, or delete files directly.
@@ -77,7 +77,7 @@ After partitioning, insert the SD card back into the Raspberry Pi and start the 
 
 - connects to Wi-Fi (configured in Raspberry Pi Imager);
 - downloads necessary packages from the [Ansible repository](https://github.com/oduvan/webquiz-ansible);
-- installs all dependencies for WebQuiz;
+- installs all dependencies for Testum;
 - prepares the file structure.
 
 ---
@@ -126,7 +126,7 @@ IPADDR="10.42.0.1/24"
 ```
 
 In this mode, Raspberry Pi creates its own Wi-Fi network named `dov` with password `11223344`.
-IP address `10.42.0.1` is reserved for Raspberry Pi itself — the WebQuiz server will be accessible in the browser at this address.
+IP address `10.42.0.1` is reserved for Raspberry Pi itself — the Testum server will be accessible in the browser at this address.
 
 > ⚠️ **Limitation:** Raspberry Pi can work as an access point, but simultaneously supports a limited number of clients (usually no more than 5–6).
 > After that, speed problems or user disconnections are possible.
@@ -145,7 +145,7 @@ IPADDR="192.168.0.150/24"
 ```
 
 In this case, Raspberry Pi will connect to an existing Wi-Fi network and automatically assign IP address `192.168.0.150`.
-The WebQuiz server will be accessible at:
+The Testum server will be accessible at:
 
 ```
 http://192.168.0.150:8080
@@ -164,7 +164,7 @@ When Raspberry Pi operates in access point mode:
 
 ### Additional Raspberry Pi Features
 
-WebQuiz on Raspberry Pi also includes a **built-in file server**.
+Testum on Raspberry Pi also includes a **built-in file server**.
 This server allows hosting educational materials that can be downloaded from the same page where tests are conducted.
 
 Teachers can upload PDF documents, presentations, or video files to the appropriate directory in the `data` partition.
@@ -177,7 +177,7 @@ After that, all students who joined the network will be able to:
 ### Finishing Setup
 
 After creating or modifying the `wifi.conf` file, restart Raspberry Pi.
-After booting, the system will automatically activate the connection and start the **WebQuiz** server.
+After booting, the system will automatically activate the connection and start the **Testum** server.
 
 You can connect to it through a browser at:
 ```

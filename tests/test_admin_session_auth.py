@@ -1,11 +1,11 @@
 import requests
 
-from conftest import custom_webquiz_server
+from conftest import custom_testum_server
 
 
 def test_admin_auth_sets_session_cookie():
     """Test that admin authentication sets a session cookie."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
 
         assert response.status_code == 200
@@ -15,7 +15,7 @@ def test_admin_auth_sets_session_cookie():
 
 def test_check_session_valid_cookie():
     """Test check-session endpoint with valid session cookie."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # First authenticate to get a session cookie
         auth_response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200
@@ -31,7 +31,7 @@ def test_check_session_valid_cookie():
 
 def test_check_session_no_cookie():
     """Test check-session endpoint without session cookie."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.get(f"http://localhost:{port}/api/admin/check-session")
 
         assert response.status_code == 401
@@ -41,7 +41,7 @@ def test_check_session_no_cookie():
 
 def test_check_session_invalid_cookie():
     """Test check-session endpoint with invalid session cookie."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = {"admin_session": "invalid_session_token_12345"}
         response = requests.get(f"http://localhost:{port}/api/admin/check-session", cookies=cookies)
 
@@ -52,7 +52,7 @@ def test_check_session_invalid_cookie():
 
 def test_admin_endpoint_with_session_cookie():
     """Test admin endpoint works with valid session cookie instead of master key."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # First authenticate to get a session cookie
         auth_response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200
@@ -68,7 +68,7 @@ def test_admin_endpoint_with_session_cookie():
 
 def test_session_persists_across_requests():
     """Test that session persists across multiple requests."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # First authenticate to get a session cookie
         auth_response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200
@@ -86,7 +86,7 @@ def test_session_persists_across_requests():
 
 def test_multiple_sessions():
     """Test that multiple authentication creates separate sessions."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Create first session
         auth1 = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth1.status_code == 200
@@ -110,7 +110,7 @@ def test_multiple_sessions():
 
 def test_session_cookie_for_files_endpoint():
     """Test that session cookie works for files endpoint."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # First authenticate to get a session cookie
         auth_response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200

@@ -24,7 +24,7 @@ def resolve_path_relative_to_binary(path_str: str) -> str:
     if not path_str or os.path.isabs(path_str):
         return path_str
 
-    binary_dir = os.environ.get("WEBQUIZ_BINARY_DIR")
+    binary_dir = os.environ.get("TESTUM_BINARY_DIR")
     if binary_dir:
         # Running as binary - resolve relative to binary directory
         resolved = Path(binary_dir) / path_str
@@ -176,7 +176,7 @@ class TunnelConfig:
 
 
 @dataclass
-class WebQuizConfig:
+class AppConfig:
     """Main configuration data class"""
 
     language: str = "uk"
@@ -194,21 +194,21 @@ class WebQuizConfig:
     config_path: Optional[str] = None  # Path to the config file that was loaded
 
 
-def load_config_from_yaml(config_path: str) -> WebQuizConfig:
+def load_config_from_yaml(config_path: str) -> AppConfig:
     """Load configuration from YAML file.
 
     Args:
         config_path: Path to the YAML configuration file
 
     Returns:
-        WebQuizConfig object with loaded configuration or defaults if file not found
+        AppConfig object with loaded configuration or defaults if file not found
     """
     try:
         with open(config_path, "r", encoding="utf-8") as f:
             config_data = yaml.safe_load(f)
 
         if not config_data:
-            return WebQuizConfig()
+            return AppConfig()
 
         # Create config objects from YAML data
         server_config = ServerConfig(**(config_data.get("server", {})))
@@ -265,7 +265,7 @@ def load_config_from_yaml(config_path: str) -> WebQuizConfig:
         extra_answers_with_users_csv = bool(config_data.get("extra_answers_with_users_csv", False))
         question_navigation = bool(config_data.get("question_navigation", False))
 
-        return WebQuizConfig(
+        return AppConfig(
             language=language,
             extra_answers_with_users_csv=extra_answers_with_users_csv,
             question_navigation=question_navigation,
@@ -280,7 +280,7 @@ def load_config_from_yaml(config_path: str) -> WebQuizConfig:
         )
     except FileNotFoundError:
         logger.warning(f"Config file not found: {config_path}, using defaults")
-        return WebQuizConfig()
+        return AppConfig()
     except Exception as e:
         logger.error(f"Error loading config from {config_path}: {e}")
-        return WebQuizConfig()
+        return AppConfig()

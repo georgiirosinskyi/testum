@@ -1,13 +1,13 @@
 [tool.poetry]
-name = "webquizplus"
+name = "testum"
 version = "2.0.0"
 description = "A modern web-based quiz and testing system built with Python and aiohttp"
 authors = ["Oleksandr Liabakh <oduvan@gmail.com>"]
 license = "MIT"
 readme = "README.md"
-homepage = "https://github.com/georgiirosinskyi/webquiz"
-repository = "https://github.com/georgiirosinskyi/webquiz"
-documentation = "https://github.com/georgiirosinskyi/webquiz"
+homepage = "https://github.com/georgiirosinskyi/testum"
+repository = "https://github.com/georgiirosinskyi/testum"
+documentation = "https://github.com/georgiirosinskyi/testum"
 keywords = ["quiz", "testing", "aiohttp", "web", "assessment", "education"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -24,12 +24,12 @@ classifiers = [
     "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
     "Topic :: Software Development :: Testing",
 ]
-packages = [{include = "webquiz"}]
+packages = [{include = "testum"}]
 include = [
-    "webquiz/templates/*",
+    "testum/templates/*",
     # Built by `npm run build` in frontend/; git-ignored, so it needs an explicit include for both formats
-    { path = "webquiz/ui/**/*", format = ["sdist", "wheel"] },
-    "webquiz/img/*",
+    { path = "testum/ui/**/*", format = ["sdist", "wheel"] },
+    "testum/img/*",
     "server_config.yaml.example"
 ]
 
@@ -59,8 +59,8 @@ websockets = "^17.4"
 pytest-cov = "^7.1.0"
 
 [tool.poetry.scripts]
-webquiz = "webquiz.cli:main"
-build_binary = "webquiz.build:main"
+testum = "testum.cli:main"
+build_binary = "testum.build:main"
 
 [build-system]
 requires = ["poetry-core"]
@@ -78,21 +78,21 @@ norecursedirs = [
     "dist",
     "venv",
     "*.egg",
-    "webquiz",
+    "testum",
 ]
 asyncio_mode = "auto"
 
 [tool.poetry.urls]
-"Bug Tracker" = "https://github.com/georgiirosinskyi/webquiz/issues"
+"Bug Tracker" = "https://github.com/georgiirosinskyi/testum/issues"
 
 [tool.coverage.run]
 concurrency = ["multiprocessing"]
 sigterm = true
 parallel = true
-source = ["webquiz"]
+source = ["testum"]
 omit = [
-    "*/webquiz/build.py",
-    "*/webquiz/binary_entry.py",
+    "*/testum/build.py",
+    "*/testum/binary_entry.py",
 ]
 
 [tool.coverage.report]

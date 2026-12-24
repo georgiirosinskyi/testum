@@ -3,7 +3,7 @@
 import pytest
 import requests
 import yaml
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def test_stick_to_previous_disabled_by_default(temp_dir):
@@ -20,7 +20,7 @@ def test_stick_to_previous_disabled_by_default(temp_dir):
     assert "stick_to_the_previous" not in quiz_data["questions"][0]
     assert "stick_to_the_previous" not in quiz_data["questions"][1]
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         assert response.status_code == 200
         user_id = response.json()["user_id"]
@@ -45,7 +45,7 @@ def test_simple_sticky_pair(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         # Register multiple users and verify Q1 always directly precedes Q2
         for i in range(10):
             response = requests.post(f"http://localhost:{port}/api/register", json={"username": f"user{i}"})
@@ -77,7 +77,7 @@ def test_sticky_chain_of_three(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         for i in range(10):
             response = requests.post(f"http://localhost:{port}/api/register", json={"username": f"user{i}"})
             user_id = response.json()["user_id"]
@@ -112,7 +112,7 @@ def test_multiple_sticky_groups(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         for i in range(10):
             response = requests.post(f"http://localhost:{port}/api/register", json={"username": f"user{i}"})
             user_id = response.json()["user_id"]
@@ -146,7 +146,7 @@ def test_positions_2_4_5_sticky(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         orders_seen = set()
         for i in range(20):
             response = requests.post(f"http://localhost:{port}/api/register", json={"username": f"user{i}"})
@@ -179,7 +179,7 @@ def test_sticky_without_randomization(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         user_id = response.json()["user_id"]
 
@@ -205,7 +205,7 @@ def test_validation_first_question_cannot_be_sticky(temp_dir):
         "questions": [{"question": "Q", "options": ["A", "B"], "correct_answer": 0}],
     }
 
-    with custom_webquiz_server(quizzes={"default.yaml": default_quiz}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": default_quiz}) as (proc, port):
         yaml_content = yaml.dump(invalid_quiz)
         response = requests.post(
             f"http://localhost:{port}/api/admin/validate-quiz",
@@ -233,7 +233,7 @@ def test_validation_stick_to_previous_must_be_boolean(temp_dir):
         "questions": [{"question": "Q", "options": ["A", "B"], "correct_answer": 0}],
     }
 
-    with custom_webquiz_server(quizzes={"default.yaml": default_quiz}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": default_quiz}) as (proc, port):
         yaml_content = yaml.dump(invalid_quiz)
         response = requests.post(
             f"http://localhost:{port}/api/admin/validate-quiz",
@@ -261,7 +261,7 @@ def test_validation_stick_to_previous_integer_is_invalid(temp_dir):
         "questions": [{"question": "Q", "options": ["A", "B"], "correct_answer": 0}],
     }
 
-    with custom_webquiz_server(quizzes={"default.yaml": default_quiz}) as (proc, port):
+    with custom_testum_server(quizzes={"default.yaml": default_quiz}) as (proc, port):
         yaml_content = yaml.dump(invalid_quiz)
         response = requests.post(
             f"http://localhost:{port}/api/admin/validate-quiz",
@@ -287,7 +287,7 @@ def test_all_questions_sticky_except_first(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "testuser"})
         user_id = response.json()["user_id"]
 
@@ -310,7 +310,7 @@ def test_sticky_with_text_questions(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         for i in range(5):
             response = requests.post(f"http://localhost:{port}/api/register", json={"username": f"user{i}"})
             user_id = response.json()["user_id"]
@@ -339,7 +339,7 @@ def test_sticky_groups_actually_shuffle(temp_dir):
 
     # Groups: [1,2], [3], [4], [5], [6]
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         first_positions = []
 
         for i in range(20):
@@ -370,7 +370,7 @@ def test_sticky_false_explicit(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         orders_seen = set()
         for i in range(20):
             response = requests.post(f"http://localhost:{port}/api/register", json={"username": f"user{i}"})
@@ -397,7 +397,7 @@ def test_sticky_with_points(temp_dir):
         ],
     }
 
-    with custom_webquiz_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(quizzes={"test.yaml": quiz_data}) as (proc, port):
         for i in range(5):
             response = requests.post(f"http://localhost:{port}/api/register", json={"username": f"user{i}"})
             user_id = response.json()["user_id"]

@@ -1,6 +1,6 @@
 """Take the screenshots of the documentation (docs/imgs/) from a demo server.
 
-Starts WebQuiz in a temporary folder with demo quizzes, registers users through the
+Starts Testum in a temporary folder with demo quizzes, registers users through the
 API (one quiz run in the archive, one current run with users in every state) and
 takes the pictures with headless Chrome (Selenium).
 
@@ -294,8 +294,8 @@ def main():
     parser.add_argument("--keep", action="store_true", help="leave the demo server running")
     args = parser.parse_args()
 
-    work = Path(tempfile.mkdtemp(prefix="webquiz-docs-"))
-    (work / "webquiz.yaml").write_text(CONFIG, encoding="utf-8")
+    work = Path(tempfile.mkdtemp(prefix="testum-docs-"))
+    (work / "testum.yaml").write_text(CONFIG, encoding="utf-8")
     for name, content in QUIZZES.items():
         path = work / "quizzes" / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -303,7 +303,7 @@ def main():
 
     log = open(work / "server_output.log", "w", encoding="utf-8")
     server = subprocess.Popen(
-        [sys.executable, "-m", "webquiz.cli", "--config", "webquiz.yaml", "--port", str(PORT)],
+        [sys.executable, "-m", "testum.cli", "--config", "testum.yaml", "--port", str(PORT)],
         cwd=work,
         stdout=log,
         stderr=subprocess.STDOUT,

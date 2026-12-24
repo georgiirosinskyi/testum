@@ -3,7 +3,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 from selenium_helpers import (
     skip_if_selenium_disabled,
     browser,
@@ -28,7 +28,7 @@ def test_registration_form_renders_extra_fields(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Wait for registration form
@@ -58,7 +58,7 @@ def test_registration_with_all_fields_filled(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Fill registration form
@@ -95,7 +95,7 @@ def test_registration_missing_required_field(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Fill only username, leave grade field empty
@@ -130,7 +130,7 @@ def test_multiple_users_with_registration_fields(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         # Register first user
         browser.get(f"http://localhost:{port}/")
 
@@ -181,7 +181,7 @@ def test_quiz_flow_with_registration_fields(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register
@@ -239,7 +239,7 @@ def test_registration_with_cyrillic_labels_selenium(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Wait for registration form
@@ -280,7 +280,7 @@ def test_edit_registration_while_waiting_for_approval(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(config=config, quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(config=config, quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
         wait_for_element(browser, By.ID, "username").send_keys("OldName")
         browser.find_element(By.CSS_SELECTOR, ".registration-field[data-field-name='grade']").send_keys("9")
@@ -322,7 +322,7 @@ def test_edit_registration_rejects_empty_field(temp_dir, browser):
     """An empty field is not sent: the error shows and the server keeps the old data"""
     config = {"registration": {"approve": True, "fields": ["Grade"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         browser.get(f"http://localhost:{port}/")
         wait_for_element(browser, By.ID, "username").send_keys("Someone")
         browser.find_element(By.CSS_SELECTOR, ".registration-field[data-field-name='grade']").send_keys("9")
@@ -346,7 +346,7 @@ def test_edit_registration_dialog_closes_when_approved(temp_dir, browser):
     """The approval starts the test: the open dialog closes and the name is no longer editable"""
     config = {"registration": {"approve": True, "fields": ["Grade"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         browser.get(f"http://localhost:{port}/")
         wait_for_element(browser, By.ID, "username").send_keys("Waiting")
         browser.find_element(By.CSS_SELECTOR, ".registration-field[data-field-name='grade']").send_keys("9")
@@ -397,7 +397,7 @@ def test_field_with_values_is_a_choice(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         browser.get(f"http://localhost:{port}/")
         wait_for_element(browser, By.ID, "username").send_keys("Петро")
         assert not browser.find_elements(By.CSS_SELECTOR, "input.registration-field")

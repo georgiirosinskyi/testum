@@ -4,7 +4,7 @@ Integration tests for multiple choice functionality
 
 import pytest
 import requests
-from tests.conftest import custom_webquiz_server
+from tests.conftest import custom_testum_server
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ def multiple_choice_server():
 
     quizzes = {"default.yaml": quiz_data}
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         yield proc, port
 
 
@@ -211,7 +211,7 @@ class TestMultipleChoiceIntegration:
 
         quizzes = {"default.yaml": traditional_quiz}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
 
             # Register user

@@ -13,7 +13,7 @@ import requests
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from conftest import custom_webquiz_server
+from conftest import custom_testum_server
 from selenium_helpers import (
     skip_if_selenium_disabled,
     browser,
@@ -78,7 +78,7 @@ def final_results(port, browser):
 @skip_if_selenium_disabled
 def test_lost_answer_response_is_retried_without_duplicate(browser):
     """The server records the answer but the response is lost: the page retries and the answer counts once."""
-    with custom_webquiz_server(quizzes=TWO_QUESTIONS) as (proc, port):
+    with custom_testum_server(quizzes=TWO_QUESTIONS) as (proc, port):
         register_user(browser, port)
         install_fetch_patch(browser)
         browser.execute_script("window.__dropResponses['api/submit-answer'] = 1;")
@@ -105,7 +105,7 @@ def test_lost_answer_response_is_retried_without_duplicate(browser):
 @skip_if_selenium_disabled
 def test_offline_submit_shows_banner_and_keeps_answer(browser):
     """While offline the page shows the banner, keeps the chosen answer and sends it once back online."""
-    with custom_webquiz_server(quizzes=TWO_QUESTIONS) as (proc, port):
+    with custom_testum_server(quizzes=TWO_QUESTIONS) as (proc, port):
         register_user(browser, port)
         install_fetch_patch(browser)
 
@@ -137,7 +137,7 @@ def test_offline_submit_shows_banner_and_keeps_answer(browser):
 @skip_if_selenium_disabled
 def test_reload_while_offline_waits_for_server(browser):
     """A page loaded while offline keeps waiting instead of showing the registration form."""
-    with custom_webquiz_server(quizzes=TWO_QUESTIONS) as (proc, port):
+    with custom_testum_server(quizzes=TWO_QUESTIONS) as (proc, port):
         register_user(browser, port)
         install_fetch_patch_on_load(browser, network_down=True)
         browser.refresh()
@@ -156,7 +156,7 @@ def test_reload_while_offline_waits_for_server(browser):
 @skip_if_selenium_disabled
 def test_lost_registration_response_starts_quiz(browser):
     """The server registers the user but the response is lost: the retry returns the same user."""
-    with custom_webquiz_server(quizzes=TWO_QUESTIONS) as (proc, port):
+    with custom_testum_server(quizzes=TWO_QUESTIONS) as (proc, port):
         browser.get(f"http://localhost:{port}/")
         wait_for_element(browser, By.ID, "username").send_keys("Anna")
         install_fetch_patch(browser)

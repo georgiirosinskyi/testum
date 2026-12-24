@@ -4,7 +4,7 @@ import os
 
 import requests
 
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 QUIZ_DATA = {
     "title": "In a folder",
@@ -21,7 +21,7 @@ def _listing(port, cookies):
 
 
 def test_create_folder_lists_it_while_empty(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         response = _create_folder(port, cookies, "grade5")
@@ -33,7 +33,7 @@ def test_create_folder_lists_it_while_empty(temp_dir):
 
 
 def test_create_subfolder_and_quiz_in_it(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         assert _create_folder(port, cookies, "grade5").status_code == 200
@@ -54,7 +54,7 @@ def test_create_subfolder_and_quiz_in_it(temp_dir):
 
 
 def test_create_folder_that_exists(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         assert _create_folder(port, cookies, "grade5").status_code == 200
@@ -62,7 +62,7 @@ def test_create_folder_that_exists(temp_dir):
 
 
 def test_create_folder_rejects_bad_names(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         for name in (
@@ -87,7 +87,7 @@ def test_create_folder_rejects_bad_names(temp_dir):
 
 
 def test_folder_list_skips_images_and_attachments(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         os.makedirs(os.path.join(f"quizzes_{port}", "imgs", "nested"), exist_ok=True)
         os.makedirs(os.path.join(f"quizzes_{port}", "attach"), exist_ok=True)
@@ -97,7 +97,7 @@ def test_folder_list_skips_images_and_attachments(temp_dir):
 
 
 def test_create_folder_requires_admin(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         assert (
             requests.post(f"http://localhost:{port}/api/admin/create-folder", json={"folder": "x"}).status_code == 401
         )
@@ -124,7 +124,7 @@ def _delete_folder(port, cookies, folder):
 
 
 def test_rename_folder_keeps_its_quizzes(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         assert _create_quiz(port, cookies, "grade5/algebra/test").status_code == 200
 
@@ -138,7 +138,7 @@ def test_rename_folder_keeps_its_quizzes(temp_dir):
 
 
 def test_rename_folder_errors(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         assert _create_folder(port, cookies, "a").status_code == 200
         assert _create_folder(port, cookies, "b").status_code == 200
@@ -153,7 +153,7 @@ def test_rename_folder_errors(temp_dir):
 
 
 def test_delete_folder_with_its_quizzes(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         assert _create_quiz(port, cookies, "old/inner/test").status_code == 200
 
@@ -169,7 +169,7 @@ def test_delete_folder_with_its_quizzes(temp_dir):
 
 
 def test_folder_of_the_active_quiz_cannot_be_renamed_or_deleted(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         assert _create_quiz(port, cookies, "live/test").status_code == 200
         switched = requests.post(
@@ -183,6 +183,6 @@ def test_folder_of_the_active_quiz_cannot_be_renamed_or_deleted(temp_dir):
 
 
 def test_folder_rename_and_delete_require_admin(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         assert _rename_folder(port, None, "a/", "b").status_code == 401
         assert _delete_folder(port, None, "a/").status_code == 401

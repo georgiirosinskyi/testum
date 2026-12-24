@@ -8,7 +8,7 @@ import multiprocessing
 import sys
 import os
 from pathlib import Path
-import webquiz.cli
+import testum.cli
 
 
 def main():
@@ -27,16 +27,16 @@ def main():
         # Running normally (should not happen in binary_entry.py, but fallback)
         exe_dir = Path(sys.executable).parent
 
-    os.environ["WEBQUIZ_BINARY_DIR"] = str(exe_dir)
+    os.environ["TESTUM_BINARY_DIR"] = str(exe_dir)
 
     # Change working directory to binary location (important for macOS)
     os.chdir(exe_dir)
 
     # Mark this as binary execution for browser auto-opening
-    os.environ["WEBQUIZ_IS_BINARY"] = "1"
+    os.environ["TESTUM_IS_BINARY"] = "1"
 
     # Start the main application
-    webquiz.cli.main()
+    testum.cli.main()
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 // What the browser remembers: the user ID (cookie) and the last registration form.
-const REGISTRATION_STORAGE_KEY = "webquiz_registration_data";
+const REGISTRATION_STORAGE_KEY = "testum_registration_data";
 
 export function loadRegistrationData(): Record<string, string> {
   try {

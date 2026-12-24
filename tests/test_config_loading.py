@@ -10,16 +10,16 @@ import tempfile
 import yaml
 from pathlib import Path
 
-from webquiz.config import (
+from testum.config import (
     load_config_from_yaml,
     resolve_path_relative_to_binary,
-    WebQuizConfig,
+    AppConfig,
     ServerConfig,
     PathsConfig,
     AdminConfig,
     RegistrationConfig,
 )
-from webquiz.server import (
+from testum.server import (
     load_config_with_overrides,
     get_default_config_path,
     read_package_resource,
@@ -68,10 +68,10 @@ def test_resolve_path_relative_to_binary_empty_path():
 
 def test_resolve_path_relative_to_binary_no_binary_dir():
     """Test path resolution when not running as binary."""
-    # Save and clear WEBQUIZ_BINARY_DIR
-    old_value = os.environ.get("WEBQUIZ_BINARY_DIR")
-    if "WEBQUIZ_BINARY_DIR" in os.environ:
-        del os.environ["WEBQUIZ_BINARY_DIR"]
+    # Save and clear TESTUM_BINARY_DIR
+    old_value = os.environ.get("TESTUM_BINARY_DIR")
+    if "TESTUM_BINARY_DIR" in os.environ:
+        del os.environ["TESTUM_BINARY_DIR"]
 
     try:
         result = resolve_path_relative_to_binary("relative/path")
@@ -79,15 +79,15 @@ def test_resolve_path_relative_to_binary_no_binary_dir():
     finally:
         # Restore environment
         if old_value is not None:
-            os.environ["WEBQUIZ_BINARY_DIR"] = old_value
+            os.environ["TESTUM_BINARY_DIR"] = old_value
 
 
 def test_resolve_path_relative_to_binary_with_binary_dir():
     """Test path resolution when running as binary."""
-    # Set WEBQUIZ_BINARY_DIR
-    old_value = os.environ.get("WEBQUIZ_BINARY_DIR")
+    # Set TESTUM_BINARY_DIR
+    old_value = os.environ.get("TESTUM_BINARY_DIR")
     test_binary_dir = "/test/binary/dir"
-    os.environ["WEBQUIZ_BINARY_DIR"] = test_binary_dir
+    os.environ["TESTUM_BINARY_DIR"] = test_binary_dir
 
     try:
         result = resolve_path_relative_to_binary("relative/path")
@@ -96,9 +96,9 @@ def test_resolve_path_relative_to_binary_with_binary_dir():
     finally:
         # Restore environment
         if old_value is not None:
-            os.environ["WEBQUIZ_BINARY_DIR"] = old_value
+            os.environ["TESTUM_BINARY_DIR"] = old_value
         else:
-            del os.environ["WEBQUIZ_BINARY_DIR"]
+            del os.environ["TESTUM_BINARY_DIR"]
 
 
 def test_read_package_resource():
@@ -129,7 +129,7 @@ def test_load_config_from_yaml_empty_file():
     try:
         config = load_config_from_yaml(config_path)
         assert config is not None
-        assert isinstance(config, WebQuizConfig)
+        assert isinstance(config, AppConfig)
         # Should have defaults
         assert config.server.port == 8080
         assert config.server.host == "0.0.0.0"
@@ -317,10 +317,10 @@ def test_load_config_with_overrides_cli_overrides():
 def test_load_config_with_overrides_env_variable():
     """Test that environment variable for master key is respected."""
     # Set environment variable
-    old_value = os.environ.get("WEBQUIZ_MASTER_KEY")
-    os.environ["WEBQUIZ_MASTER_KEY"] = "env_key_123"
+    old_value = os.environ.get("TESTUM_MASTER_KEY")
+    os.environ["TESTUM_MASTER_KEY"] = "env_key_123"
 
-    # Run from a clean cwd so a stray repo-local webquiz.yaml can't influence the result
+    # Run from a clean cwd so a stray repo-local testum.yaml can't influence the result
     original_cwd = os.getcwd()
     try:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -334,14 +334,14 @@ def test_load_config_with_overrides_env_variable():
     finally:
         # Restore environment
         if old_value is not None:
-            os.environ["WEBQUIZ_MASTER_KEY"] = old_value
+            os.environ["TESTUM_MASTER_KEY"] = old_value
         else:
-            del os.environ["WEBQUIZ_MASTER_KEY"]
+            del os.environ["TESTUM_MASTER_KEY"]
 
 
 def test_load_config_with_overrides_no_config_file():
     """Test loading config without a config file (uses defaults from bundled example)."""
-    # Run from a clean cwd so a stray repo-local webquiz.yaml can't influence the result.
+    # Run from a clean cwd so a stray repo-local testum.yaml can't influence the result.
     # With no file found, load_config_with_overrides() creates one from the bundled
     # server_config.yaml.example (port 8080) in cwd and loads that.
     original_cwd = os.getcwd()
@@ -350,7 +350,7 @@ def test_load_config_with_overrides_no_config_file():
         try:
             config = load_config_with_overrides(config_path=None)
             assert config is not None
-            assert isinstance(config, WebQuizConfig)
+            assert isinstance(config, AppConfig)
             assert config.server.port == 8080
             # The created file asks for admin approval of new users
             assert config.registration.approve is True
@@ -383,8 +383,8 @@ def test_dataclass_defaults():
     assert registration.approve is False
     assert registration.username_label == ""  # Empty = use translation for current language
 
-    # WebQuizConfig
-    config = WebQuizConfig()
+    # AppConfig
+    config = AppConfig()
     assert config.server is not None
     assert config.paths is not None
     assert config.admin is not None
@@ -404,3 +404,17 @@ def test_load_config_ignores_removed_path_keys():
         assert config.paths.archive_dir.endswith("archive")
     finally:
         os.unlink(config_path)
+
+
+def test_default_config_path_uses_the_old_webquiz_yaml(tmp_path, monkeypatch):
+    """A webquiz.yaml from before the rename is used until there is a testum.yaml."""
+    monkeypatch.setenv("TESTUM_BINARY_DIR", str(tmp_path))
+    old_config = tmp_path / "webquiz.yaml"
+    old_config.write_text("language: en\n", encoding="utf-8")
+
+    assert get_default_config_path() == str(old_config)
+    assert not (tmp_path / "testum.yaml").exists()
+
+    new_config = tmp_path / "testum.yaml"
+    new_config.write_text("language: uk\n", encoding="utf-8")
+    assert get_default_config_path() == str(new_config)

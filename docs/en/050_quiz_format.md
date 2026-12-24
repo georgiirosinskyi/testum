@@ -1,6 +1,6 @@
 ## Quiz File Format (quiz.yaml)
 
-Tests in **WebQuiz** are stored in YAML format.
+Tests in **Testum** are stored in YAML format.
 Each file contains a title, description (optional), and a list of questions.
 You can create your own tests by placing them in the **`quizzes/`** folder.
 
@@ -297,7 +297,7 @@ Points can also be decimal numbers with **at most two decimal places**:
 
 #### Multiple Correct Answers Question
 
-WebQuiz supports questions with multiple correct answers.
+Testum supports questions with multiple correct answers.
 In this case, the user must select **all correct options**.
 
 ```yaml
@@ -451,7 +451,7 @@ You can combine an image and a file in the same question:
 
 #### Text Input Questions
 
-In addition to multiple choice questions, WebQuiz supports text input questions where students type their answer. Questions with `checker` field are automatically detected as text input questions:
+In addition to multiple choice questions, Testum supports text input questions where students type their answer. Questions with `checker` field are automatically detected as text input questions:
 
 ```
 - question: "What is 2+2?"
@@ -495,7 +495,7 @@ Example with math validation:
 
 #### Checker Templates
 
-You can configure checker code templates in your `webquiz.yaml`:
+You can configure checker code templates in your `testum.yaml`:
 
 ```
 checker_templates:
@@ -650,11 +650,11 @@ If you're editing files manually and the test doesn't load after editing, check:
 
 #### Manually Through File System
 
-1. Open the **`quizzes/`** folder in your WebQuiz working directory.
+1. Open the **`quizzes/`** folder in your Testum working directory.
 2. Create a new file with `.yaml` extension, for example `my_test.yaml`.
 3. Fill the file according to the structure described above.
 4. Save the file in UTF-8 encoding.
-5. Restart the WebQuiz server or switch tests in the admin panel.
+5. Restart the Testum server or switch tests in the admin panel.
 
 The new test will appear in the list of available tests in the **Administration** section.
 
@@ -755,9 +755,9 @@ question: "Choose the answer: what is 2+2?"
 
 #### Downloading Tests Through Admin Interface
 
-If the `webquiz.yaml` configuration file has the **`quizzes`** section filled in, the administrator can download tests directly from the web interface.
+If the `testum.yaml` configuration file has the **`quizzes`** section filled in, the administrator can download tests directly from the web interface.
 
-Example section in `webquiz.yaml`:
+Example section in `testum.yaml`:
 
 ```
 quizzes:
@@ -881,7 +881,7 @@ questions:
 
 ### Summary
 
-The YAML format for tests in **WebQuiz** allows:
+The YAML format for tests in **Testum** allows:
 
 ✅ Creating questions with single and multiple choice
 ✅ Creating text input questions with Python validation

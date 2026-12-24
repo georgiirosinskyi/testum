@@ -5,8 +5,8 @@ import copy
 import pytest
 import yaml
 
-from webquiz.config import WebQuizConfig
-from webquiz.config_service import (
+from testum.config import AppConfig
+from testum.config_service import (
     ConfigApplyError,
     config_page_data,
     form_settings,
@@ -49,7 +49,7 @@ def test_form_settings_take_only_the_form_sections():
 
 def test_page_data(tmp_path):
     assert config_page_data(None) == {"configPath": None, "configContent": None, "configData": None}
-    path = tmp_path / "webquiz.yaml"
+    path = tmp_path / "testum.yaml"
     assert config_page_data(str(path))["configContent"] == ""
     path.write_text(CONFIG, encoding="utf-8")
     data = config_page_data(str(path))
@@ -58,7 +58,7 @@ def test_page_data(tmp_path):
 
 
 def test_restart_reasons_only_for_sections_in_the_file():
-    current = WebQuizConfig()
+    current = AppConfig()
     new = copy.deepcopy(current)
     new.server.port, new.paths.archive_dir, new.admin.master_key = 9999, "other", "new"
     assert restart_reasons(current, new, {}) == []
@@ -68,7 +68,7 @@ def test_restart_reasons_only_for_sections_in_the_file():
 
 
 async def test_save_applies_the_new_file(tmp_path):
-    path = tmp_path / "webquiz.yaml"
+    path = tmp_path / "testum.yaml"
     path.write_text(CONFIG, encoding="utf-8")
     applied = []
 
@@ -81,7 +81,7 @@ async def test_save_applies_the_new_file(tmp_path):
 
 
 async def test_failed_apply_brings_the_old_file_back(tmp_path):
-    path = tmp_path / "webquiz.yaml"
+    path = tmp_path / "testum.yaml"
     path.write_text(CONFIG, encoding="utf-8")
 
     async def apply(config):

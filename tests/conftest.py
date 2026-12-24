@@ -74,8 +74,8 @@ def remove_when_released(filename, timeout=5):
 
 
 @contextmanager
-def custom_webquiz_server(config=None, quizzes=None):
-    """Context manager for creating webquiz servers with custom configurations.
+def custom_testum_server(config=None, quizzes=None):
+    """Context manager for creating testum servers with custom configurations.
 
     Args:
         config: Full configuration dictionary (uses default if None)
@@ -149,7 +149,7 @@ def custom_webquiz_server(config=None, quizzes=None):
         result = sock.connect_ex(("localhost", port))
         if result == 0:
             raise RuntimeError(
-                f"Port {port} is already in use! Another webquiz server or process "
+                f"Port {port} is already in use! Another testum server or process "
                 f"is running on this port. Please stop it before running tests."
             )
 
@@ -166,7 +166,7 @@ def custom_webquiz_server(config=None, quizzes=None):
 
     # Server output goes to a file: nobody reads a PIPE while the test runs, and
     # on Windows the small pipe buffer fills up and blocks the server on its next log write
-    cmd = [sys.executable, "-m", "webquiz.cli", "--config", config_filename]
+    cmd = [sys.executable, "-m", "testum.cli", "--config", config_filename]
     output_filename = f"server_output_{port}.log"
     output_file = open(output_filename, "w")
     proc = subprocess.Popen(cmd, stdout=output_file, stderr=subprocess.STDOUT, text=True, env=env)
@@ -235,7 +235,7 @@ def custom_webquiz_server(config=None, quizzes=None):
 
 
 def latest_run_dir(port, archive_dir=None):
-    """Folder of the newest quiz run in the test server's archive (see webquiz/archive.py)."""
+    """Folder of the newest quiz run in the test server's archive (see testum/archive.py)."""
     archive_dir = archive_dir or f"archive_{port}"
     runs = sorted(name for name in os.listdir(archive_dir) if os.path.isdir(os.path.join(archive_dir, name)))
     assert runs, f"No runs in {archive_dir}"
@@ -261,10 +261,10 @@ def get_admin_session(port, master_key="test123"):
 
 
 def get_page_data(html):
-    """Return window.__WEBQUIZ__ injected into a page built from frontend/ (see render_ui_page)."""
+    """Return window.__TESTUM__ injected into a page built from frontend/ (see render_ui_page)."""
     import json
     import re
 
-    match = re.search(r"<script>window\.__WEBQUIZ__ = (.*?);</script>", html)
-    assert match, "window.__WEBQUIZ__ is not injected into the page"
+    match = re.search(r"<script>window\.__TESTUM__ = (.*?);</script>", html)
+    assert match, "window.__TESTUM__ is not injected into the page"
     return json.loads(match.group(1))

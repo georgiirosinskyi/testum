@@ -1,6 +1,6 @@
-## WebQuiz Administrative Interface
+## Testum Administrative Interface
 
-The **WebQuiz** administrative interface allows you to manage quizzes, view results, approve user requests, and work with files directly through the browser.
+The **Testum** administrative interface allows you to manage quizzes, view results, approve user requests, and work with files directly through the browser.
 Access to the panel opens automatically if you connect from a local address (`127.0.0.1` or `localhost`), or using a **Master Key** if connecting from another device on the network.
 
 ---
@@ -12,7 +12,7 @@ All admin pages are one application with a menu at the top:
 - **Overview** — the main screen: the current quiz and all participants, updated live. The badge shows how many participants wait for approval.
 - **Quizzes** — quiz files, the quiz editor, uniting quizzes and downloading quiz sets.
 - **Archive** — every quiz run with its CSV files and log. The badge for incoming file requests is on **Quizzes**.
-- **Settings** — the server configuration (`webquiz.yaml`). Shown only when the server was started with a config file.
+- **Settings** — the server configuration (`testum.yaml`). Shown only when the server was started with a config file.
 - **Access** — URLs for other devices and the SSH tunnel. A green dot shows that the tunnel is connected.
 
 Every section has its own address (`/admin/quizzes`, `/admin/archive`, `/admin/settings`, `/admin/access`), so you can bookmark it; the old `/files/` and `/admin/files` addresses open the Archive section. The browser Back button moves between sections. The version and the documentation link are at the bottom of every section.
@@ -91,7 +91,7 @@ Click a row to see every question of the participant: the answer they gave (gree
   Deletes the selected quizzes from the file system after a confirmation.
 
 - **Available Quizzes for Download**
-  This section appears only if the `quizzes` section is configured in `webquiz.yaml` (see [Configuration](040_config.md) for details).
+  This section appears only if the `quizzes` section is configured in `testum.yaml` (see [Configuration](040_config.md) for details).
   It shows quizzes available for download from external sources (e.g., GitHub repositories).
   The **"Download"** button automatically downloads the archive and extracts it to the `quizzes` folder.
 
@@ -112,7 +112,7 @@ Click a row to see every question of the participant: the answer they gave (gree
   ![The "For the projector" page](../imgs/admin_projector.png)
 
 - **SSH Tunnel**
-  This section appears only if the `tunnel` section is configured in `webquiz.yaml` (see [Configuration](040_config.md) for details).
+  This section appears only if the `tunnel` section is configured in `testum.yaml` (see [Configuration](040_config.md) for details).
   It allows you to expose your local quiz server to the internet via SSH reverse tunnel.
   - **Server** — displays the tunnel server hostname
   - **Public key** — your SSH public key that needs to be registered on the tunnel server. Use the **Copy** button to copy it to the clipboard.
@@ -148,7 +148,7 @@ Records without users (for example after saving the settings, which restarts the
 Old files from the `data/` and `logs/` folders of earlier versions are not moved and not shown in the archive; they stay on disk as they were.
 
 - **Incoming File Requests**
-  This panel appears in the **Quizzes** and **Archive** sections when another WebQuiz server on the same tunnel server wants to send quizzes or archive records (see [Sending to Another Server](#sending-to-another-server)). The badge on the **Quizzes** menu item shows the number of requests.
+  This panel appears in the **Quizzes** and **Archive** sections when another Testum server on the same tunnel server wants to send quizzes or archive records (see [Sending to Another Server](#sending-to-another-server)). The badge on the **Quizzes** menu item shows the number of requests.
   It shows the sender's name and every file with its case:
   - **New file** — there is no file (record) with this name. Choose **Save**, **Rename** or **Skip**.
   - **Same file already exists** — choose **Skip** (default), **Replace** or **Rename**.
@@ -161,7 +161,7 @@ Old files from the `data/` and `logs/` folders of earlier versions are not moved
 
 #### Sending to Another Server
 
-You can send quizzes and archive records to another WebQuiz server, for example from one classroom computer to another. Both servers must:
+You can send quizzes and archive records to another Testum server, for example from one classroom computer to another. Both servers must:
 - be connected to **the same tunnel server** with the keys of **the same SSH user**;
 - have a fixed and different `socket_name` (see [Configuration](040_config.md));
 - have the SSH tunnel connected in the admin panel.
@@ -196,7 +196,7 @@ The **Settings** section provides two ways to edit the server configuration:
 
 Use the **Form** / **YAML** toggle to switch between views. If you have unsaved changes, you will be asked to confirm before switching. After saving, both views are automatically updated.
 
-**Export** and **Import** next to the toggle (Form view) move the form settings between servers: **Export** downloads `webquiz-settings.yaml` with what the form shows now — the language, the CSV option, question navigation, registration (fields, their values) and the background, never the master key, server or paths. **Import** reads such a file or a whole `webquiz.yaml`, puts the sections found in it into the form (the other sections stay as they are, the skipped keys are listed) and saves nothing: check the form and click **Save configuration**.
+**Export** and **Import** next to the toggle (Form view) move the form settings between servers: **Export** downloads `testum-settings.yaml` with what the form shows now — the language, the CSV option, question navigation, registration (fields, their values) and the background, never the master key, server or paths. **Import** reads such a file or a whole `testum.yaml`, puts the sections found in it into the form (the other sections stay as they are, the skipped keys are listed) and saves nothing: check the form and click **Save configuration**.
 
 - Click **Save Configuration** to save changes
 - Changes are validated before saving, and a backup is created automatically
@@ -270,14 +270,14 @@ The menu at the top of the admin app leads to every section. The participant pag
 
 ### Package Version Check
 
-The admin panel automatically checks if the WebQuiz package has been updated while the server is running.
-If a new version is detected (for example, after updating via `pip install --upgrade webquizplus`), a notification will appear at the bottom of the panel:
+The admin panel automatically checks if the Testum package has been updated while the server is running.
+If a new version is detected (for example, after updating via `pip install --upgrade testum`), a notification will appear at the bottom of the panel:
 
 - **"New version installed (vX.Y)" + "Restart Required"** — means a new version of the package has been installed, but the server is still running the old version.
 
-To apply the update, you need to restart the WebQuiz server.
+To apply the update, you need to restart the Testum server.
 
 ---
 
-This panel provides a complete **WebQuiz** management cycle — from creating quizzes and approving users to monitoring results and downloading reports.
+This panel provides a complete **Testum** management cycle — from creating quizzes and approving users to monitoring results and downloading reports.
 It is designed for local operation, so all information remains on your network without being transmitted to the internet.

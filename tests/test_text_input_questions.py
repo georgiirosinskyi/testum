@@ -4,7 +4,7 @@ Integration tests for text input questions functionality
 
 import pytest
 import requests
-from tests.conftest import custom_webquiz_server
+from tests.conftest import custom_testum_server
 
 
 @pytest.fixture
@@ -48,7 +48,7 @@ def text_input_server():
 
     quizzes = {"default.yaml": quiz_data}
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         yield proc, port
 
 
@@ -258,7 +258,7 @@ class TestTextInputQuizValidation:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
             response = requests.get(base_url)
             assert response.status_code == 200
@@ -279,7 +279,7 @@ class TestTextInputQuizValidation:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
             response = requests.get(base_url)
             assert response.status_code == 200
@@ -293,7 +293,7 @@ class TestTextInputQuizValidation:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
 
             # Register and answer
@@ -321,7 +321,7 @@ class TestTextInputQuizValidation:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
 
             # Authenticate as admin
@@ -365,7 +365,7 @@ class TestCheckerTemplates:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
 
             # Authenticate as admin
@@ -398,7 +398,7 @@ class TestCheckerTemplates:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(config=config, quizzes=quizzes) as (proc, port):
+        with custom_testum_server(config=config, quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
 
             # Authenticate as admin
@@ -436,7 +436,7 @@ class TestCheckerBuiltinFunctions:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
 
             # Register and answer correctly
@@ -465,7 +465,7 @@ class TestCheckerBuiltinFunctions:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
 
             # Register user
@@ -495,7 +495,7 @@ class TestCheckerBuiltinFunctions:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
 
             # Register user
@@ -525,7 +525,7 @@ class TestCheckerBuiltinFunctions:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
 
             # Register user
@@ -555,7 +555,7 @@ class TestCheckerBuiltinFunctions:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
 
             # Register user
@@ -588,7 +588,7 @@ class TestCheckerBuiltinFunctions:
 
         quizzes = {"default.yaml": quiz_data}
 
-        with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+        with custom_testum_server(quizzes=quizzes) as (proc, port):
             base_url = f"http://localhost:{port}"
 
             # Register user

@@ -21,7 +21,7 @@ export const en: Record<MessageKey, string> = {
   "plural.quizzes": "{n} quiz|{n} quizzes",
 
   // Login
-  "auth.title": "🔧 WebQuiz Admin Panel",
+  "auth.title": "🔧 Testum Admin Panel",
   "auth.master_key": "Master key",
   "auth.placeholder": "Enter master key",
   "auth.login": "Log in",

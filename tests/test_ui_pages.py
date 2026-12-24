@@ -1,7 +1,7 @@
-"""Tests for pages built from frontend/ (React + antd) into webquiz/ui/.
+"""Tests for pages built from frontend/ (React + antd) into testum/ui/.
 
-The server reads the built HTML, injects window.__WEBQUIZ__ in place of
-<!--WEBQUIZ_DATA--> and serves the hashed assets from /ui/. The pages need
+The server reads the built HTML, injects window.__TESTUM__ in place of
+<!--TESTUM_DATA--> and serves the hashed assets from /ui/. The pages need
 `npm ci && npm run build` in frontend/ before the tests run.
 """
 
@@ -10,8 +10,8 @@ import re
 
 import requests
 
-from conftest import custom_webquiz_server
-from webquiz.server import UI_DATA_MARKER, render_ui_page
+from conftest import custom_testum_server
+from testum.server import UI_DATA_MARKER, render_ui_page
 
 QUIZ = {
     "default.yaml": {"title": "UI Quiz", "questions": [{"question": "Q1", "options": ["A", "B"], "correct_answer": 0}]}
@@ -19,7 +19,7 @@ QUIZ = {
 
 
 def injected_data(html):
-    match = re.search(r"<script>window\.__WEBQUIZ__ = (.*?);</script>", html)
+    match = re.search(r"<script>window\.__TESTUM__ = (.*?);</script>", html)
     assert match, "page data is not injected"
     return json.loads(match.group(1))
 
@@ -47,7 +47,7 @@ def test_render_ui_page_without_build():
 
 
 def test_admin_page_is_built_page(temp_dir):
-    with custom_webquiz_server(config={"language": "en"}, quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(config={"language": "en"}, quizzes=QUIZ) as (proc, port):
         response = requests.get(f"http://localhost:{port}/admin/")
         assert response.status_code == 200
         html = response.text
@@ -67,7 +67,7 @@ def test_admin_page_is_built_page(temp_dir):
 
 def test_ui_assets_are_public(temp_dir):
     """The assets are plain JS/CSS; only the pages themselves are restricted to the local network."""
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         html = requests.get(f"http://localhost:{port}/admin/").text
         asset = re.search(r'src="(/ui/assets/[^"]+\.js)"', html).group(1)
         response = requests.get(f"http://localhost:{port}{asset}", headers={"X-Forwarded-For": "8.8.8.8"})
@@ -76,7 +76,7 @@ def test_ui_assets_are_public(temp_dir):
 
 def test_admin_sections_serve_the_admin_app(temp_dir):
     """/admin/{section} and the old /files/ URL serve the same admin app with all its page data."""
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         admin = injected_data(requests.get(f"http://localhost:{port}/admin/").text)
         for path in [
             "/admin/quizzes",
@@ -95,7 +95,7 @@ def test_admin_sections_serve_the_admin_app(temp_dir):
 
 def test_admin_page_data_for_the_projector(temp_dir):
     """The projector page is static: the current quiz title comes with the page (only local addresses)."""
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         data = injected_data(requests.get(f"http://localhost:{port}/admin/projector").text)["page"]
         assert data["currentQuizTitle"] == "UI Quiz"
         assert "publicUrl" not in data
@@ -105,6 +105,6 @@ def test_admin_page_data_for_the_projector(temp_dir):
 
 
 def test_admin_sections_are_local_only(temp_dir):
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         response = requests.get(f"http://localhost:{port}/admin/settings", headers={"X-Forwarded-For": "8.8.8.8"})
         assert response.status_code == 403

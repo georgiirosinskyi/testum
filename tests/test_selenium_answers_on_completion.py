@@ -4,7 +4,7 @@ import requests
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from conftest import custom_webquiz_server
+from conftest import custom_testum_server
 from selenium_helpers import browser, register_user, skip_if_selenium_disabled, wait_for_results
 
 QUIZ = {
@@ -19,7 +19,7 @@ QUIZ = {
 
 @skip_if_selenium_disabled
 def test_results_page_shows_answers_when_everyone_finished(temp_dir, browser):
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         # Another user has not finished yet, so the answers stay hidden
         other_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Other"}).json()["user_id"]
 

@@ -6,7 +6,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 
-from conftest import custom_webquiz_server
+from conftest import custom_testum_server
 from selenium_helpers import (
     skip_if_selenium_disabled,
     browser,
@@ -34,7 +34,7 @@ def test_auto_advance_with_show_right_answer_false(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user
@@ -90,7 +90,7 @@ def test_manual_continue_with_show_right_answer_true(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user
@@ -154,7 +154,7 @@ def test_auto_advance_multiple_questions(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user
@@ -204,7 +204,7 @@ def test_auto_advance_no_visual_feedback(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user
@@ -242,7 +242,7 @@ def test_auto_advance_to_results_last_question(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user
@@ -279,7 +279,7 @@ def test_button_state_during_auto_advance(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user

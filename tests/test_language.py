@@ -10,10 +10,10 @@ import tempfile
 import yaml
 import requests
 
-from webquiz.config import WebQuizConfig, load_config_from_yaml
-from webquiz.translations import TRANSLATIONS, get_translations
+from testum.config import AppConfig, load_config_from_yaml
+from testum.translations import TRANSLATIONS, get_translations
 
-from conftest import custom_webquiz_server
+from conftest import custom_testum_server
 
 # --- Translation unit tests ---
 
@@ -56,7 +56,7 @@ def test_no_empty_translations():
 
 def test_default_language_is_uk():
     """Default language should be Ukrainian."""
-    config = WebQuizConfig()
+    config = AppConfig()
     assert config.language == "uk"
 
 
@@ -95,7 +95,7 @@ def test_missing_language_defaults_to_uk():
 
 def test_default_language_shows_ukrainian():
     """Default config (uk) should show Ukrainian strings in the quiz page."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Switch to quiz first
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
@@ -112,7 +112,7 @@ def test_default_language_shows_ukrainian():
 
 def test_english_language_shows_english():
     """English config should show English strings in the quiz page."""
-    with custom_webquiz_server(config={"language": "en"}) as (proc, port):
+    with custom_testum_server(config={"language": "en"}) as (proc, port):
         # Switch to quiz first
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
@@ -132,7 +132,7 @@ def test_english_language_shows_english():
 
 def test_english_css_feedback_labels():
     """English config should have English CSS feedback labels."""
-    with custom_webquiz_server(config={"language": "en"}) as (proc, port):
+    with custom_testum_server(config={"language": "en"}) as (proc, port):
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
         session.post(f"http://127.0.0.1:{port}/api/admin/switch-quiz", json={"filename": "test_quiz.yaml"})
@@ -149,7 +149,7 @@ def test_english_css_feedback_labels():
 
 def test_english_registration_errors():
     """English config should return English error messages."""
-    with custom_webquiz_server(config={"language": "en"}) as (proc, port):
+    with custom_testum_server(config={"language": "en"}) as (proc, port):
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
         session.post(f"http://127.0.0.1:{port}/api/admin/switch-quiz", json={"filename": "test_quiz.yaml"})
@@ -166,7 +166,7 @@ def test_english_registration_errors():
 
 def test_english_duplicate_username_error():
     """English config should return English duplicate username error."""
-    with custom_webquiz_server(config={"language": "en"}) as (proc, port):
+    with custom_testum_server(config={"language": "en"}) as (proc, port):
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
         session.post(f"http://127.0.0.1:{port}/api/admin/switch-quiz", json={"filename": "test_quiz.yaml"})
@@ -183,7 +183,7 @@ def test_english_duplicate_username_error():
 
 def test_ukrainian_registration_errors():
     """Default (uk) config should return Ukrainian error messages."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
         session.post(f"http://127.0.0.1:{port}/api/admin/switch-quiz", json={"filename": "test_quiz.yaml"})
@@ -199,7 +199,7 @@ def test_ukrainian_registration_errors():
 
 def test_english_submit_answer_user_not_found():
     """English config should return English user not found error."""
-    with custom_webquiz_server(config={"language": "en"}) as (proc, port):
+    with custom_testum_server(config={"language": "en"}) as (proc, port):
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
         session.post(f"http://127.0.0.1:{port}/api/admin/switch-quiz", json={"filename": "test_quiz.yaml"})
@@ -218,7 +218,7 @@ def test_english_submit_answer_user_not_found():
 
 def test_invalid_language_rejected():
     """Invalid language value should be rejected by config validation."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
         session.post(f"http://127.0.0.1:{port}/api/admin/switch-quiz", json={"filename": "test_quiz.yaml"})
@@ -234,7 +234,7 @@ def test_invalid_language_rejected():
 
 def test_valid_language_en_accepted():
     """Valid language 'en' should be accepted by config validation."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
         session.post(f"http://127.0.0.1:{port}/api/admin/switch-quiz", json={"filename": "test_quiz.yaml"})
@@ -251,7 +251,7 @@ def test_valid_language_en_accepted():
 
 def test_russian_language_rejected_via_yaml_content():
     """Setting language to 'ru' via raw YAML content is rejected like any unsupported language."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
         session.post(f"http://127.0.0.1:{port}/api/admin/switch-quiz", json={"filename": "test_quiz.yaml"})
@@ -267,7 +267,7 @@ def test_russian_language_rejected_via_yaml_content():
 
 def test_russian_language_rejected_via_wizard_data():
     """Setting language to 'ru' via wizard JSON partial update is rejected like any unsupported language."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         session = requests.Session()
         session.post(f"http://127.0.0.1:{port}/api/admin/auth", json={"master_key": "test123"})
         session.post(f"http://127.0.0.1:{port}/api/admin/switch-quiz", json={"filename": "test_quiz.yaml"})
@@ -299,7 +299,7 @@ def test_russian_language_in_yaml_file_falls_back_to_uk():
                 records.append(record.getMessage())
 
         handler = ListHandler(level=logging.ERROR)
-        config_logger = logging.getLogger("webquiz.config")
+        config_logger = logging.getLogger("testum.config")
         config_logger.addHandler(handler)
         try:
             config = load_config_from_yaml(path)

@@ -11,7 +11,7 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from webquiz.utils import get_network_interfaces, is_loopback_address, pick_projector_ip
+from testum.utils import get_network_interfaces, is_loopback_address, pick_projector_ip
 
 
 class TestIsLoopbackAddress:
@@ -51,9 +51,9 @@ class TestIsLoopbackAddress:
 class TestGetNetworkInterfaces:
     """Tests for get_network_interfaces function."""
 
-    @patch("webquiz.utils.socket.gethostname")
-    @patch("webquiz.utils.socket.getaddrinfo")
-    @patch("webquiz.utils.platform.system")
+    @patch("testum.utils.socket.gethostname")
+    @patch("testum.utils.socket.getaddrinfo")
+    @patch("testum.utils.platform.system")
     def test_filters_localhost(self, mock_system, mock_getaddrinfo, mock_gethostname):
         """Test that 127.0.0.1 is filtered from results."""
         mock_gethostname.return_value = "testhost"
@@ -68,9 +68,9 @@ class TestGetNetworkInterfaces:
         assert "127.0.0.1" not in interfaces
         assert "192.168.1.100" in interfaces
 
-    @patch("webquiz.utils.socket.gethostname")
-    @patch("webquiz.utils.socket.getaddrinfo")
-    @patch("webquiz.utils.platform.system")
+    @patch("testum.utils.socket.gethostname")
+    @patch("testum.utils.socket.getaddrinfo")
+    @patch("testum.utils.platform.system")
     def test_filters_loopback_range(self, mock_system, mock_getaddrinfo, mock_gethostname):
         """Test that entire 127.x.x.x range is filtered."""
         mock_gethostname.return_value = "testhost"
@@ -87,10 +87,10 @@ class TestGetNetworkInterfaces:
         assert "127.0.1.1" not in interfaces
         assert "10.0.0.5" in interfaces
 
-    @patch("webquiz.utils.socket.gethostname")
-    @patch("webquiz.utils.socket.getaddrinfo")
-    @patch("webquiz.utils.platform.system")
-    @patch("webquiz.utils.subprocess.run")
+    @patch("testum.utils.socket.gethostname")
+    @patch("testum.utils.socket.getaddrinfo")
+    @patch("testum.utils.platform.system")
+    @patch("testum.utils.subprocess.run")
     def test_filters_loopback_from_hostname_command(self, mock_run, mock_system, mock_getaddrinfo, mock_gethostname):
         """Test that loopback addresses from hostname -I are also filtered."""
         mock_gethostname.return_value = "testhost"
@@ -109,9 +109,9 @@ class TestGetNetworkInterfaces:
         assert "192.168.1.50" in interfaces
         assert "10.0.0.10" in interfaces
 
-    @patch("webquiz.utils.socket.gethostname")
-    @patch("webquiz.utils.socket.getaddrinfo")
-    @patch("webquiz.utils.platform.system")
+    @patch("testum.utils.socket.gethostname")
+    @patch("testum.utils.socket.getaddrinfo")
+    @patch("testum.utils.platform.system")
     def test_empty_when_only_loopback(self, mock_system, mock_getaddrinfo, mock_gethostname):
         """Test that result is empty when only loopback addresses exist."""
         mock_gethostname.return_value = "testhost"
@@ -124,10 +124,10 @@ class TestGetNetworkInterfaces:
 
         assert interfaces == []
 
-    @patch("webquiz.utils.socket.gethostname")
-    @patch("webquiz.utils.socket.getaddrinfo")
-    @patch("webquiz.utils.platform.system")
-    @patch("webquiz.utils.subprocess.run")
+    @patch("testum.utils.socket.gethostname")
+    @patch("testum.utils.socket.getaddrinfo")
+    @patch("testum.utils.platform.system")
+    @patch("testum.utils.subprocess.run")
     def test_filters_ipv6_by_default(self, mock_run, mock_system, mock_getaddrinfo, mock_gethostname):
         """Test that IPv6 addresses are filtered out by default."""
         mock_gethostname.return_value = "testhost"
@@ -148,10 +148,10 @@ class TestGetNetworkInterfaces:
         assert "fe80::1" not in interfaces
         assert "2001:db8::1" not in interfaces
 
-    @patch("webquiz.utils.socket.gethostname")
-    @patch("webquiz.utils.socket.getaddrinfo")
-    @patch("webquiz.utils.platform.system")
-    @patch("webquiz.utils.subprocess.run")
+    @patch("testum.utils.socket.gethostname")
+    @patch("testum.utils.socket.getaddrinfo")
+    @patch("testum.utils.platform.system")
+    @patch("testum.utils.subprocess.run")
     def test_includes_ipv6_when_enabled(self, mock_run, mock_system, mock_getaddrinfo, mock_gethostname):
         """Test that IPv6 addresses are included when include_ipv6=True."""
         mock_gethostname.return_value = "testhost"
@@ -172,10 +172,10 @@ class TestGetNetworkInterfaces:
         assert "fe80::1" in interfaces
         assert "2001:db8::1" in interfaces
 
-    @patch("webquiz.utils.socket.gethostname")
-    @patch("webquiz.utils.socket.getaddrinfo")
-    @patch("webquiz.utils.platform.system")
-    @patch("webquiz.utils.subprocess.run")
+    @patch("testum.utils.socket.gethostname")
+    @patch("testum.utils.socket.getaddrinfo")
+    @patch("testum.utils.platform.system")
+    @patch("testum.utils.subprocess.run")
     def test_filters_ipv6_explicitly_disabled(self, mock_run, mock_system, mock_getaddrinfo, mock_gethostname):
         """Test that IPv6 addresses are filtered when include_ipv6=False."""
         mock_gethostname.return_value = "testhost"
@@ -198,7 +198,7 @@ class TestUrlFormat:
 
     def test_default_url_format(self):
         """Test that default URL format produces correct URLs."""
-        from webquiz.config import ServerConfig
+        from testum.config import ServerConfig
 
         config = ServerConfig()
         assert config.url_format == "http://{IP}:{PORT}/"
@@ -211,18 +211,18 @@ class TestUrlFormat:
 
     def test_custom_url_format_without_port(self):
         """Test custom URL format without port placeholder (for reverse proxy)."""
-        from webquiz.config import ServerConfig
+        from testum.config import ServerConfig
 
-        config = ServerConfig(url_format="http://{IP}/webquiz/")
+        config = ServerConfig(url_format="http://{IP}/testum/")
 
         ip = "192.168.1.100"
         port = 8080
         url = config.url_format.replace("{IP}", ip).replace("{PORT}", str(port))
-        assert url == "http://192.168.1.100/webquiz/"
+        assert url == "http://192.168.1.100/testum/"
 
     def test_custom_url_format_with_https(self):
         """Test custom URL format with HTTPS."""
-        from webquiz.config import ServerConfig
+        from testum.config import ServerConfig
 
         config = ServerConfig(url_format="https://{IP}:{PORT}/quiz/")
 
@@ -233,7 +233,7 @@ class TestUrlFormat:
 
     def test_url_format_preserves_placeholders_case(self):
         """Test that lowercase placeholders are not replaced."""
-        from webquiz.config import ServerConfig
+        from testum.config import ServerConfig
 
         config = ServerConfig(url_format="http://{ip}:{port}/")
 
@@ -251,9 +251,9 @@ class TestPort80Normalization:
         """Test that admin page URLs include port number for non-80 ports."""
         import requests
         import re
-        from conftest import custom_webquiz_server
+        from conftest import custom_testum_server
 
-        with custom_webquiz_server() as (proc, port):
+        with custom_testum_server() as (proc, port):
             # Fetch admin page
             response = requests.get(f"http://localhost:{port}/admin/")
             assert response.status_code == 200
@@ -266,14 +266,14 @@ class TestPort80Normalization:
 
     def test_normalize_url_removes_port_80(self):
         """Test that normalize_url helper removes :80 from URLs."""
-        from webquiz.utils import normalize_url
+        from testum.utils import normalize_url
 
         assert normalize_url("http://192.168.1.100:80/") == "http://192.168.1.100/"
         assert normalize_url("http://10.0.0.5:80/quiz/") == "http://10.0.0.5/quiz/"
 
     def test_normalize_url_preserves_other_ports(self):
         """Test that normalize_url preserves non-80 ports."""
-        from webquiz.utils import normalize_url
+        from testum.utils import normalize_url
 
         assert normalize_url("http://192.168.1.100:8080/") == "http://192.168.1.100:8080/"
         assert normalize_url("http://10.0.0.5:3000/") == "http://10.0.0.5:3000/"
@@ -281,7 +281,7 @@ class TestPort80Normalization:
 
     def test_normalize_url_does_not_affect_8080(self):
         """Test that :8080 in URL is not affected by :80 replacement."""
-        from webquiz.utils import normalize_url
+        from testum.utils import normalize_url
 
         # :8080 should not be touched because we replace ":80/" not ":80"
         assert normalize_url("http://192.168.1.100:8080/") == "http://192.168.1.100:8080/"

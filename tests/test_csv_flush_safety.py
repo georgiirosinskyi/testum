@@ -5,8 +5,8 @@ import csv
 
 import pytest
 
-from webquiz.run_writer import RunData, RunWriter
-from webquiz.session import Quiz, QuizRun
+from testum.run_writer import RunData, RunWriter
+from testum.session import Quiz, QuizRun
 
 HEADER = "Дата і час"
 

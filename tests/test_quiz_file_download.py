@@ -10,12 +10,12 @@ from pathlib import Path
 
 import requests
 
-from tests.conftest import custom_webquiz_server, get_admin_session, get_page_data
+from tests.conftest import custom_testum_server, get_admin_session, get_page_data
 
 
 def test_admin_list_files_empty_directory(temp_dir):
     """Test listing files when files directory doesn't exist."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         response = requests.get(f"http://localhost:{port}/api/admin/list-files", cookies=cookies)
 
@@ -27,7 +27,7 @@ def test_admin_list_files_empty_directory(temp_dir):
 
 def test_admin_list_files_with_files(temp_dir):
     """Test listing files when files directory contains files."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         # Create files directory with test files
         files_dir = f"quizzes_{port}/attach"
@@ -66,14 +66,14 @@ def test_admin_list_files_with_files(temp_dir):
 
 def test_admin_list_files_requires_auth(temp_dir):
     """Test that list-files endpoint requires authentication."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.get(f"http://localhost:{port}/api/admin/list-files")
         assert response.status_code == 401
 
 
 def test_quiz_file_download(temp_dir):
     """Test downloading a quiz file with Content-Disposition header."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Create files directory with a test file
         files_dir = f"quizzes_{port}/attach"
         os.makedirs(files_dir, exist_ok=True)
@@ -96,14 +96,14 @@ def test_quiz_file_download(temp_dir):
 
 def test_quiz_file_download_not_found(temp_dir):
     """Test downloading a non-existent file returns 404."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.get(f"http://localhost:{port}/attach/nonexistent.txt")
         assert response.status_code == 404
 
 
 def test_quiz_file_download_path_traversal_blocked(temp_dir):
     """Test that path traversal attempts are blocked."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Create files directory with a test file to ensure the directory exists
         files_dir = f"quizzes_{port}/attach"
         os.makedirs(files_dir, exist_ok=True)
@@ -169,7 +169,7 @@ def test_question_with_file_field_in_index(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         static_path = Path(temp_dir) / f"static_{port}"
         index_path = static_path / "index.html"
 
@@ -207,7 +207,7 @@ def test_question_with_file_field_in_index(temp_dir):
 
 def test_files_directory_created_on_startup(temp_dir):
     """Test that the files directory is created automatically on server startup."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         files_dir = Path(f"quizzes_{port}/attach")
         assert files_dir.exists(), "Files directory should be created on startup"
         assert files_dir.is_dir(), "Files directory should be a directory"

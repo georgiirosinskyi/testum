@@ -4,7 +4,7 @@ import json
 import time
 import websocket
 
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 # Test POST /api/register modifications (4 tests)
 
@@ -13,7 +13,7 @@ def test_register_with_approve_disabled():
     """Test registration with approve disabled - should auto-approve and start timing"""
     config = {"registration": {"approve": False}}  # Approval disabled
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "TestUser"})
 
         assert response.status_code == 200
@@ -28,7 +28,7 @@ def test_register_with_approve_enabled():
     """Test registration with approve enabled - should NOT auto-approve"""
     config = {"registration": {"approve": True}}  # Approval required
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "TestUser"})
 
         assert response.status_code == 200
@@ -43,7 +43,7 @@ def test_register_with_approve_enabled_and_custom_fields():
     """Test registration with approval and custom registration fields"""
     config = {"registration": {"approve": True, "fields": ["Grade", "School"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         response = requests.post(
             f"http://localhost:{port}/api/register",
             json={"username": "TestUser", "grade": "10", "school": "Central HS"},
@@ -61,7 +61,7 @@ def test_register_broadcasts_to_admin_websocket():
     # This test is simplified - full WebSocket testing would require more setup
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Register user
         response = requests.post(f"http://localhost:{port}/api/register", json={"username": "TestUser"})
 
@@ -78,7 +78,7 @@ def test_verify_user_not_approved():
     """Test verify_user returns waiting status for unapproved user"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Register user
         reg_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "TestUser"})
         user_id = reg_response.json()["user_id"]
@@ -98,7 +98,7 @@ def test_verify_user_approved():
     """Test verify_user returns approved status after approval"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         cookies = get_admin_session(port)
 
         # Register user
@@ -124,7 +124,7 @@ def test_verify_user_approved_after_approval():
     """Test state changes correctly after approval"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         cookies = get_admin_session(port)
 
         # Register user
@@ -150,7 +150,7 @@ def test_update_registration_while_waiting():
     """Test updating registration data before approval"""
     config = {"registration": {"approve": True, "fields": ["Grade"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Register user
         reg_response = requests.post(
             f"http://localhost:{port}/api/register", json={"username": "OldName", "grade": "9"}
@@ -174,7 +174,7 @@ def test_update_registration_rejects_empty_values():
     """An empty name or field is an error and keeps the old data; a missing key keeps its value"""
     config = {"registration": {"approve": True, "fields": ["Grade"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Ann", "grade": "9"}).json()[
             "user_id"
         ]
@@ -201,7 +201,7 @@ def test_update_registration_after_approval():
     """Test that update is rejected after user is approved"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         cookies = get_admin_session(port)
 
         # Register user
@@ -223,7 +223,7 @@ def test_update_registration_after_approval():
 
 def test_update_registration_invalid_user():
     """Test update registration with non-existent user"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.put(
             f"http://localhost:{port}/api/update-registration", json={"user_id": "999999", "username": "TestUser"}
         )
@@ -236,7 +236,7 @@ def test_update_registration_validates_required_fields():
     """Test that update validates required fields (username uniqueness)"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Register two users
         reg1 = requests.post(f"http://localhost:{port}/api/register", json={"username": "User1"})
         user1_id = reg1.json()["user_id"]
@@ -257,7 +257,7 @@ def test_update_registration_broadcasts_websocket():
     """Test that update broadcasts to admin WebSocket"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Register user
         reg_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "TestUser"})
         user_id = reg_response.json()["user_id"]
@@ -278,7 +278,7 @@ def test_approve_user_requires_auth():
     """Test that approve endpoint requires authentication"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Register user
         reg_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "TestUser"})
         user_id = reg_response.json()["user_id"]
@@ -293,7 +293,7 @@ def test_approve_user_successfully():
     """Test successful user approval"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         cookies = get_admin_session(port)
 
         # Register user
@@ -315,7 +315,7 @@ def test_approve_user_starts_timing():
     """Test that approving user starts timing"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         cookies = get_admin_session(port)
 
         # Register user
@@ -346,7 +346,7 @@ def test_approve_user_initializes_live_stats():
     """Test that approval initializes live stats"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         cookies = get_admin_session(port)
 
         # Register user
@@ -365,7 +365,7 @@ def test_approve_user_initializes_live_stats():
 
 def test_approve_user_invalid_user_id():
     """Test approval with non-existent user ID"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.put(
@@ -380,7 +380,7 @@ def test_approve_user_broadcasts_websocket():
     """Test that approval broadcasts to admin WebSocket"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         cookies = get_admin_session(port)
 
         # Register user
@@ -403,7 +403,7 @@ def test_timing_starts_on_registration_when_approve_false():
     """Test that timing starts immediately when approval disabled"""
     config = {"registration": {"approve": False}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Register user
         reg_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "TestUser"})
         user_id = reg_response.json()["user_id"]
@@ -426,7 +426,7 @@ def test_timing_starts_on_approval_when_approve_true():
     """Test that timing starts only after approval when approval required"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         cookies = get_admin_session(port)
 
         # Register user
@@ -459,7 +459,7 @@ def test_quiz_switch_clears_pending_users_on_admin_websocket():
     """Switching (or restarting) the quiz tells the admin page to drop users waiting for approval"""
     config = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         ws = websocket.create_connection(f"ws://localhost:{port}/ws/admin", timeout=5)
         try:
             assert json.loads(ws.recv())["type"] == "initial_state"
@@ -504,7 +504,7 @@ def test_answers_and_skips_wait_for_approval():
         ],
     }
 
-    with custom_webquiz_server(config=config, quizzes={"default.yaml": quiz}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"default.yaml": quiz}) as (proc, port):
         base_url = f"http://localhost:{port}"
         user_id = requests.post(f"{base_url}/api/register", json={"username": "Waiting"}).json()["user_id"]
 

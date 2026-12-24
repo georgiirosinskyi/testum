@@ -3,12 +3,12 @@ import json
 import requests
 import tempfile
 import zipfile
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def test_download_quiz_path_validation_valid_subfolder(temp_dir):
     """Test that valid subfolder paths are accepted."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Create a temporary ZIP file with a quiz
         with tempfile.NamedTemporaryFile(mode="w", suffix=".zip", delete=False) as tmp_zip:
             zip_path = tmp_zip.name
@@ -75,7 +75,7 @@ questions:
 
 def test_download_quiz_path_validation_parent_directory_blocked():
     """Test that parent directory traversal is blocked."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Test various path traversal attempts
@@ -105,7 +105,7 @@ def test_download_quiz_path_validation_parent_directory_blocked():
 
 def test_download_quiz_path_validation_absolute_path_blocked():
     """Test that absolute paths are blocked."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Test absolute path attempts
@@ -135,7 +135,7 @@ def test_download_quiz_path_validation_absolute_path_blocked():
 
 def test_download_quiz_empty_folder_path():
     """Test that empty folder path is allowed (extracts to quizzes root)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Create a temporary ZIP file with a quiz
         with tempfile.NamedTemporaryFile(mode="w", suffix=".zip", delete=False) as tmp_zip:
             zip_path = tmp_zip.name
@@ -199,7 +199,7 @@ questions:
 
 def test_download_quiz_missing_parameters():
     """Test that missing required parameters are rejected."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Test missing name

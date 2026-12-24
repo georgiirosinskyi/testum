@@ -1,5 +1,5 @@
-# WebQuiz Server Configuration
-# Copy this file to webquiz.yaml and customize as needed
+# Testum Server Configuration
+# Copy this file to testum.yaml and customize as needed
 
 # Optional: numbered question buttons on the quiz page in quizzes without skipping
 # (quizzes with allow_skip_questions always have them). Default: false
@@ -16,7 +16,7 @@ paths:
 
 admin:
   master_key: a1        # Set to enable admin interface (e.g., "your-secret-key")
-                          # Can also use WEBQUIZ_MASTER_KEY environment variable
+                          # Can also use TESTUM_MASTER_KEY environment variable
   # trusted_ips:        # IP addresses that open the admin interface without the master key
   #   - "127.0.0.1"     # Default: only localhost (127.0.0.1)
   #   - "192.168.1.10"  # Add additional trusted IPs as needed
@@ -66,6 +66,6 @@ registration:
 #   #   base_url: "https://tunnel.example.com/tests"
 
 # Usage examples:
-# webquiz --config webquiz.yaml
-# webquiz --config webquiz.yaml --master-key override-key
-# WEBQUIZ_MASTER_KEY=secret webquiz --config webquiz.yaml
+# testum --config testum.yaml
+# testum --config testum.yaml --master-key override-key
+# TESTUM_MASTER_KEY=secret testum --config testum.yaml

@@ -2,14 +2,14 @@
 
 import pytest
 import requests
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def test_create_quiz_with_randomize_questions_via_wizard(temp_dir):
     """Test creating a quiz with randomize_questions using wizard mode."""
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         quiz_data = {
             "title": "Test Quiz",
             "show_right_answer": True,
@@ -46,7 +46,7 @@ def test_create_quiz_without_randomize_questions_defaults_false(temp_dir):
     """Test that omitting randomize_questions in wizard mode defaults to false."""
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         quiz_data = {
             "title": "Test Quiz",
             "show_right_answer": False,
@@ -86,7 +86,7 @@ def test_edit_quiz_to_add_randomize_questions(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"editable.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"editable.yaml": quiz_data}) as (proc, port):
         # First, verify the quiz doesn't have randomize_questions
         response = requests.get(
             f"http://localhost:{port}/api/admin/quiz/editable.yaml", cookies=get_admin_session(port)
@@ -135,7 +135,7 @@ def test_randomize_questions_preserved_after_edit(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"randomized.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"randomized.yaml": quiz_data}) as (proc, port):
         # Get the quiz
         response = requests.get(
             f"http://localhost:{port}/api/admin/quiz/randomized.yaml", cookies=get_admin_session(port)
@@ -179,7 +179,7 @@ def test_disable_randomize_questions_via_edit(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"to_disable.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"to_disable.yaml": quiz_data}) as (proc, port):
         # Verify it starts with randomize_questions enabled
         response = requests.get(
             f"http://localhost:{port}/api/admin/quiz/to_disable.yaml", cookies=get_admin_session(port)
@@ -217,7 +217,7 @@ def test_create_quiz_with_show_answers_on_completion(temp_dir):
     """Test creating a quiz with show_answers_on_completion using wizard mode."""
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         quiz_data = {
             "title": "Completion Answers Quiz",
             "show_right_answer": False,
@@ -260,7 +260,7 @@ def test_edit_quiz_to_enable_show_answers_on_completion(temp_dir):
 
     config = {"admin": {"master_key": "test123"}}
 
-    with custom_webquiz_server(config=config, quizzes={"enable_completion.yaml": quiz_data}) as (proc, port):
+    with custom_testum_server(config=config, quizzes={"enable_completion.yaml": quiz_data}) as (proc, port):
         # First, verify the quiz doesn't have show_answers_on_completion
         response = requests.get(
             f"http://localhost:{port}/api/admin/quiz/enable_completion.yaml", cookies=get_admin_session(port)

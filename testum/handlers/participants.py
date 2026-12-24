@@ -1,6 +1,6 @@
 """API of the quiz page: registration, questions, answers and results.
 
-The rules are in ``server.run`` (webquiz/session.py); this module reads the requests, builds the responses
+The rules are in ``server.run`` (testum/session.py); this module reads the requests, builds the responses
 and tells the admin pages about every change.
 """
 

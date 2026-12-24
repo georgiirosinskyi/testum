@@ -1,4 +1,4 @@
-// Data the server injects into every page as window.__WEBQUIZ__
+// Data the server injects into every page as window.__TESTUM__
 // (see render_ui_page in server.py): common fields plus `page`, the data of
 // that page. The Vite dev server has no injection, so every field needs a default.
 export interface ServerData {
@@ -8,13 +8,13 @@ export interface ServerData {
 
 declare global {
   interface Window {
-    __WEBQUIZ__?: Partial<ServerData> & { page?: unknown };
+    __TESTUM__?: Partial<ServerData> & { page?: unknown };
   }
 }
 
 export function getServerData(): ServerData {
   // No window in unit tests
-  const data = (typeof window !== "undefined" && window.__WEBQUIZ__) || {};
+  const data = (typeof window !== "undefined" && window.__TESTUM__) || {};
   return {
     language: data.language === "en" ? "en" : "uk",
     version: data.version || "dev",
@@ -22,5 +22,5 @@ export function getServerData(): ServerData {
 }
 
 export function getPageData<T extends object>(defaults: T): T {
-  return { ...defaults, ...((window.__WEBQUIZ__?.page as Partial<T>) || {}) };
+  return { ...defaults, ...((window.__TESTUM__?.page as Partial<T>) || {}) };
 }

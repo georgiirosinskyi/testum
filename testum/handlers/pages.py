@@ -86,7 +86,7 @@ async def serve_admin_page(server, request):
 
             # Resolve path relative to binary directory if needed
             if not os.path.isabs(public_key_path):
-                binary_dir = os.environ.get("WEBQUIZ_BINARY_DIR")
+                binary_dir = os.environ.get("TESTUM_BINARY_DIR")
                 if binary_dir:
                     public_key_path = os.path.join(binary_dir, public_key_path)
 

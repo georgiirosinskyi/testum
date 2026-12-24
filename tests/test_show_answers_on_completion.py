@@ -3,7 +3,7 @@ import yaml
 import requests
 import json
 from pathlib import Path
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def test_basic_functionality_answers_hidden_until_all_complete():
@@ -20,7 +20,7 @@ def test_basic_functionality_answers_hidden_until_all_complete():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register two users
         user1_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "user1"})
         assert user1_response.status_code == 200
@@ -105,7 +105,7 @@ def test_waiting_message_displayed_when_not_all_complete():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register two users
         user1_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "user1"})
         user1_id = user1_response.json()["user_id"]
@@ -143,7 +143,7 @@ def test_dynamic_behavior_new_registration_hides_answers():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register and complete with two users
         user1_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "user1"})
         user1_id = user1_response.json()["user_id"]
@@ -203,7 +203,7 @@ def test_approval_mode_counts_only_approved():
 
     config_data = {"registration": {"approve": True}}
 
-    with custom_webquiz_server(quizzes=quiz_data, config=config_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data, config=config_data) as (proc, port):
         # Register 3 users
         user1_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "user1"})
         user1_id = user1_response.json()["user_id"]
@@ -257,7 +257,7 @@ def test_single_student_immediate_visibility():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register single user
         user_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "user1"})
         user_id = user_response.json()["user_id"]
@@ -290,7 +290,7 @@ def test_interaction_with_show_right_answer_true():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register two users
         user1_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "user1"})
         user1_id = user1_response.json()["user_id"]
@@ -325,7 +325,7 @@ def test_interaction_with_show_right_answer_false():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register and complete single user
         user_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "user1"})
         user_id = user_response.json()["user_id"]
@@ -360,7 +360,7 @@ def test_works_with_randomize_questions():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register two users
         user1_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "user1"})
         user1_id = user1_response.json()["user_id"]
@@ -413,7 +413,7 @@ def test_api_response_structure():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Register and complete
         user_response = requests.post(f"http://localhost:{port}/api/register", json={"username": "user1"})
         user_id = user_response.json()["user_id"]
@@ -457,7 +457,7 @@ def test_no_students_edge_case():
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Just verify server is running and accepts requests
         # No registrations, just check that the server doesn't crash
 
@@ -482,7 +482,7 @@ def test_question_results_do_not_tell_correctness_while_hidden():
             ],
         }
     }
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         base_url = f"http://localhost:{port}"
         ids = [requests.post(f"{base_url}/api/register", json={"username": n}).json()["user_id"] for n in ("a", "b")]
 

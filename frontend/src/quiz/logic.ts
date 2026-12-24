@@ -24,7 +24,7 @@ export interface QuizQuestion extends ClientQuestion {
   selectedAnswer?: Answer;
 }
 
-// window.__WEBQUIZ__.page of the quiz page
+// window.__TESTUM__.page of the quiz page
 export interface QuizPageData {
   title: string;
   quizVersion: string;

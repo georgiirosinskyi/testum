@@ -1,4 +1,4 @@
-# WebQuiz
+# Testum
 
 A modern web-based quiz and testing system built with Python and aiohttp that allows users to take multiple-choice and text input tests with real-time answer validation and performance tracking.
 
@@ -39,8 +39,8 @@ A modern web-based quiz and testing system built with Python and aiohttp that al
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/georgiirosinskyi/webquiz.git
-   cd webquiz
+   git clone https://github.com/georgiirosinskyi/testum.git
+   cd testum
    ```
 
 2. **Install with Poetry**
@@ -48,15 +48,15 @@ A modern web-based quiz and testing system built with Python and aiohttp that al
    poetry install
    ```
 
-3. **Build the web pages** (React + Ant Design, into `webquiz/ui/`)
+3. **Build the web pages** (React + Ant Design, into `testum/ui/`)
    ```bash
    cd frontend && npm ci && npm run build && cd ..
    ```
 
 4. **Run the server**
    ```bash
-   webquiz           # Foreground mode
-   webquiz -d        # Daemon mode
+   testum           # Foreground mode
+   testum -d        # Daemon mode
    ```
 
 5. **Open your browser**
@@ -70,13 +70,13 @@ The server will automatically create necessary directories and files on first ru
 
 1. **Clone and set up virtual environment**
    ```bash
-   git clone https://github.com/georgiirosinskyi/webquiz.git
-   cd webquiz
+   git clone https://github.com/georgiirosinskyi/testum.git
+   cd testum
    python3 -m venv venv
    source venv/bin/activate  # On Windows: venv\Scripts\activate
    ```
 
-2. **Build the web pages** (React + Ant Design, into `webquiz/ui/`)
+2. **Build the web pages** (React + Ant Design, into `testum/ui/`)
    ```bash
    cd frontend && npm ci && npm run build && cd ..
    ```
@@ -88,31 +88,31 @@ The server will automatically create necessary directories and files on first ru
 
 4. **Run the server**
    ```bash
-   webquiz
+   testum
    ```
 
-To only use WebQuiz, without the source code, install it from PyPI (the web pages are already built there):
+To only use Testum, without the source code, install it from PyPI (the web pages are already built there):
 
 ```bash
-pip install webquizplus
-webquiz
+pip install testum
+testum
 ```
 
-The package is called `webquizplus`; `webquiz` on PyPI is the original project this one is forked from. The command is `webquiz` in both.
+Testum used to be called WebQuiz (the package `webquizplus`). To update, uninstall the old package first (`pip uninstall webquizplus`). The command is now `testum`, the environment variables start with `TESTUM_` instead of `WEBQUIZ_`, and an existing `webquiz.yaml` is still read when there is no `testum.yaml`.
 
 The server will automatically create necessary directories and files on first run.
 
 ## 📁 Project Structure
 
 ```
-webquiz/
+testum/
 ├── pyproject.toml           # Poetry configuration and dependencies
 ├── .gitignore              # Git ignore rules
 ├── CLAUDE.md               # Project documentation
 ├── README.md               # This file
-├── webquiz/                # Main package
+├── testum/                # Main package
 │   ├── __init__.py        # Package initialization
-│   ├── cli.py             # CLI entry point (webquiz command)
+│   ├── cli.py             # CLI entry point (testum command)
 │   ├── server.py          # Server object and application setup
 │   ├── handlers/          # HTTP and WebSocket handlers, one module per area
 │   ├── session.py         # State of a quiz run and its users
@@ -155,7 +155,7 @@ webquiz/
         └── deploy-pages.yml   # GitHub Pages (started manually)
 
 # Generated at runtime (excluded from git):
-├── webquiz.yaml           # Configuration (auto-created)
+├── testum.yaml           # Configuration (auto-created)
 ├── quizzes/               # Quiz files directory
 │   ├── default.yaml      # Default quiz (auto-created)
 │   └── *.yaml            # Additional quiz files
@@ -165,50 +165,50 @@ webquiz/
 
 ## 🖥️ CLI Commands
 
-The `webquiz` command provides several options:
+The `testum` command provides several options:
 
 ```bash
 # Start server in foreground (default)
-webquiz
+testum
 
 # Start server with admin interface (requires master key)
-webquiz --master-key secret123
+testum --master-key secret123
 
 # Start server on a custom port
-webquiz --port 9090
+testum --port 9090
 
 # Start server with custom directories
-webquiz --quizzes-dir my_quizzes
-webquiz --archive-dir /data
-webquiz --static /var/www/quiz
+testum --quizzes-dir my_quizzes
+testum --archive-dir /data
+testum --static /var/www/quiz
 
 # Combine multiple options
-webquiz --master-key secret123 --quizzes-dir quizzes --archive-dir archive
+testum --master-key secret123 --quizzes-dir quizzes --archive-dir archive
 
 # Set master key via environment variable
-export WEBQUIZ_MASTER_KEY=secret123
-webquiz
+export TESTUM_MASTER_KEY=secret123
+testum
 
 # Start server as daemon (background)
-webquiz -d
-webquiz --daemon
+testum -d
+testum --daemon
 
 # Stop daemon server
-webquiz --stop
+testum --stop
 
 # Check daemon status
-webquiz --status
+testum --status
 
 # Show help
-webquiz --help
+testum --help
 
 # Show version
-webquiz --version
+testum --version
 ```
 
 ### Key Options
 
-- `--config`: Path to the YAML configuration file (default: `webquiz.yaml`, created on the first start)
+- `--config`: Path to the YAML configuration file (default: `testum.yaml`, created on the first start; a `webquiz.yaml` from the time of the old name is used when there is no `testum.yaml`)
 - `--master-key`: Enable admin interface with authentication
 - `--port`: Port to listen on (default: `8080`)
 - `--quizzes-dir`: Directory containing quiz YAML files (default: `./quizzes`)
@@ -224,7 +224,7 @@ webquiz --version
 Daemon mode works on Linux and macOS only.
 
 - **Background execution**: Server runs independently in background
-- **PID file management**: Automatic process tracking via `webquiz.pid`
+- **PID file management**: Automatic process tracking via `testum.pid`
 - **Graceful shutdown**: Proper cleanup on stop
 - **Status monitoring**: Check if daemon is running
 - **Log preservation**: The log of every quiz run is in its archive folder (`archive/<run>/server.log`)
@@ -242,7 +242,7 @@ This project uses GitHub Actions for automated versioning, PyPI deployment, and 
 5. **Click "Run workflow"**
 
 The action will automatically:
-- ✅ Update version in `pyproject.toml` and `webquiz/__init__.py`
+- ✅ Update version in `pyproject.toml` and `testum/__init__.py`
 - ✅ Commit the version changes
 - ✅ Create a git tag with the version
 - ✅ Build the binaries (Linux, macOS Intel and Apple Silicon, Windows) and check that each one starts
@@ -260,7 +260,7 @@ Each release automatically includes:
 - 📦 **Python wheel package** (`.whl` file)
 - 📋 **Source distribution** (`.tar.gz` file)
 - 🖥️ **Zipped binaries** for Linux, macOS Intel, macOS Apple Silicon and Windows
-- 💿 **Windows installer** (`webquiz-windows-setup.exe`)
+- 💿 **Windows installer** (`testum-windows-setup.exe`)
 - 📖 **PDF documentation** in Ukrainian and English
 - 📝 **Formatted release notes** with installation instructions
 - 🔗 **Links to commit history** for detailed changelog
@@ -269,7 +269,7 @@ Each release automatically includes:
 ### Prerequisites for Release Deployment
 
 Repository maintainers need to set up:
-- A trusted publisher for the `webquizplus` project on PyPI that points to this repository and `release.yml` (no API token is needed)
+- A trusted publisher for the `testum` project on PyPI that points to this repository and `release.yml` (no API token is needed)
 - `GITHUB_TOKEN` is automatically provided by GitHub Actions
 
 ## 🧪 Testing
@@ -507,7 +507,7 @@ questions:
 
 **Checker Templates:**
 
-You can configure reusable checker templates in your `webquiz.yaml`:
+You can configure reusable checker templates in your `testum.yaml`:
 
 ```yaml
 checker_templates:
@@ -523,7 +523,7 @@ Templates appear in the admin quiz editor for easy insertion.
 
 ### Server Configuration
 
-Optional server configuration file (`webquiz.yaml`):
+Optional server configuration file (`testum.yaml`):
 
 ```yaml
 language: en  # Interface language (quiz page and admin panel): "uk" (Ukrainian, default) or "en" (English)
@@ -562,7 +562,7 @@ Answer visibility (`show_right_answer`, `show_answers_on_completion`) is set in 
 
 ### Language
 
-The interface language can be set via the `language` option in `webquiz.yaml`:
+The interface language can be set via the `language` option in `testum.yaml`:
 
 - `language: uk` (default) — Ukrainian interface
 - `language: en` — English interface
@@ -571,7 +571,7 @@ This affects all user-facing text: registration form, quiz buttons, progress ind
 
 ### Answer Visibility Options
 
-WebQuiz offers flexible control over when students can see correct answers:
+Testum offers flexible control over when students can see correct answers:
 
 - **`show_right_answer: true`** (default): Students see correct answers immediately after submitting each question
 - **`show_right_answer: false`**: Correct answers are completely hidden during the quiz and on the final results page
@@ -616,12 +616,12 @@ A malformed request to these endpoints (not a JSON object, a missing field, a wr
 
 ### SSH Tunnel for Public Access
 
-WebQuiz can expose your local server to the internet via an SSH reverse tunnel, making it accessible from a public URL. This is useful for:
+Testum can expose your local server to the internet via an SSH reverse tunnel, making it accessible from a public URL. This is useful for:
 - Running quizzes from a local computer without port forwarding
 - Temporary public access without dedicated hosting
 - Classroom environments where students connect from outside the network
 
-**Configuration** (`webquiz.yaml`):
+**Configuration** (`testum.yaml`):
 
 **Option 1: Fetch config from server**
 ```yaml
@@ -647,12 +647,12 @@ tunnel:
 
 **How it works:**
 
-1. **Automatic Key Generation**: If keys don't exist, WebQuiz automatically generates ED25519 SSH key pairs
+1. **Automatic Key Generation**: If keys don't exist, Testum automatically generates ED25519 SSH key pairs
 2. **Admin Control**: Navigate to the admin panel to see the tunnel status
 3. **Copy Public Key**: Copy the generated public key and add it to `~/.ssh/authorized_keys` on your tunnel server
 4. **Connect**: Click the "Connect" button in the admin panel to establish the tunnel
 5. **Public URL**: Once connected, a public URL will be displayed (e.g., `https://tunnel.example.com/tests/a3f7b2/`)
-6. **Auto-Reconnect**: If the connection drops, WebQuiz automatically attempts to reconnect
+6. **Auto-Reconnect**: If the connection drops, Testum automatically attempts to reconnect
 
 **Server Requirements:**
 - The tunnel server must be configured to support Unix domain socket forwarding
@@ -668,7 +668,7 @@ tunnel:
 - Keys are stored with proper permissions (600 for private key)
 - Connection is admin-initiated (no auto-connect on startup)
 - Connection status is shown in real-time via WebSocket
-- Tunnel traffic reaches WebQuiz from `127.0.0.1`. Proxy headers (`X-Forwarded-For`, `X-Real-IP`) are trusted only from loopback connections, and the **last** `X-Forwarded-For` entry is used, because the proxy appends the real address. Visitors through the tunnel therefore count as public IPs and cannot open admin pages.
+- Tunnel traffic reaches Testum from `127.0.0.1`. Proxy headers (`X-Forwarded-For`, `X-Real-IP`) are trusted only from loopback connections, and the **last** `X-Forwarded-For` entry is used, because the proxy appends the real address. Visitors through the tunnel therefore count as public IPs and cannot open admin pages.
 - With a fixed `socket_name`, a reconnect can fail for a few minutes: the tunnel server keeps the old socket file until its cleanup job removes it (every 5 minutes). Setting `StreamLocalBindUnlink yes` in the server's sshd config avoids this.
 
 ### Sending Files Between Servers
@@ -733,7 +733,7 @@ answers, questions in the quiz, start and end of the test.
 
 ### Extra answers-with-users CSV (per-answer rows with user info)
 
-If you set `extra_answers_with_users_csv: true` in `webquiz.yaml`, a **third**
+If you set `extra_answers_with_users_csv: true` in `testum.yaml`, a **third**
 CSV file `answers_with_users.csv` is generated in the run folder. It has one row
 per submitted answer (like the answers CSV) but the user-identifying columns
 (`user_id`, `username`, and any registration fields configured under
@@ -785,14 +785,14 @@ CSV files are created with proper escaping and include all user response data. F
 Enable admin features with a master key:
 
 ```bash
-webquiz --master-key secret123
+testum --master-key secret123
 ```
 
 Admin app (one page with a menu at the top):
 - `/admin/` - **Overview**: the current quiz (switch, restart, edit, open answers) and a live table of all participants with status, progress per question, points, grade, time left and approval buttons; a click on a row shows each answer the participant gave next to the correct one
 - `/admin/quizzes` - Quiz files as a tree by folders (the `quizzes` folder itself on top, empty folders too), with question count, points, time limit and settings of each quiz: switch, edit, duplicate, unite, delete, download quiz sets; create, rename and delete folders and subfolders, a new quiz goes into the selected folder (the file name field takes the name alone)
 - `/admin/archive` (also `/files/`, `/admin/files`) - Archive: every quiz run with its date, quiz, number of questions and users, share of correct answers and average time per question; a record expands to its files under readable names (answers, users, server log last): view (a resizable window you can drag by its title, as wide as the table up to 90% of the screen; CSV tables can be filtered by question and by user, refreshed while the quiz runs and opened in a new browser window that keeps the filters in its address), download CSV or XLSX, or download all files of the record as one zip; sending records to another server
-- `/admin/settings` - Configuration (form or YAML); the form settings can be exported to `webquiz-settings.yaml` and imported into the form on another server
+- `/admin/settings` - Configuration (form or YAML); the form settings can be exported to `testum-settings.yaml` and imported into the form on another server
 - `/admin/access` - URLs for other devices and the SSH tunnel; **For the projector** opens `/admin/projector`, one local network address in huge letters with a QR code for a projector or a TV
 
 The admin panel automatically detects when the package has been updated while the server is running and displays a "Restart Required" notification, prompting you to restart the server to use the new version.
@@ -814,17 +814,17 @@ Create a standalone executable with PyInstaller:
 poetry run build_binary
 
 # Or directly
-python -m webquiz.build
+python -m testum.build
 
 # The binary will be created at:
-./dist/webquiz
+./dist/testum
 
 # Run the binary
-./dist/webquiz
-./dist/webquiz --master-key secret123
+./dist/testum
+./dist/testum --master-key secret123
 ```
 
-The binary includes the built web pages, templates and configuration examples, with automatic directory creation on first run. Build the frontend first (`cd frontend && npm ci && npm run build`); `build_binary` stops with a message if `webquiz/ui/` is missing.
+The binary includes the built web pages, templates and configuration examples, with automatic directory creation on first run. Build the frontend first (`cd frontend && npm ci && npm run build`); `build_binary` stops with a message if `testum/ui/` is missing.
 
 ### Frontend Development
 
@@ -833,12 +833,12 @@ The web pages are a Vite multi-page app in `frontend/`:
 ```bash
 cd frontend
 npm ci            # install exact versions from package-lock.json
-npm run dev       # dev server on http://localhost:5173 (proxies /api and /ws to WEBQUIZ_URL, default http://localhost:8080)
+npm run dev       # dev server on http://localhost:5173 (proxies /api and /ws to TESTUM_URL, default http://localhost:8080)
 npm test          # Vitest unit tests
-npm run build     # type-check and build into ../webquiz/ui/
+npm run build     # type-check and build into ../testum/ui/
 ```
 
-Open `http://localhost:5173/admin.html` (or `quiz.html`) while the Python server runs. The server serves the built files from `/ui/`, puts each page's data into `window.__WEBQUIZ__` and writes the quiz page into `static/index.html`.
+Open `http://localhost:5173/admin.html` (or `quiz.html`) while the Python server runs. The server serves the built files from `/ui/`, puts each page's data into `window.__TESTUM__` and writes the quiz page into `static/index.html`.
 
 ### Key Technical Decisions
 
@@ -889,7 +889,7 @@ poetry install
 
 **Admin interface not accessible:**
 - Ensure you started server with `--master-key` option
-- Or set `WEBQUIZ_MASTER_KEY` environment variable
+- Or set `TESTUM_MASTER_KEY` environment variable
 - Check that you're using the correct master key
 - After 10 wrong keys within a minute, login from that IP address is refused (`429`) until the minute passes
 
@@ -901,16 +901,16 @@ poetry install
 **Daemon not stopping:**
 ```bash
 # Check status
-webquiz --status
+testum --status
 
 # Force kill if needed
-cat webquiz.pid | xargs kill -9
-rm webquiz.pid
+cat testum.pid | xargs kill -9
+rm testum.pid
 ```
 
 ## 📝 License
 
-This project is open source. Feel free to use and modify as needed.
+MIT, see [LICENSE](LICENSE). Testum started as a fork of [WebQuiz](https://github.com/oduvan/webquiz) by Oleksandr Liabakh.
 
 ## 🤝 Contributing
 

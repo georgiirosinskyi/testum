@@ -1,12 +1,12 @@
 import requests
 import time
 
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def test_config_hot_reload_registration_fields():
     """Test that changing registration fields is applied without restart."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Update config with new registration fields
@@ -36,7 +36,7 @@ def test_config_hot_reload_registration_approve():
     # Start with approve: false
     config = {"registration": {"approve": False}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         cookies = get_admin_session(port)
 
         # Register a user - should auto-approve
@@ -62,7 +62,7 @@ def test_config_hot_reload_registration_approve():
 
 def test_config_hot_reload_username_label():
     """Test that changing username_label regenerates index.html."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Verify default label
@@ -88,7 +88,7 @@ def test_config_hot_reload_username_label():
 
 def test_config_hot_reload_trusted_ips():
     """Test that trusted_ips changes are applied."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Update config with new trusted IPs
@@ -109,7 +109,7 @@ def test_config_hot_reload_trusted_ips():
 
 def test_config_hot_reload_resets_quiz_state():
     """Test that config change clears user state."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Register a user
@@ -144,7 +144,7 @@ def test_config_hot_reload_notifies_websocket_clients():
     import json
     import threading
 
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Connect to the admin WebSocket
@@ -194,7 +194,7 @@ def test_config_hot_reload_notifies_websocket_clients():
 def test_config_hot_reload_without_active_quiz():
     """Test that config reload works when no quiz is currently selected."""
     # Create server with no quiz files
-    with custom_webquiz_server(quizzes={}) as (proc, port):
+    with custom_testum_server(quizzes={}) as (proc, port):
         cookies = get_admin_session(port)
 
         # Update config - should work even without active quiz
@@ -213,7 +213,7 @@ def test_config_hot_reload_without_active_quiz():
 
 def test_config_hot_reload_preserves_master_key():
     """Test that master key in config file is NOT applied (security)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Try to change master key via config
@@ -240,7 +240,7 @@ def test_config_hot_reload_preserves_master_key():
 
 def test_config_hot_reload_quizzes_list():
     """Test that downloadable quizzes list is hot-reloaded."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Update config with downloadable quizzes
@@ -270,7 +270,7 @@ def test_config_hot_reload_quizzes_list():
 
 def test_config_hot_reload_tunnel_config():
     """Test that tunnel config changes are applied."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Update config with tunnel settings
@@ -291,7 +291,7 @@ def test_config_hot_reload_tunnel_config():
 
 def test_config_hot_reload_restart_required_message():
     """Test that changing server.port shows restart required message."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Try to change server port (requires restart)
@@ -313,7 +313,7 @@ def test_config_hot_reload_restart_required_message():
 
 def test_config_hot_reload_restart_required_paths():
     """Test that changing paths shows restart required message."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Try to change paths (requires restart)
@@ -335,7 +335,7 @@ def test_config_hot_reload_restart_required_paths():
 
 def test_config_hot_reload_restart_required_master_key():
     """Test that changing master_key shows restart required message."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Try to change master_key (requires restart)

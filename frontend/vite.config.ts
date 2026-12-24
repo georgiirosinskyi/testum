@@ -2,17 +2,17 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 
-// Pages are built into the Python package (webquiz/ui/), so PyInstaller and
+// Pages are built into the Python package (testum/ui/), so PyInstaller and
 // the wheel ship them next to the server code. The server reads each page's
-// HTML, injects its data in place of <!--WEBQUIZ_DATA--> and serves the
+// HTML, injects its data in place of <!--TESTUM_DATA--> and serves the
 // hashed assets from /ui/.
-const backend = process.env.WEBQUIZ_URL || "http://localhost:8080";
+const backend = process.env.TESTUM_URL || "http://localhost:8080";
 
 export default defineConfig({
   plugins: [react()],
   base: "/ui/",
   build: {
-    outDir: resolve(import.meta.dirname, "../webquiz/ui"),
+    outDir: resolve(import.meta.dirname, "../testum/ui"),
     emptyOutDir: true,
     // Shared chunks every page reuses from cache: React and antd with the rest of the libraries
     chunkSizeWarningLimit: 1500,

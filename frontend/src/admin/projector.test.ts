@@ -5,7 +5,7 @@ describe("projector page", () => {
   it("shows the address the way people type it", () => {
     expect(displayUrl("http://192.168.1.5:8080/")).toBe("192.168.1.5:8080");
     expect(displayUrl("https://t.example.com/ab12/")).toBe("t.example.com/ab12/");
-    expect(displayUrl("http://192.168.1.5/webquiz/")).toBe("192.168.1.5/webquiz/");
+    expect(displayUrl("http://192.168.1.5/testum/")).toBe("192.168.1.5/testum/");
   });
 
   it("makes the address as large as the window allows", () => {

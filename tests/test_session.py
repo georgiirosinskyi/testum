@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from webquiz.session import (
+from testum.session import (
     TIME_LIMIT_GRACE_SECONDS,
     AlreadyAnswered,
     NotApproved,

@@ -2,12 +2,12 @@ import os
 import json
 import requests
 import yaml
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def test_admin_create_quiz_wizard_mode(temp_dir):
     """Test creating a quiz using wizard mode with structured data."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         quiz_data = {
             "title": "Math Basics",
@@ -50,7 +50,7 @@ questions:
     correct_answer: 1
 """
 
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         create_data = {"filename": "science_quiz", "mode": "text", "content": quiz_yaml}
 
@@ -71,7 +71,7 @@ def test_admin_create_quiz_already_exists(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=existing_quiz) as (proc, port):
+    with custom_testum_server(quizzes=existing_quiz) as (proc, port):
         cookies = get_admin_session(port)
         create_data = {
             "filename": "existing_quiz",
@@ -100,7 +100,7 @@ def test_admin_get_quiz_content(temp_dir):
 
     quizzes = {"geography.yaml": quiz_data}
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
         response = requests.get(f"http://localhost:{port}/api/admin/quiz/geography.yaml", cookies=cookies)
 
@@ -118,7 +118,7 @@ def test_admin_get_quiz_content(temp_dir):
 
 def test_admin_get_nonexistent_quiz(temp_dir):
     """Test 404 when retrieving non-existent quiz."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         response = requests.get(f"http://localhost:{port}/api/admin/quiz/nonexistent.yaml", cookies=cookies)
 
@@ -136,7 +136,7 @@ def test_admin_update_quiz_wizard_mode(temp_dir):
 
     quizzes = {"update_test.yaml": original_quiz}
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
         updated_quiz_data = {
             "title": "Updated Quiz",
@@ -189,7 +189,7 @@ questions:
     correct_answer: 2
 """
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
         update_data = {"mode": "text", "content": updated_yaml}
 
@@ -233,7 +233,7 @@ def test_admin_delete_quiz(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quiz_to_delete) as (proc, port):
+    with custom_testum_server(quizzes=quiz_to_delete) as (proc, port):
         cookies = get_admin_session(port)
         response = requests.delete(f"http://localhost:{port}/api/admin/quiz/delete_me.yaml", cookies=cookies)
 
@@ -254,7 +254,7 @@ def test_admin_delete_active_quiz(temp_dir):
         }
     }
 
-    with custom_webquiz_server(quizzes=active_quiz) as (proc, port):
+    with custom_testum_server(quizzes=active_quiz) as (proc, port):
         cookies = get_admin_session(port)
         response = requests.delete(f"http://localhost:{port}/api/admin/quiz/active_quiz.yaml", cookies=cookies)
 
@@ -265,7 +265,7 @@ def test_admin_delete_active_quiz(temp_dir):
 
 def test_admin_delete_nonexistent_quiz(temp_dir):
     """Test 404 when deleting non-existent quiz."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         response = requests.delete(f"http://localhost:{port}/api/admin/quiz/nonexistent.yaml", cookies=cookies)
 
@@ -286,7 +286,7 @@ questions:
     correct_answer: 1
 """
 
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         response = requests.post(
             f"http://localhost:{port}/api/admin/validate-quiz", cookies=cookies, json={"content": valid_quiz_yaml}
@@ -311,7 +311,7 @@ description: This quiz has no questions
 questions: []
 """
 
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Test missing questions array
@@ -345,7 +345,7 @@ questions:
     correct_answer: 0  # Missing closing bracket above
 """
 
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         response = requests.post(
             f"http://localhost:{port}/api/admin/validate-quiz", cookies=cookies, json={"content": invalid_yaml}
@@ -377,7 +377,7 @@ questions:
     correct_answer: 5  # Out of range!
 """
 
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Test missing required fields
@@ -411,7 +411,7 @@ questions:
     correct_answer: 0
 """
 
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         response = requests.post(
             f"http://localhost:{port}/api/admin/validate-quiz", cookies=cookies, json={"content": image_quiz_yaml}
@@ -433,7 +433,7 @@ def test_update_active_quiz_affects_server_state(temp_dir):
     # Start with single quiz (becomes active)
     quizzes = {"active_quiz.yaml": original_quiz}
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         # Verify the current quiz is active
@@ -473,7 +473,7 @@ def test_update_active_quiz_affects_server_state(temp_dir):
 
 def test_create_then_switch_to_new_quiz(temp_dir):
     """Test creating a quiz and immediately switching to it."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         # Create a new quiz
         quiz_data = {
@@ -503,7 +503,7 @@ def test_create_then_switch_to_new_quiz(temp_dir):
 
 def test_quiz_operations_without_auth(temp_dir):
     """Test that all quiz management operations require authentication."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         base_url = f"http://localhost:{port}/api/admin"
 
         # Test operations without auth headers
@@ -531,7 +531,7 @@ def test_quiz_operations_without_auth(temp_dir):
 
 def test_admin_list_images_empty_directory(temp_dir):
     """Test listing images when imgs directory doesn't exist."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         response = requests.get(f"http://localhost:{port}/api/admin/list-images", cookies=cookies)
 
@@ -543,7 +543,7 @@ def test_admin_list_images_empty_directory(temp_dir):
 
 def test_admin_list_images_with_files(temp_dir):
     """Test listing images when imgs directory contains image files."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         # Create imgs directory with test images
         imgs_dir = f"quizzes_{port}/imgs"

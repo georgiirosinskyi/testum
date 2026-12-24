@@ -36,12 +36,12 @@ async def export_config(server, request):
     if not server._validate_config_data(settings, errors):
         return web.json_response({"error": server._t("config_invalid"), "errors": errors}, status=400)
     content = yaml.safe_dump(settings, allow_unicode=True, sort_keys=False, default_flow_style=False)
-    return web.json_response({"content": content, "filename": "webquiz-settings.yaml"})
+    return web.json_response({"content": content, "filename": "testum-settings.yaml"})
 
 
 @admin_auth_required
 async def import_config(server, request):
-    """Read a settings file (or a whole webquiz.yaml) for the form without saving it.
+    """Read a settings file (or a whole testum.yaml) for the form without saving it.
 
     {content: yaml} -> {data: the form sections found in it, ignored: other top-level keys}
     """

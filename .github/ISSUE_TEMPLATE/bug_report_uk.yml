@@ -1,5 +1,5 @@
 name: Звіт про помилку (Українська)
-description: Повідомити про помилку або проблему з WebQuiz
+description: Повідомити про помилку або проблему з Testum
 title: "[Помилка]: "
 labels: ["bug"]
 body:
@@ -33,10 +33,10 @@ body:
       required: false
 
   - type: input
-    id: webquiz-version
+    id: testum-version
     attributes:
-      label: Версія WebQuiz
-      description: Яку версію WebQuiz ви використовуєте? (видно в панелі адміністратора або запустіть `webquiz --version`)
+      label: Версія Testum
+      description: Яку версію Testum ви використовуєте? (видно в панелі адміністратора або запустіть `testum --version`)
       placeholder: "напр., 1.11.4"
     validations:
       required: true
@@ -45,7 +45,7 @@ body:
     id: installation
     attributes:
       label: Спосіб встановлення
-      description: Як ви встановили WebQuiz?
+      description: Як ви встановили Testum?
       options:
         - Готовий бінарний файл
         - pip install
@@ -65,7 +65,7 @@ body:
   - type: textarea
     id: config
     attributes:
-      label: Конфігурація (webquiz.yaml)
+      label: Конфігурація (testum.yaml)
       description: Вставте вміст вашого конфігураційного файлу (видаліть конфіденційні дані, такі як master_key)
       render: yaml
       placeholder: |

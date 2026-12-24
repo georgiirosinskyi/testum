@@ -1,4 +1,4 @@
-# WebQuiz Server Configuration
+# Testum Server Configuration
 # Copy this file to server_config.yaml and customize as needed
 
 server:
@@ -13,7 +13,7 @@ paths:
 
 admin:
   master_key: a1        # Set to enable admin interface (e.g., "your-secret-key")
-                          # Can also use WEBQUIZ_MASTER_KEY environment variable
+                          # Can also use TESTUM_MASTER_KEY environment variable
   # trusted_ips:        # List of IP addresses allowed to access admin interface
   #   - "127.0.0.1"     # Default: only localhost (127.0.0.1)
   #   - "192.168.1.10"  # Add additional trusted IPs as needed
@@ -58,6 +58,6 @@ admin:
 #   #   base_url: "https://tunnel.example.com/tests"
 
 # Usage examples:
-# webquiz --config server_config.yaml
-# webquiz --config server_config.yaml --master-key override-key
-# WEBQUIZ_MASTER_KEY=secret webquiz --config server_config.yaml
+# testum --config server_config.yaml
+# testum --config server_config.yaml --master-key override-key
+# TESTUM_MASTER_KEY=secret testum --config server_config.yaml

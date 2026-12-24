@@ -38,7 +38,7 @@ export function CsvPage({
   }, [run, filename]);
 
   useEffect(() => {
-    document.title = `${title} · WebQuiz`;
+    document.title = `${title} · Testum`;
     load();
   }, [title, load]);
 

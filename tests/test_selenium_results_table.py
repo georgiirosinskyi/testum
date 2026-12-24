@@ -3,7 +3,7 @@
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from conftest import custom_webquiz_server
+from conftest import custom_testum_server
 from selenium_helpers import browser, register_user, skip_if_selenium_disabled, wait_for_results
 
 
@@ -25,7 +25,7 @@ def text_quiz(show_right_answer):
 
 @skip_if_selenium_disabled
 def test_typed_answer_is_plain_text_and_hidden_correctness_has_no_column(temp_dir, browser):
-    with custom_webquiz_server(config={"language": "en"}, quizzes=text_quiz(False)) as (proc, port):
+    with custom_testum_server(config={"language": "en"}, quizzes=text_quiz(False)) as (proc, port):
         finish_text_quiz(browser, port, "<b>bold</b> | b")
         wait_for_results(browser)
 
@@ -40,7 +40,7 @@ def test_typed_answer_is_plain_text_and_hidden_correctness_has_no_column(temp_di
 
 @skip_if_selenium_disabled
 def test_correct_column_and_correct_value_as_plain_text(temp_dir, browser):
-    with custom_webquiz_server(config={"language": "en"}, quizzes=text_quiz(True)) as (proc, port):
+    with custom_testum_server(config={"language": "en"}, quizzes=text_quiz(True)) as (proc, port):
         finish_text_quiz(browser, port, "wrong")
         WebDriverWait(browser, 10).until(lambda d: d.find_element(By.ID, "continue-btn").is_displayed())
         browser.find_element(By.ID, "continue-btn").click()

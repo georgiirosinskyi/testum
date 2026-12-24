@@ -10,14 +10,14 @@ and recreated.
 import requests
 import yaml
 
-from conftest import custom_webquiz_server, get_admin_session, get_page_data
+from conftest import custom_testum_server, get_admin_session, get_page_data
 
 
 def test_disabled_field_not_required_at_register():
     """A field in disabled_fields must not be required during /api/register."""
     config = {"registration": {"fields": ["Grade"], "disabled_fields": ["School"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         base_url = f"http://localhost:{port}"
 
         # Registering with only the enabled field should succeed
@@ -31,7 +31,7 @@ def test_disabled_field_becomes_required_when_enabled():
     # First spin up server with the field disabled
     config = {"registration": {"fields": [], "disabled_fields": ["Grade"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         base_url = f"http://localhost:{port}"
 
         # Without grade, registration works
@@ -58,7 +58,7 @@ def test_disabled_field_becomes_required_when_enabled():
 
 def test_partial_save_persists_disabled_fields():
     """JSON partial save must round-trip disabled_fields into the YAML file."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.put(
@@ -93,7 +93,7 @@ def test_partial_save_persists_disabled_fields():
 
 def test_files_page_exposes_disabled_fields():
     """/files/ page must inject disabled_fields into CONFIG_DATA for the form editor."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         session = requests.Session()
         auth_response = session.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200
@@ -118,7 +118,7 @@ def test_files_page_exposes_disabled_fields():
 
 def test_validation_rejects_non_list_disabled_fields():
     """disabled_fields must be a list of strings."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.put(
@@ -134,7 +134,7 @@ def test_validation_rejects_non_list_disabled_fields():
 
 def test_validation_rejects_non_string_disabled_fields():
     """disabled_fields list entries must all be strings."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.put(
@@ -151,7 +151,7 @@ def test_disabled_field_omitted_from_registration_html():
     """The injected registration <table> must not list disabled fields."""
     config = {"registration": {"fields": ["Grade"], "disabled_fields": ["School"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         response = requests.get(f"http://localhost:{port}/")
         assert response.status_code == 200
         html = response.text

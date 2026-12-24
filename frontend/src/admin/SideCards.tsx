@@ -387,7 +387,7 @@ export function AdminFooter({ version }: { version: string }) {
   const [installed, setInstalled] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("https://pypi.org/pypi/webquiz/json", { headers: { Accept: "application/json" } })
+    fetch("https://pypi.org/pypi/testum/json", { headers: { Accept: "application/json" } })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         if (data && isNewerVersion(data.info.version, version)) setLatest(data.info.version);
@@ -413,10 +413,10 @@ export function AdminFooter({ version }: { version: string }) {
   return (
     <Flex vertical align="center" gap={6} style={{ marginTop: 16 }} data-testid="admin-footer">
       <Typography.Text type="secondary">
-        WebQuiz v{version}
+        Testum v{version}
         {" | "}
         <a
-          href={`https://github.com/georgiirosinskyi/webquiz/releases/download/v${version}/webquiz-documentation-${getLanguage()}.pdf`}
+          href={`https://github.com/georgiirosinskyi/testum/releases/download/v${version}/testum-documentation-${getLanguage()}.pdf`}
           target="_blank"
           rel="noreferrer"
         >
@@ -429,7 +429,7 @@ export function AdminFooter({ version }: { version: string }) {
         latest && (
           <Tag color="blue">
             {t("footer.update")}{" "}
-            <a href={`https://github.com/georgiirosinskyi/webquiz/releases/tag/v${latest}`} target="_blank" rel="noreferrer">
+            <a href={`https://github.com/georgiirosinskyi/testum/releases/tag/v${latest}`} target="_blank" rel="noreferrer">
               v{latest}
             </a>
           </Tag>

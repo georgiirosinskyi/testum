@@ -5,7 +5,7 @@ import { apiSend } from "../shared/api";
 import { t, tn } from "../shared/i18n";
 import { parseTransferKey, TRANSFER_STATUS_TEXT, type TransferState } from "./types";
 
-const TARGET_STORAGE_KEY = "webquiz-transfer-target";
+const TARGET_STORAGE_KEY = "testum-transfer-target";
 
 function storedTarget(): string {
   try {

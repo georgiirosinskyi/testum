@@ -4,7 +4,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import NoSuchElementException, TimeoutException
 
-from conftest import custom_webquiz_server
+from conftest import custom_testum_server
 from selenium_helpers import (
     skip_if_selenium_disabled,
     browser,
@@ -29,7 +29,7 @@ def test_user_registration_complete_flow(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         # Navigate to quiz
         browser.get(f"http://localhost:{port}/")
 
@@ -56,7 +56,7 @@ def test_user_registration_complete_flow(temp_dir, browser):
 @skip_if_selenium_disabled
 def test_registration_form_validation(temp_dir, browser):
     """Test registration form validation with empty username."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Wait for registration form
@@ -92,7 +92,7 @@ def test_complete_quiz_journey(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user
@@ -168,7 +168,7 @@ def test_question_selection_and_feedback(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register and start quiz
@@ -222,7 +222,7 @@ def test_session_persistence_on_reload(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user
@@ -287,7 +287,7 @@ def test_different_question_types(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register
@@ -352,7 +352,7 @@ def test_button_state_management(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register
@@ -402,7 +402,7 @@ def test_results_display_accuracy(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register
@@ -451,7 +451,7 @@ def test_browser_navigation_behavior(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register
@@ -496,7 +496,7 @@ def test_show_right_answer_true_visual_feedback(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user
@@ -552,7 +552,7 @@ def test_show_right_answer_false_visual_feedback(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user
@@ -576,7 +576,7 @@ def test_show_right_answer_false_visual_feedback(temp_dir, browser):
         wait_for_results(browser, timeout=3)
 
         # Debug: Check the showRightAnswer variable value and results HTML
-        show_right_answer_value = browser.execute_script("return window.__WEBQUIZ__.page.showRightAnswer;")
+        show_right_answer_value = browser.execute_script("return window.__TESTUM__.page.showRightAnswer;")
         print(f"DEBUG: showRightAnswer = {show_right_answer_value}")
 
         results_content = browser.execute_script("return document.getElementById('results-content').innerHTML;")
@@ -605,7 +605,7 @@ def test_show_right_answer_false_correct_answer_visual_feedback(temp_dir, browse
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user
@@ -650,7 +650,7 @@ def test_show_right_answer_multi_question_journey(temp_dir, browser):
         }
     }
 
-    with custom_webquiz_server(quizzes=quiz_data) as (proc, port):
+    with custom_testum_server(quizzes=quiz_data) as (proc, port):
         browser.get(f"http://localhost:{port}/")
 
         # Register user

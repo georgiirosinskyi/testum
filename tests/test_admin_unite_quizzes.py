@@ -3,7 +3,7 @@
 import os
 import requests
 import yaml
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 
 def test_unite_two_quizzes_success(temp_dir):
@@ -24,7 +24,7 @@ def test_unite_two_quizzes_success(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -59,7 +59,7 @@ def test_unite_three_quizzes_success(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -93,7 +93,7 @@ def test_unite_takes_config_from_first_quiz(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -134,7 +134,7 @@ def test_unite_preserves_question_order(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -166,7 +166,7 @@ def test_unite_requires_at_least_two_quizzes(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -181,7 +181,7 @@ def test_unite_requires_at_least_two_quizzes(temp_dir):
 
 def test_unite_empty_quiz_list_error(temp_dir):
     """Test error when quiz_filenames is empty."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -207,7 +207,7 @@ def test_unite_missing_new_name_error(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -237,7 +237,7 @@ def test_unite_existing_filename_error(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -259,7 +259,7 @@ def test_unite_nonexistent_quiz_error(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -285,7 +285,7 @@ def test_unite_without_auth(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         # No cookies - not authenticated
         response = requests.post(
             f"http://localhost:{port}/api/admin/unite-quizzes",
@@ -313,7 +313,7 @@ def test_unite_warns_on_duplicate_questions(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -352,7 +352,7 @@ def test_unite_same_text_different_file_not_duplicate(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -382,7 +382,7 @@ def test_unite_with_yaml_extension_in_name(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -412,7 +412,7 @@ def test_unite_preserves_optional_config_fields(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.post(
@@ -444,7 +444,7 @@ def test_unite_invalid_quiz_structure_error(temp_dir):
         },
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = get_admin_session(port)
 
         # Create invalid quiz file directly
@@ -492,7 +492,7 @@ def switch_to(port, filename):
 @skip_if_selenium_disabled
 def test_single_select_shows_standard_buttons(temp_dir, browser):
     """Selecting 1 quiz enables switch/edit/duplicate."""
-    with custom_webquiz_server(quizzes=TWO_QUIZZES) as (proc, port):
+    with custom_testum_server(quizzes=TWO_QUIZZES) as (proc, port):
         admin_login(browser, port)
         select_quizzes(browser, ["quiz1.yaml"])
 
@@ -505,7 +505,7 @@ def test_single_select_shows_standard_buttons(temp_dir, browser):
 @skip_if_selenium_disabled
 def test_multi_select_shows_unite_button(temp_dir, browser):
     """Selecting 2+ quizzes shows the unite button instead of switch/edit/duplicate."""
-    with custom_webquiz_server(quizzes=TWO_QUIZZES) as (proc, port):
+    with custom_testum_server(quizzes=TWO_QUIZZES) as (proc, port):
         admin_login(browser, port)
         select_quizzes(browser, ["quiz1.yaml", "quiz2.yaml"])
 
@@ -518,7 +518,7 @@ def test_multi_select_shows_unite_button(temp_dir, browser):
 @skip_if_selenium_disabled
 def test_current_quiz_marked_in_list(temp_dir, browser):
     """The current quiz carries a 'поточний' tag in the list."""
-    with custom_webquiz_server(quizzes=TWO_QUIZZES) as (proc, port):
+    with custom_testum_server(quizzes=TWO_QUIZZES) as (proc, port):
         switch_to(port, "quiz1.yaml")
         admin_login(browser, port)
 
@@ -529,7 +529,7 @@ def test_current_quiz_marked_in_list(temp_dir, browser):
 @skip_if_selenium_disabled
 def test_delete_button_disabled_for_current_quiz(temp_dir, browser):
     quizzes = {"quiz1.yaml": TWO_QUIZZES["quiz1.yaml"]}
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         switch_to(port, "quiz1.yaml")
         admin_login(browser, port)
         select_quizzes(browser, ["quiz1.yaml"])

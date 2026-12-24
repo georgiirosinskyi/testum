@@ -1,12 +1,12 @@
 import requests
 import yaml
 
-from conftest import custom_webquiz_server, get_admin_session, get_page_data
+from conftest import custom_testum_server, get_admin_session, get_page_data
 
 
 def test_update_config_with_valid_data():
     """Test updating config with all sections valid."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Valid config with all sections
@@ -48,7 +48,7 @@ registration:
 
 def test_update_config_with_empty_content():
     """Test updating config with empty content (valid - uses defaults)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.put(f"http://localhost:{port}/api/admin/config", cookies=cookies, json={"content": ""})
@@ -60,7 +60,7 @@ def test_update_config_with_empty_content():
 
 def test_update_config_with_only_some_sections():
     """Test updating config with only some sections (others use defaults)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Config with only server section
@@ -79,7 +79,7 @@ def test_update_config_with_only_some_sections():
 
 def test_reject_invalid_yaml_syntax():
     """Test rejecting invalid YAML syntax."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Invalid YAML - unclosed quote
@@ -96,7 +96,7 @@ def test_reject_invalid_yaml_syntax():
 
 def test_reject_invalid_port_out_of_range():
     """Test rejecting port numbers out of valid range."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Port too high
@@ -116,7 +116,7 @@ def test_reject_invalid_port_out_of_range():
 
 def test_reject_invalid_port_type():
     """Test rejecting non-integer port."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Port as string
@@ -137,7 +137,7 @@ def test_reject_invalid_port_type():
 
 def test_reject_server_section_as_list():
     """Test rejecting wrong type for server section (list instead of dict)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         config_content = """server:
@@ -158,7 +158,7 @@ def test_reject_server_section_as_list():
 
 def test_reject_invalid_trusted_ips_not_list():
     """Test rejecting trusted_ips that's not a list."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         config_content = """admin:
@@ -178,7 +178,7 @@ def test_reject_invalid_trusted_ips_not_list():
 
 def test_reject_invalid_quizzes_missing_fields():
     """Test rejecting quizzes with missing required fields."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Quiz missing 'folder' field
@@ -199,7 +199,7 @@ def test_reject_invalid_quizzes_missing_fields():
 
 def test_config_requires_authentication():
     """Test that config endpoint requires authentication."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # Try without authentication
         response = requests.put(f"http://localhost:{port}/api/admin/config", json={"content": "server:\n  port: 8080"})
 
@@ -208,7 +208,7 @@ def test_config_requires_authentication():
 
 def test_config_with_registration_fields():
     """Test config with registration fields."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         config_content = """registration:
@@ -229,7 +229,7 @@ def test_config_with_registration_fields():
 
 def test_config_with_quizzes():
     """Test config with downloadable quizzes."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         config_content = """quizzes:
@@ -252,7 +252,7 @@ def test_config_with_quizzes():
 
 def test_reject_negative_port():
     """Test rejecting negative port number."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         config_content = """server:
@@ -271,7 +271,7 @@ def test_reject_negative_port():
 
 def test_config_master_key_can_be_null():
     """Test that master_key can be null."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         config_content = """admin:
@@ -295,7 +295,7 @@ def test_config_registration_fields_saved_to_file():
     2. The file is actually written with the correct content
     3. The /files/ page returns the saved content correctly
     """
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Config with registration fields
@@ -343,7 +343,7 @@ def test_config_registration_fields_reload_from_files_page():
     import re
     import json
 
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         session = requests.Session()
         auth_response = session.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200
@@ -373,7 +373,7 @@ def test_config_registration_fields_reload_from_files_page():
 
 def test_save_config_json_registration():
     """Test saving config via JSON data with registration section."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.put(
@@ -406,7 +406,7 @@ def test_save_config_json_registration():
 
 def test_save_config_json_language():
     """Test saving language via JSON partial update (used by the config form dropdown)."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Save language: en via JSON partial update
@@ -436,7 +436,7 @@ def test_save_config_json_language():
 
 def test_save_config_json_language_rejects_invalid():
     """Test that the form rejects unsupported language values."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.put(
@@ -453,7 +453,7 @@ def test_save_config_json_language_rejects_invalid():
 
 def test_save_config_json_preserves_other_sections():
     """Test that JSON save preserves existing config sections not in the update."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # First save a config with server section via YAML
@@ -483,7 +483,7 @@ def test_save_config_json_preserves_other_sections():
 
 def test_save_config_json_validation_error():
     """Test that JSON save validates config structure."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Send invalid registration data (fields must be a list)
@@ -500,7 +500,7 @@ def test_save_config_json_validation_error():
 
 def test_save_config_json_empty_data():
     """Test that JSON save with empty data preserves existing config."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # First save a config
@@ -524,7 +524,7 @@ def test_save_config_json_empty_data():
 
 def test_save_config_json_data_must_be_dict():
     """Test that JSON save rejects non-dict data."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         response = requests.put(
@@ -538,7 +538,7 @@ def test_save_config_json_data_must_be_dict():
 
 def test_save_config_json_preserves_comments_and_blank_lines():
     """Partial JSON config save must keep comments and section spacing."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         # Trigger a no-op save to learn the config_path used by the server.
@@ -603,7 +603,7 @@ def test_save_config_json_preserves_comments_and_blank_lines():
 
 def test_save_config_yaml_returns_both_formats():
     """Test that YAML save also returns config_content and config_data."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
 
         config_content = "registration:\n  approve: true\n  fields:\n    - Grade\n"
@@ -624,7 +624,7 @@ def test_files_page_includes_config_data():
     import re
     import json
 
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         session = requests.Session()
         auth_response = session.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200

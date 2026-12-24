@@ -132,7 +132,7 @@ dmypy.json
 # Pyre type checker
 .pyre/
 
-# WebQuiz project specific files
+# Testum project specific files
 *.log
 server_*.log
 *_user_responses*.csv
@@ -147,13 +147,14 @@ archive_*/
 quizzes/
 quizzes_*/
 test_quizzes/
+testum.yaml
 webquiz.yaml
-webquiz.pid
+testum.pid
 custom_config_*.yaml
 
-# Frontend (frontend/ is built into webquiz/ui/)
+# Frontend (frontend/ is built into testum/ui/)
 node_modules/
-webquiz/ui/
+testum/ui/
 
 # IDE files
 .vscode/

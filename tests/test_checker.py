@@ -5,7 +5,7 @@ These functions are available as builtins in text question checker code.
 """
 
 import pytest
-from webquiz.checker import to_int, distance, direction_angle
+from testum.checker import to_int, distance, direction_angle
 
 
 class TestToInt:

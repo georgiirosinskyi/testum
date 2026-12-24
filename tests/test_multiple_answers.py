@@ -6,10 +6,10 @@ import pytest
 import json
 from unittest.mock import patch, MagicMock
 from datetime import datetime, timedelta
-from webquiz.handlers.participants import submit_answer
-from webquiz.server import QuizServer
-from webquiz.session import Quiz, QuizRun
-from webquiz.config import WebQuizConfig
+from testum.handlers.participants import submit_answer
+from testum.server import QuizServer
+from testum.session import Quiz, QuizRun
+from testum.config import AppConfig
 
 
 class TestMultipleAnswersValidation:
@@ -17,7 +17,7 @@ class TestMultipleAnswersValidation:
 
     def setup_method(self):
         """Setup test server with multiple choice questions"""
-        self.config = WebQuizConfig()
+        self.config = AppConfig()
         self.server = QuizServer(self.config)
 
         # Test questions with various configurations
@@ -125,7 +125,7 @@ class TestMultipleAnswersAPI:
 
     async def test_submit_multiple_answers(self):
         """Test submitting multiple answers via API"""
-        config = WebQuizConfig()
+        config = AppConfig()
         server = QuizServer(config)
 
         # Setup test questions
@@ -162,7 +162,7 @@ class TestMultipleAnswersAPI:
 
     async def test_backward_compatibility(self):
         """Test that existing single-answer quizzes still work"""
-        config = WebQuizConfig()
+        config = AppConfig()
         server = QuizServer(config)
 
         # Setup traditional single answer question
@@ -202,7 +202,7 @@ class TestQuizValidation:
     """Test quiz data validation for multiple answers"""
 
     def setup_method(self):
-        self.config = WebQuizConfig()
+        self.config = AppConfig()
         self.server = QuizServer(self.config)
 
     def test_valid_multiple_answer_quiz(self):

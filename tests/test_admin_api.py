@@ -1,12 +1,12 @@
 import requests
 import yaml
 
-from conftest import custom_webquiz_server
+from conftest import custom_testum_server
 
 
 def test_admin_auth_endpoint_with_valid_key():
     """Test admin authentication with valid master key."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
 
         assert response.status_code == 200
@@ -17,7 +17,7 @@ def test_admin_auth_endpoint_with_valid_key():
 
 def test_admin_auth_endpoint_without_key():
     """Test admin authentication without master key."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/admin/auth")
 
         assert response.status_code == 401
@@ -27,7 +27,7 @@ def test_admin_auth_endpoint_without_key():
 
 def test_admin_auth_endpoint_with_invalid_key():
     """Test admin authentication with invalid master key."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "wrong_key"})
 
         assert response.status_code == 401
@@ -37,7 +37,7 @@ def test_admin_auth_endpoint_with_invalid_key():
 
 def test_admin_list_quizzes_endpoint():
     """Test listing available quizzes via admin API."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # First authenticate to get session cookie
         auth_response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200
@@ -79,7 +79,7 @@ def test_admin_list_quizzes_without_title():
         "no_title.yaml": quiz_no_title,
     }
 
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         auth_response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200
         cookies = auth_response.cookies
@@ -112,7 +112,7 @@ def test_admin_list_quizzes_settings_and_subfolders():
             ],
         },
     }
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         cookies = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"}).cookies
         data = requests.get(f"http://localhost:{port}/api/admin/list-quizzes", cookies=cookies).json()
         by_name = {q["filename"]: q for q in data["quizzes"]}
@@ -137,7 +137,7 @@ def test_admin_list_quizzes_settings_and_subfolders():
 
 def test_admin_list_quizzes_without_auth():
     """Test listing quizzes without authentication."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.get(f"http://localhost:{port}/api/admin/list-quizzes")
 
         assert response.status_code == 401
@@ -145,7 +145,7 @@ def test_admin_list_quizzes_without_auth():
 
 def test_admin_switch_quiz_endpoint():
     """Test switching quiz via admin API."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # First authenticate to get session cookie
         auth_response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200
@@ -168,7 +168,7 @@ def test_admin_switch_quiz_endpoint():
 
 def test_admin_switch_quiz_nonexistent_file():
     """Test switching to non-existent quiz file."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         # First authenticate to get session cookie
         auth_response = requests.post(f"http://localhost:{port}/api/admin/auth", json={"master_key": "test123"})
         assert auth_response.status_code == 200
@@ -184,7 +184,7 @@ def test_admin_switch_quiz_nonexistent_file():
 
 def test_admin_switch_quiz_without_auth():
     """Test switching quiz without authentication."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         switch_data = {"quiz_filename": "test_quiz.yaml"}
 
         response = requests.post(f"http://localhost:{port}/api/admin/switch-quiz", json=switch_data)
@@ -194,7 +194,7 @@ def test_admin_switch_quiz_without_auth():
 
 def test_admin_interface_webpage():
     """Test accessing admin interface webpage."""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         response = requests.get(f"http://localhost:{port}/admin/")
 
         assert response.status_code == 200
@@ -207,7 +207,7 @@ def test_admin_endpoints_require_master_key_configuration():
     # Configure server without master key
     config = {"admin": {"master_key": None}}  # Explicitly set no master key
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Try to access admin endpoints without any master key configured
         response = requests.post(f"http://localhost:{port}/api/admin/auth")
         assert response.status_code == 403  # Forbidden when no master key is configured
@@ -220,7 +220,7 @@ def test_trusted_ip_bypass_authentication():
     """Test that trusted IPs can access admin endpoints without master key."""
     config = {"admin": {"trusted_ips": ["127.0.0.1"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Access admin auth from localhost (trusted IP) without providing master key
         auth_response = requests.post(f"http://localhost:{port}/api/admin/auth")
         assert auth_response.status_code == 200  # Should succeed without master key
@@ -239,7 +239,7 @@ def test_non_trusted_ip_requires_authentication():
     """Test that non-trusted IPs still require master key authentication."""
     config = {"admin": {"trusted_ips": ["192.168.1.100"]}}  # Different IP, not localhost
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Access from localhost (which is NOT in trusted list) should require auth
         response = requests.post(f"http://localhost:{port}/api/admin/auth")
         assert response.status_code == 401  # Should fail without master key
@@ -255,7 +255,7 @@ def test_trusted_ip_with_proxy_headers():
     """Test IP detection through proxy headers."""
     config = {"admin": {"trusted_ips": ["192.168.1.50", "10.0.0.100"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Test X-Forwarded-For header with trusted IP (the proxy appends the real IP last)
         headers = {"X-Forwarded-For": "192.168.1.1, 192.168.1.50"}
         response = requests.post(f"http://localhost:{port}/api/admin/auth", headers=headers)
@@ -281,7 +281,7 @@ def test_multiple_trusted_ips_configuration():
     """Test configuration with multiple trusted IPs."""
     config = {"admin": {"trusted_ips": ["127.0.0.1", "192.168.1.10", "10.0.0.5"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         # Test localhost (trusted)
         response = requests.post(f"http://localhost:{port}/api/admin/auth")
         assert response.status_code == 200

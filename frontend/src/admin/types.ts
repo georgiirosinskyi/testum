@@ -1,6 +1,6 @@
 import type { ConfigData } from "../files/types";
 
-// window.__WEBQUIZ__.page of /admin/ (see serve_admin_page in server.py)
+// window.__TESTUM__.page of /admin/ (see serve_admin_page in server.py)
 export interface AdminPageData {
   isTrustedIp: boolean;
   networkUrls: string[];

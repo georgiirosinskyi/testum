@@ -4,9 +4,9 @@ from pathlib import Path
 
 import requests
 
-from conftest import custom_webquiz_server, get_admin_session, get_page_data
-from webquiz.config import DEFAULT_BACKGROUND_COLOR, load_config_from_yaml
-from webquiz.server import config_form_data
+from conftest import custom_testum_server, get_admin_session, get_page_data
+from testum.config import DEFAULT_BACKGROUND_COLOR, load_config_from_yaml
+from testum.server import config_form_data
 
 
 def quiz_page_background(temp_dir, port):
@@ -15,7 +15,7 @@ def quiz_page_background(temp_dir, port):
 
 
 def test_config_defaults_to_dark_color(tmp_path):
-    path = tmp_path / "webquiz.yaml"
+    path = tmp_path / "testum.yaml"
     path.write_text("language: uk\n", encoding="utf-8")
     appearance = load_config_from_yaml(str(path)).appearance
     assert appearance.background_color == DEFAULT_BACKGROUND_COLOR
@@ -23,7 +23,7 @@ def test_config_defaults_to_dark_color(tmp_path):
 
 
 def test_config_loads_color_and_image(tmp_path):
-    path = tmp_path / "webquiz.yaml"
+    path = tmp_path / "testum.yaml"
     path.write_text("appearance:\n  background_color: '#ffffff'\n  background_image: /imgs/bg.jpg\n", encoding="utf-8")
     appearance = load_config_from_yaml(str(path)).appearance
     assert appearance.background_color == "#ffffff"
@@ -31,7 +31,7 @@ def test_config_loads_color_and_image(tmp_path):
 
 
 def test_empty_appearance_section_uses_defaults(tmp_path):
-    path = tmp_path / "webquiz.yaml"
+    path = tmp_path / "testum.yaml"
     path.write_text("appearance:\n  background_color: ''\n  background_image:\n", encoding="utf-8")
     appearance = load_config_from_yaml(str(path)).appearance
     assert appearance.background_color == DEFAULT_BACKGROUND_COLOR
@@ -45,18 +45,18 @@ def test_config_form_data_has_appearance():
 
 
 def test_quiz_page_gets_default_background(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         assert quiz_page_background(temp_dir, port) == {"color": DEFAULT_BACKGROUND_COLOR, "image": ""}
 
 
 def test_quiz_page_gets_configured_background(temp_dir):
     config = {"appearance": {"background_color": "#0f2a44", "background_image": "/imgs/bg.jpg"}}
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         assert quiz_page_background(temp_dir, port) == {"color": "#0f2a44", "image": "/imgs/bg.jpg"}
 
 
 def test_admin_saves_background_and_quiz_page_updates(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         response = requests.put(
             f"http://localhost:{port}/api/admin/config",
@@ -86,7 +86,7 @@ def test_admin_saves_background_and_quiz_page_updates(temp_dir):
 
 
 def test_rejects_invalid_background(temp_dir):
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         cookies = get_admin_session(port)
         for appearance, error in [
             ({"background_color": "red"}, "appearance.background_color"),

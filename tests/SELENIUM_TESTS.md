@@ -1,6 +1,6 @@
 # Selenium End-to-End Tests
 
-This directory contains comprehensive end-to-end tests using Selenium WebDriver to test the complete WebQuiz user journey.
+This directory contains comprehensive end-to-end tests using Selenium WebDriver to test the complete Testum user journey.
 
 ## Test Coverage
 
@@ -118,7 +118,7 @@ pytest tests/test_user_journey_selenium.py --tb=short
 
 ### Test Fixtures
 - `browser()`: Chrome WebDriver with headless configuration
-- `custom_webquiz_server()`: Server with custom quiz configurations
+- `custom_testum_server()`: Server with custom quiz configurations
 - Helper functions for waiting and element interaction
 
 ### Error Handling

@@ -10,7 +10,7 @@ import json
 import requests
 import websocket
 
-from conftest import custom_webquiz_server, get_admin_session
+from conftest import custom_testum_server, get_admin_session
 
 QUIZ = {
     "quiz.yaml": {
@@ -49,7 +49,7 @@ def last_user_update(ws, user_id, expected_status):
 
 
 def test_initial_state_has_quiz_info(temp_dir):
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         ws, initial = connect(port)
         ws.close()
         quiz = initial["quiz"]
@@ -65,7 +65,7 @@ def test_initial_state_has_quiz_info(temp_dir):
 
 
 def test_answers_update_user_record(temp_dir):
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         ws, _ = connect(port)
         try:
             user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Anna"}).json()[
@@ -116,7 +116,7 @@ def test_answer_texts_for_all_question_types(temp_dir):
             ]
         }
     }
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         ws, initial = connect(port)
         try:
             assert [q["correct_answer"] for q in initial["quiz"]["questions"]] == [["/imgs/a.png", "C"], ["42"]]
@@ -133,7 +133,7 @@ def test_answer_texts_for_all_question_types(temp_dir):
 
 
 def test_timeout_finish_is_time_up(temp_dir):
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         ws, _ = connect(port)
         try:
             user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Petro"}).json()[
@@ -157,7 +157,7 @@ def test_timeout_finish_is_time_up(temp_dir):
 
 
 def test_manual_finish_is_completed(temp_dir):
-    with custom_webquiz_server(quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
         ws, _ = connect(port)
         try:
             user_id = requests.post(f"http://localhost:{port}/api/register", json={"username": "Olena"}).json()[
@@ -171,7 +171,7 @@ def test_manual_finish_is_completed(temp_dir):
 
 def test_pending_user_and_approval(temp_dir):
     config = {"registration": {"approve": True, "fields": ["Class"]}}
-    with custom_webquiz_server(config=config, quizzes=QUIZ) as (proc, port):
+    with custom_testum_server(config=config, quizzes=QUIZ) as (proc, port):
         ws, initial = connect(port)
         try:
             assert initial["quiz"]["requires_approval"] is True
@@ -212,7 +212,7 @@ def test_quiz_switch_sends_new_quiz_and_no_users(temp_dir):
         "default.yaml": QUIZ["quiz.yaml"],
         "other.yaml": {"title": "Other", "questions": [{"question": "X", "options": ["1", "2"], "correct_answer": 0}]},
     }
-    with custom_webquiz_server(quizzes=quizzes) as (proc, port):
+    with custom_testum_server(quizzes=quizzes) as (proc, port):
         requests.post(f"http://localhost:{port}/api/register", json={"username": "Anna"})
         ws, initial = connect(port)
         try:

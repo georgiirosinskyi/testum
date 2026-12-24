@@ -3,14 +3,14 @@ import requests
 import csv
 import os
 import time
-from conftest import custom_webquiz_server, latest_run_dir
+from conftest import custom_testum_server, latest_run_dir
 
 
 def test_registration_with_no_fields():
     """Test registration works without any additional fields (backward compatibility)"""
     config = {"registration": {"fields": []}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         base_url = f"http://localhost:{port}"
 
         # Register user without additional fields
@@ -25,7 +25,7 @@ def test_registration_with_single_field():
     """Test registration with one additional field"""
     config = {"registration": {"fields": ["Grade"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         base_url = f"http://localhost:{port}"
 
         # Register user with grade field
@@ -40,7 +40,7 @@ def test_registration_with_multiple_fields():
     """Test registration with multiple additional fields"""
     config = {"registration": {"fields": ["Grade", "School"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         base_url = f"http://localhost:{port}"
 
         # Register user with both fields
@@ -56,7 +56,7 @@ def test_registration_field_validation():
     """Test missing required registration fields"""
     config = {"registration": {"fields": ["Grade", "School"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         base_url = f"http://localhost:{port}"
 
         # Missing grade field
@@ -74,7 +74,7 @@ def test_csv_files_share_the_run_folder(temp_dir):
     """The answers and users CSV files of a run are in its archive folder"""
     config = {"registration": {"fields": ["Grade"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         base_url = f"http://localhost:{port}"
 
         reg_response = requests.post(f"{base_url}/api/register", json={"username": "pairtest", "grade": "10"})
@@ -95,7 +95,7 @@ def test_csv_files_share_the_run_folder(temp_dir):
 
 def test_user_id_format():
     """Test that user_id is a long random hex string (it cannot be guessed)"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         base_url = f"http://localhost:{port}"
 
         # Register user
@@ -109,7 +109,7 @@ def test_user_id_format():
 
 def test_user_id_uniqueness():
     """Test that user_ids are unique"""
-    with custom_webquiz_server() as (proc, port):
+    with custom_testum_server() as (proc, port):
         base_url = f"http://localhost:{port}"
 
         user_ids = set()
@@ -129,7 +129,7 @@ def test_registration_with_cyrillic_field_labels(temp_dir):
     """Test registration with Cyrillic field labels"""
     config = {"registration": {"fields": ["Клас", "Школа"]}}
 
-    with custom_webquiz_server(config=config) as (proc, port):
+    with custom_testum_server(config=config) as (proc, port):
         base_url = f"http://localhost:{port}"
 
         # Register user with Cyrillic fields

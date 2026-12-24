@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from webquiz.quiz_library import QuizLibrary, unite_quizzes, write_quiz_file
+from testum.quiz_library import QuizLibrary, unite_quizzes, write_quiz_file
 
 
 @pytest.fixture

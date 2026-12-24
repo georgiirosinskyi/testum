@@ -5,14 +5,14 @@ import json
 import requests
 import websocket
 
-from conftest import custom_webquiz_server, get_admin_session, get_page_data
+from conftest import custom_testum_server, get_admin_session, get_page_data
 
 LEVELS = ["перший", "другий", "третій"]
 CONFIG = {"registration": {"approve": True, "fields": ["Рівень", "Підрозділ"], "field_options": {"Рівень": LEVELS}}}
 
 
 def test_quiz_page_gets_the_values_in_their_order(temp_dir):
-    with custom_webquiz_server(config=CONFIG) as (proc, port):
+    with custom_testum_server(config=CONFIG) as (proc, port):
         page = get_page_data(requests.get(f"http://localhost:{port}/").text)
 
         assert page["page"]["registrationFields"] == [
@@ -22,7 +22,7 @@ def test_quiz_page_gets_the_values_in_their_order(temp_dir):
 
 
 def test_register_accepts_only_a_value_from_the_list(temp_dir):
-    with custom_webquiz_server(config=CONFIG) as (proc, port):
+    with custom_testum_server(config=CONFIG) as (proc, port):
         url = f"http://localhost:{port}/api/register"
 
         wrong = requests.post(url, json={"username": "Ann", "рівень": "десятий", "підрозділ": "1"})
@@ -34,7 +34,7 @@ def test_register_accepts_only_a_value_from_the_list(temp_dir):
 
 
 def test_update_registration_accepts_only_a_value_from_the_list(temp_dir):
-    with custom_webquiz_server(config=CONFIG) as (proc, port):
+    with custom_testum_server(config=CONFIG) as (proc, port):
         user_id = requests.post(
             f"http://localhost:{port}/api/register", json={"username": "Ann", "рівень": "перший", "підрозділ": "1"}
         ).json()["user_id"]
@@ -47,7 +47,7 @@ def test_update_registration_accepts_only_a_value_from_the_list(temp_dir):
 
 
 def test_admin_overview_gets_the_values_for_sorting(temp_dir):
-    with custom_webquiz_server(config=CONFIG) as (proc, port):
+    with custom_testum_server(config=CONFIG) as (proc, port):
         ws = websocket.create_connection(f"ws://localhost:{port}/ws/admin", timeout=5)
         try:
             initial = json.loads(ws.recv())
@@ -58,7 +58,7 @@ def test_admin_overview_gets_the_values_for_sorting(temp_dir):
 
 
 def test_config_validation_of_field_options(temp_dir):
-    with custom_webquiz_server(config=CONFIG) as (proc, port):
+    with custom_testum_server(config=CONFIG) as (proc, port):
         cookies = get_admin_session(port)
         url = f"http://localhost:{port}/api/admin/config"
 

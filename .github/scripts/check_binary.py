@@ -1,6 +1,6 @@
 """Start a built binary and check that it serves its pages.
 
-Usage: python .github/scripts/check_binary.py dist/webquiz
+Usage: python .github/scripts/check_binary.py dist/testum
 
 A module that PyInstaller missed does not fail the build: the binary only stops
 on start. The binary runs from a copy in a temp folder, because it creates its

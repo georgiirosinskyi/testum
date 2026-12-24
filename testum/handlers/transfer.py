@@ -1,6 +1,6 @@
 """Admin API of the file transfer between servers, and the routes that other servers call.
 
-The work itself is in ``server.transfer`` (webquiz/transfer.py).
+The work itself is in ``server.transfer`` (testum/transfer.py).
 """
 
 from functools import partial
