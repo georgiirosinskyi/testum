@@ -38,16 +38,7 @@ def read_package_resource(filename: str) -> str:
     Raises:
         Various exceptions if file cannot be read
     """
-    try:
-        # Try modern importlib.resources first (Python 3.9+)
-        import importlib.resources as pkg_resources
-
-        return (pkg_resources.files("webquiz") / filename).read_text(encoding="utf-8")
-    except (ImportError, AttributeError):
-        # Fallback to pkg_resources for older Python versions
-        import pkg_resources
-
-        return pkg_resources.resource_string("webquiz", filename).decode("utf-8")
+    return (resources.files("webquiz") / filename).read_text(encoding="utf-8")
 
 
 def copy_resource(filename: str, dst_dir: Path):

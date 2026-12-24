@@ -30,7 +30,7 @@ A modern web-based quiz and testing system built with Python and aiohttp that al
 
 ### Prerequisites
 
-- Python 3.9-3.14 (required by aiohttp)
+- Python 3.11-3.14
 - Poetry (recommended) or pip
 - Git
 - Node.js 20+ (only to build the web pages from a git checkout; the PyPI package and the binaries ship them built)
@@ -818,7 +818,7 @@ Open `http://localhost:5173/admin.html` (or `quiz.html`) while the Python server
 
 ### Architecture
 
-- **Backend**: Python 3.9-3.14 with aiohttp async web framework
+- **Backend**: Python 3.11-3.14 with aiohttp async web framework
 - **Frontend**: React 19 + TypeScript + Ant Design 6 (all pages), built with Vite into the Python package
 - **Storage**: In-memory with periodic CSV backups (30-second intervals)
 - **Session Management**: Cookie-based with server-side validation
