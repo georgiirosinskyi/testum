@@ -40,8 +40,15 @@ def run_webquiz_cli_briefly(args=None):
     cmd = [sys.executable, "-m", "webquiz.cli"] + args
     # DEVNULL, not PIPE: an unread pipe fills up on Windows and blocks the server
     proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # Let it initialize
-    time.sleep(2)
+    # The port opens after the server has created its files; a fixed pause is too short on a busy machine
+    port = int(args[args.index("--port") + 1])
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline and proc.poll() is None:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(0.1)
+            if sock.connect_ex(("127.0.0.1", port)) == 0:
+                break
+        time.sleep(0.1)
     # Terminate the process
     proc.terminate()
     try:
@@ -51,7 +58,6 @@ def run_webquiz_cli_briefly(args=None):
         proc.wait()
     # On Windows the venv python is a launcher and the server is its child, which
     # keeps the port and the log file open for a moment after proc exits
-    port = int(args[args.index("--port") + 1])
     for _ in range(50):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             sock.settimeout(0.1)

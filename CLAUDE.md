@@ -37,7 +37,7 @@ WebQuiz - Python/aiohttp quiz system with multi-quiz management, real-time WebSo
 - `webquiz/checker_runner.py` - Checker of text questions: AST check of forbidden names (`checker_violation`), restricted exec (`run_checker`), `CheckerPool` (spawn processes, 5 s timeout, killed and replaced on timeout; each process watches the server process and exits with it)
 - `webquiz/archive.py` - Quiz run archive: run folders, summary.json, per-run log handler, zip/unzip of a run for transfer
 - `webquiz/cli.py` - CLI with daemon support
-- `webquiz/build.py` - PyInstaller build script
+- `webquiz/build.py` - PyInstaller build script (`--collect-submodules asyncssh`: asyncssh imports its modules by name, without it the binary builds but does not start)
 - `installer/webquiz.iss` - Inno Setup script for Windows installer
 - `frontend/` - Vite multi-page app: `quiz.html`, `admin.html` + `src/{quiz,admin,files,shared}`; Vitest tests next to the code (`*.test.ts`). `admin.html` is the whole admin app (`src/admin/AdminApp.tsx`), `src/files/` holds its Archive/Settings sections
 - `frontend/src/quiz/` - Quiz page: `quizState.ts` (pure reducer: phase, questions, the answer being given, feedback, results; `givenAnswer`, `optionMark`), `useQuizSession.ts` (requests around it; `live.current` is the state right after a `dispatch`, for async flows that outlive a render), `useConnection.ts` (retries, banner, reload for a new quiz), `useTimer.ts`; components `QuizApp` (sections by phase), `Registration` (form and the edit dialog), `TestView`, `QuestionView`, `Results`; `logic.ts` has the other pure functions
@@ -83,7 +83,7 @@ WebQuiz - Python/aiohttp quiz system with multi-quiz management, real-time WebSo
 # Environment Setup (from scratch)
 python3 -m venv venv           # Create virtual environment
 source venv/bin/activate       # Activate venv
-pip install poetry             # Install poetry inside venv
+pip install poetry==2.5.3      # Install poetry inside venv (the version CI uses)
 poetry install                 # Install project dependencies
 
 # Quick Setup (if venv already exists)

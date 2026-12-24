@@ -40,6 +40,9 @@ def main():
         f"{ui_dir}:webquiz/ui",
         "--add-data",
         f"{project_root / 'webquiz' / 'server_config.yaml.example'}:webquiz/",
+        # asyncssh imports its key and cipher modules by name, so PyInstaller does not see them
+        "--collect-submodules",
+        "asyncssh",
         "--hidden-import",
         "webquiz.server",
         str(binary_entry),
