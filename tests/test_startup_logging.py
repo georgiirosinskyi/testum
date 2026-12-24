@@ -180,7 +180,7 @@ def test_startup_logging_contains_binary_mode_info():
 
 def test_log_startup_environment_function_directly():
     """Test log_startup_environment function directly."""
-    from webquiz.server import log_startup_environment
+    from webquiz.utils import log_startup_environment
     from webquiz.config import WebQuizConfig
     import logging
     import io
@@ -191,7 +191,7 @@ def test_log_startup_environment_function_directly():
     handler.setLevel(logging.INFO)
 
     # Configure logger
-    test_logger = logging.getLogger("webquiz.server")
+    test_logger = logging.getLogger("webquiz.utils")
     test_logger.addHandler(handler)
     test_logger.setLevel(logging.INFO)
 
@@ -227,7 +227,7 @@ def test_log_startup_environment_function_directly():
 
 def test_log_startup_environment_with_tunnel_config():
     """Test that tunnel configuration is logged when present."""
-    from webquiz.server import log_startup_environment
+    from webquiz.utils import log_startup_environment
     from webquiz.config import WebQuizConfig, TunnelConfig
     import logging
     import io
@@ -236,7 +236,7 @@ def test_log_startup_environment_with_tunnel_config():
     handler = logging.StreamHandler(log_capture)
     handler.setLevel(logging.INFO)
 
-    test_logger = logging.getLogger("webquiz.server")
+    test_logger = logging.getLogger("webquiz.utils")
     test_logger.addHandler(handler)
     test_logger.setLevel(logging.INFO)
 
