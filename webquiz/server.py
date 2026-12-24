@@ -2,7 +2,6 @@ import asyncio
 import httpx
 import html
 import json
-import csv
 import yaml
 from ruamel.yaml import YAML as RuamelYAML
 import os
@@ -36,10 +35,10 @@ from .grading import (
     calculate_stats,
     execute_checker,
     format_answer_text,
-    get_mark,
     sort_marks,
     validate_answer,
 )
+from .run_writer import RunData, RunWriter
 from .utils import (  # noqa: F401 (some names are only re-exported for the CLI and the tests)
     UI_DATA_MARKER,
     UI_DIR,
@@ -234,16 +233,6 @@ class TestingServer:
         self.quiz_version: Optional[str] = None
         self.archive_dir = config.paths.archive_dir
         self.static_dir = config.paths.static_dir
-        # Folder of the current run in archive_dir (see start_run), its log and CSV files
-        self.run_dir: Optional[str] = None
-        self.run_started_at: Optional[datetime] = None
-        self._written_summary: Optional[dict] = None
-        self.log_file = None
-        self.csv_file = None  # Will be set when quiz is selected (answers CSV)
-        self.user_csv_file = None  # Will be set when quiz is selected (users CSV)
-        # Optional third CSV: per-answer rows with user_id, username and registration
-        # fields prepended. Generated only when ``extra_answers_with_users_csv`` is set.
-        self.answers_with_users_csv_file = None
         self.quiz_title = "Система Тестування"  # Default title, updated when quiz is loaded
         self.show_right_answer = True  # Default setting, updated when quiz is loaded
         self.show_answers_on_completion = False  # Default setting, updated when quiz is loaded
@@ -254,7 +243,6 @@ class TestingServer:
         self.default_mark = DEFAULT_MARK
         self.users: Dict[str, Dict[str, Any]] = {}  # user_id -> user data
         self.questions: List[Dict[str, Any]] = []
-        self.user_responses: List[Dict[str, Any]] = []
         self.user_progress: Dict[str, int] = {}  # user_id -> last_answered_question_id
         self.question_start_times: Dict[str, datetime] = {}  # user_id -> question_start_time
         self.question_start_ids: Dict[str, int] = {}  # user_id -> question the start time belongs to
@@ -266,10 +254,8 @@ class TestingServer:
         self.force_all_completed: bool = False  # Admin-triggered flag to force show answers
         # (user_id, question_id) -> future of an answer whose checker is still running
         self.answers_in_progress: Dict[tuple, asyncio.Future] = {}
-        # Rows already in answers.csv that still wait for the answers_with_users CSV
-        self.answers_with_users_pending: List[Dict[str, Any]] = []
-        # CSV writes and the quiz switch take turns (created on first use, inside the event loop)
-        self._csv_lock: Optional[asyncio.Lock] = None
+        # Files of the current run and the answers waiting to be written
+        self.run_writer = RunWriter(self.archive_dir, self._run_data)
         # Processes that run the checkers of text questions
         self.checker_pool = CheckerPool()
 
@@ -290,7 +276,7 @@ class TestingServer:
             },
             get_endpoint=lambda: self.tunnel_manager.get_public_endpoint() if self.tunnel_manager else None,
             notify=self.broadcast_to_admin_websockets,
-            get_files_in_use=lambda: [self.run_dir, self.current_quiz_file],
+            get_files_in_use=lambda: [self.run_writer.run_dir, self.current_quiz_file],
             get_language=lambda: self.config.language,
         )
 
@@ -343,73 +329,18 @@ class TestingServer:
             data["page"] = page
         return data
 
-    def _run_summary(self) -> dict:
-        """Numbers of the current run for the Archive section (written to summary.json)."""
-        answers = [a for user_answers in self.user_answers.values() for a in user_answers]
-        # time_taken == -1 marks a placeholder for a question left unanswered when the test was finished
-        given = [a for a in answers if a.get("time_taken") != -1]
-        return {
-            "quiz": self._current_quiz_name(),
-            "title": self.quiz_title,
-            "started_at": self.run_started_at.isoformat(timespec="seconds") if self.run_started_at else None,
-            "total_questions": len(self.questions),
-            "users": len(self.users),
-            "answers": len(given),
-            "correct_percent": round(sum(1 for a in given if a.get("is_correct")) * 100 / len(given)) if given else None,
-            "avg_time_per_question": round(sum(a.get("time_taken") or 0 for a in given) / len(given), 1) if given else None,
-        }
-
-    def write_run_summary(self):
-        """Update summary.json of the current run when its numbers changed."""
-        if not self.run_dir:
-            return
-        summary = self._run_summary()
-        if summary != self._written_summary:
-            archive.write_summary(self.run_dir, summary)
-            self._written_summary = summary
-
-    def start_run(self, quiz_filename: str):
-        """Create the archive folder of a new run and point the CSV files and the log to it."""
-        self.run_dir = archive.create_run_dir(self.archive_dir, quiz_filename)
-        self.run_started_at = datetime.now()
-        self._written_summary = None
-        self.csv_file = os.path.join(self.run_dir, archive.ANSWERS_CSV)
-        self.user_csv_file = os.path.join(self.run_dir, archive.USERS_CSV)
-        if self.config.extra_answers_with_users_csv:
-            self.answers_with_users_csv_file = os.path.join(self.run_dir, archive.ANSWERS_WITH_USERS_CSV)
-        else:
-            self.answers_with_users_csv_file = None
-        self.log_file = os.path.join(self.run_dir, archive.LOG_FILE)
-        archive.run_log_handler.set_file(self.log_file)
-
-    @property
-    def csv_lock(self) -> asyncio.Lock:
-        if self._csv_lock is None:
-            self._csv_lock = asyncio.Lock()
-        return self._csv_lock
-
-    async def _finish_run_locked(self):
-        """Write what is still in memory to the current run's files (the caller holds csv_lock).
-
-        Answers keep arriving while the files are written, so it repeats until nothing is left:
-        the caller then resets the state without another await in between.
-        """
-        if not self.run_dir:
-            return
-        try:
-            for _ in range(10):
-                await self._flush_responses()
-                await self._flush_users()
-                if not self.user_responses:
-                    break
-            self.write_run_summary()
-        except Exception as e:
-            logger.exception(f"Could not save the run {self.run_dir}: {e}")
-
-    async def finish_run(self):
-        """Write what is still in memory to the current run's files before the next run starts."""
-        async with self.csv_lock:
-            await self._finish_run_locked()
+    def _run_data(self) -> RunData:
+        """What run_writer writes to the files of the current run."""
+        return RunData(
+            quiz=self._current_quiz_name(),
+            title=self.quiz_title,
+            questions=self.questions,
+            users=self.users,
+            user_answers=self.user_answers,
+            registration_fields=list(self.config.registration.fields or []),
+            marks=self.marks,
+            default_mark=self.default_mark,
+        )
 
     def reset_server_state(self):
         """Reset all server state for new quiz.
@@ -417,7 +348,6 @@ class TestingServer:
         Clears users, responses, progress, stats, and live stats data.
         """
         self.users.clear()
-        self.user_responses.clear()
         self.user_progress.clear()
         self.question_start_times.clear()
         self.question_start_ids.clear()
@@ -426,7 +356,7 @@ class TestingServer:
         self.answer_results.clear()
         self.registration_tokens.clear()
         self.live_stats.clear()
-        self.answers_with_users_pending.clear()
+        self.run_writer.clear()
         self.force_all_completed = False
         logger.info("Server state reset for new quiz")
 
@@ -693,20 +623,20 @@ class TestingServer:
         quiz_filename = self._quiz_relative_name(resolved_path)
         quiz_path = os.path.join(self.quizzes_dir, *quiz_filename.split("/"))
 
-        async with self.csv_lock:
+        async with self.run_writer.lock:
             # The previous run keeps everything its users did. No await between the last write
             # and the reset, so an answer cannot arrive after the write and vanish with the reset.
-            await self._finish_run_locked()
+            await self.run_writer.finish_locked()
             self.reset_server_state()
             self.quiz_version = secrets.token_hex(8)
 
             # New archive folder for the CSV files and the log of this run
             self.current_quiz_file = quiz_path
-            self.start_run(quiz_filename)
+            self.run_writer.start(quiz_filename, self.config.extra_answers_with_users_csv)
 
         # Load new questions
         await self.load_questions_from_file(quiz_path)
-        self.write_run_summary()
+        self.run_writer.write_summary()
 
         # Regenerate index.html with new questions
         await self.create_default_index_html()
@@ -727,7 +657,7 @@ class TestingServer:
             }
         )
 
-        logger.info(f"Switched to quiz: {quiz_filename}, run folder: {self.run_dir}")
+        logger.info(f"Switched to quiz: {quiz_filename}, run folder: {self.run_writer.run_dir}")
 
     async def create_admin_selection_page(self):
         """Create a page informing admin to select a quiz first.
@@ -1015,254 +945,6 @@ class TestingServer:
         # Write to destination
         async with aiofiles.open(index_path, "w", encoding="utf-8") as f:
             await f.write(html_content)
-
-    async def flush_responses_to_csv(self):
-        """Write the answers waiting in memory to the answers CSV (see _flush_responses)."""
-        async with self.csv_lock:
-            await self._flush_responses()
-
-    async def flush_users_to_csv(self):
-        """Rewrite the users CSV (see _flush_users)."""
-        async with self.csv_lock:
-            await self._flush_users()
-
-    async def _flush_responses(self):
-        """Flush in-memory responses to CSV file (the caller holds csv_lock).
-
-        Writes accumulated responses to CSV, creating file with headers if needed.
-        The written responses leave memory only after the write succeeded: when it fails
-        (disk full, the file locked by Excel), the next flush tries them again.
-
-        When ``extra_answers_with_users_csv`` is enabled, the same rows are also
-        appended to a third CSV that prepends user info (user_id, username,
-        registration fields) to each per-answer row.
-        """
-        if not self.user_responses or not self.csv_file:
-            return
-
-        # Answers that arrive while the file is written stay for the next flush
-        pending = list(self.user_responses)
-
-        # Check if CSV file exists, if not create it with headers
-        file_exists = os.path.exists(self.csv_file)
-
-        # Use StringIO buffer to write CSV data
-        csv_buffer = StringIO()
-        csv_writer = csv.writer(csv_buffer, lineterminator="\n")
-
-        # Write headers if file doesn't exist
-        if not file_exists:
-            csv_writer.writerow(
-                ["Дата і час", "ПІБ", "Питання", "Відповідь", "Правильна відповідь", "Результат", "Витрачено часу"]
-            )
-
-        # Write all responses to buffer
-        for response in pending:
-            user_data = self.users.get(response["user_id"], {})
-            username = user_data.get("username", response.get("username", ""))
-            result = "Вірно" if response['is_correct'] == True else "Помилка"
-            total_time_formatted = self.format_seconds_to_hms(int(response["time_taken_seconds"]))
-            answered_at = datetime.fromisoformat(response["timestamp"]).strftime("%d.%m.%Y %H:%M:%S")
-            csv_writer.writerow(
-                [
-                    answered_at,
-                    username,
-                    response["question"],
-                    response["selected_answer"],
-                    response["correct_answer"],
-                    result,
-                    total_time_formatted,
-                ]
-            )
-
-        # Write buffer content to file
-        csv_content = csv_buffer.getvalue()
-        csv_buffer.close()
-
-        mode = "w" if not file_exists else "a"
-        # newline="" keeps the csv writer's line endings (no \r\n translation on Windows)
-        async with aiofiles.open(self.csv_file, mode, encoding="utf-8", newline="") as f:
-            await f.write(csv_content)
-            await f.flush()
-            os.fsync(f.fileno())
-
-        # Written: only now these answers leave memory (new ones were appended after them)
-        del self.user_responses[: len(pending)]
-
-        action = "Created" if not file_exists else "Updated"
-        logger.info(f"{action} CSV file with {len(pending)} responses: {self.csv_file}")
-
-        # Also write the answers_with_users CSV (per-answer rows enriched with user info).
-        # Its rows wait separately, so a failure there neither loses them nor repeats answers.csv rows.
-        if self.answers_with_users_csv_file:
-            self.answers_with_users_pending.extend(pending)
-            rows = list(self.answers_with_users_pending)
-            await self._append_answers_with_users_csv(rows)
-            del self.answers_with_users_pending[: len(rows)]
-
-    async def _append_answers_with_users_csv(self, responses):
-        """Append per-answer rows enriched with user info to the answers_with_users CSV.
-
-        Headers (written once when the file is first created):
-            user_id, username, [registration_fields...], question,
-            selected_answer, correct_answer, is_correct, time_taken_seconds
-
-        Args:
-            responses: List of response dicts (as stored in ``self.user_responses``)
-        """
-        if not responses:
-            return
-
-        registration_fields = []
-        if hasattr(self.config, "registration") and self.config.registration.fields:
-            registration_fields = list(self.config.registration.fields)
-
-        file_exists = os.path.exists(self.answers_with_users_csv_file)
-
-        csv_buffer = StringIO()
-        csv_writer = csv.writer(csv_buffer)
-
-        if not file_exists:
-            headers = ["user_id", "username"]
-            for field_label in registration_fields:
-                headers.append(field_label.lower().replace(" ", "_"))
-            headers.extend(
-                ["question", "selected_answer", "correct_answer", "is_correct", "time_taken_seconds"]
-            )
-            csv_writer.writerow(headers)
-
-        for response in responses:
-            user_id = response["user_id"]
-            user_data = self.users.get(user_id, {})
-            row = [user_id, user_data.get("username", response.get("username", ""))]
-            for field_label in registration_fields:
-                field_name = field_label.lower().replace(" ", "_")
-                row.append(user_data.get(field_name, ""))
-            row.extend(
-                [
-                    response["question"],
-                    response["selected_answer"],
-                    response["correct_answer"],
-                    response["is_correct"],
-                    response["time_taken_seconds"],
-                ]
-            )
-            csv_writer.writerow(row)
-
-        csv_content = csv_buffer.getvalue()
-        csv_buffer.close()
-
-        mode = "w" if not file_exists else "a"
-        async with aiofiles.open(self.answers_with_users_csv_file, mode, encoding="utf-8", newline="") as f:
-            await f.write(csv_content)
-            await f.flush()
-            os.fsync(f.fileno())
-
-        action = "Created" if not file_exists else "Updated"
-        logger.info(
-            f"{action} answers_with_users CSV file with {len(responses)} rows: "
-            f"{self.answers_with_users_csv_file}"
-        )
-
-    async def _flush_users(self):
-        """Flush user registration data to separate CSV file (the caller holds csv_lock).
-
-        Writes all user data including statistics to CSV, always overwriting
-        the file with current data.
-        """
-        if not self.users or not self.user_csv_file:
-            return
-
-        # Use StringIO buffer to write CSV data
-        csv_buffer = StringIO()
-        csv_writer = csv.writer(csv_buffer, lineterminator="\n")
-
-        # Determine headers based on registration fields
-        headers = ["№", "ПІБ"]
-        if hasattr(self.config, "registration") and self.config.registration.fields:
-            for field_label in self.config.registration.fields:
-                field_name = field_label.replace(" ", "_")
-                headers.append(field_name)
-
-        headers.extend(
-            ["Оцінка", "Витрачено часу", "Дано відповідей", "Правильні відповіді", "Всього питань", "Старт тесту", "Завершення тесту"]
-        )
-
-        # Always write headers (we always overwrite the file)
-        csv_writer.writerow(headers)
-
-        # Write all user data to buffer
-        i = 1
-        for user_id, user_data in self.users.items():
-            row = [i, user_data["username"]]
-            i = i + 1
-
-            # Add additional registration fields in order
-            if hasattr(self.config, "registration") and self.config.registration.fields:
-                for field_label in self.config.registration.fields:
-                    field_name = field_label.lower().replace(" ", "_")
-                    row.append(user_data.get(field_name, ""))
-
-            # Calculate and add user statistics
-            user_answer_list = self.user_answers.get(user_id, [])
-            # time_taken == -1 indicates a placeholder answer generated after the quiz timeout
-            answers_given = len([a for a in user_answer_list if a["time_taken"] != -1])
-            correct_answers = sum(answer["is_correct"] for answer in user_answer_list)
-            total_points = sum_points(q.get("points", 1) for q in self.questions)
-            earned_points = sum_points(
-                answer.get("earned_points", 1 if answer["is_correct"] else 0) for answer in user_answer_list
-            )
-            percentage = round((earned_points / total_points) * 100) if total_points > 0 else 0
-            mark = self.get_mark(percentage)
-            start_dt = user_data.get("quiz_start_time")
-            end_dt = user_data.get("quiz_finish_time")
-
-            if start_dt and end_dt:
-                total_time_seconds = int((end_dt - start_dt).total_seconds())
-            else:
-                total_time_seconds = 0
-            time_start = start_dt.strftime("%d.%m.%Y %H:%M:%S") if start_dt else ""
-            time_end = end_dt.strftime("%d.%m.%Y %H:%M:%S") if end_dt else ""
-            # Format total_time as HH:MM:SS
-            total_time_formatted = self.format_seconds_to_hms(total_time_seconds)
-            row.extend([mark, total_time_formatted, answers_given, correct_answers, len(self.questions), time_start, time_end])
-
-            csv_writer.writerow(row)
-
-        # Write buffer content to file
-        csv_content = csv_buffer.getvalue()
-        csv_buffer.close()
-
-        # Always overwrite the file (users don't accumulate like responses do)
-        async with aiofiles.open(self.user_csv_file, "w", encoding="utf-8", newline="") as f:
-            await f.write(csv_content)
-            await f.flush()
-            os.fsync(f.fileno())
-
-    def format_seconds_to_hms(self, seconds):
-        hours = seconds // 3600
-        minutes = (seconds % 3600) // 60
-        seconds = seconds % 60
-        return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-
-    async def periodic_flush(self):
-        """Periodically flush responses and users to CSV every 5 seconds."""
-        while True:
-            await asyncio.sleep(5)  # Flush every 30 seconds
-            try:
-                await self.flush_responses_to_csv()
-            except Exception as e:
-                logger.exception(f"Error during flush_responses_to_csv: {e}")
-
-            try:
-                await self.flush_users_to_csv()
-            except Exception as e:
-                logger.exception(f"Error during flush_users_to_csv: {e}")
-
-            try:
-                self.write_run_summary()
-            except Exception as e:
-                logger.exception(f"Error writing the run summary: {e}")
 
     async def _broadcast_to_websocket_list(
         self, clients_list: List[web.WebSocketResponse], message: dict, client_type: str = "WebSocket"
@@ -1943,7 +1625,7 @@ class TestingServer:
         if is_text_question and checker_error:
             response_data["checker_error"] = checker_error
 
-        self.user_responses.append(response_data)
+        self.run_writer.add(response_data)
 
         # Track answer separately for stats calculation (independent of CSV flushing)
         if user_id not in self.user_answers:
@@ -2196,10 +1878,6 @@ class TestingServer:
         await self.notify_admin_user_updated(user_id)
 
         return web.json_response({"status": "success"})
-
-    def get_mark(self, percentage):
-        """Grade of the current quiz for a score percentage (see grading.get_mark)."""
-        return get_mark(percentage, self.marks, self.default_mark)
 
     def calculate_and_store_user_stats(self, user_id):
         """Calculate and store final stats for a completed user.
@@ -2473,8 +2151,8 @@ class TestingServer:
                 "success": True,
                 "message": self._t("quiz_switched", name=quiz_filename),
                 "current_quiz": self._current_quiz_name(),
-                "csv_file": os.path.basename(self.csv_file),
-                "run": os.path.basename(self.run_dir),
+                "csv_file": os.path.basename(self.run_writer.csv_file),
+                "run": self.run_writer.run_name,
             }
         )
 
@@ -3707,16 +3385,16 @@ class TestingServer:
     @admin_auth_required
     async def admin_archive_list(self, request):
         """Runs in the archive, newest first; the current run gets its live numbers."""
-        current = os.path.basename(self.run_dir) if self.run_dir else None
+        current = self.run_writer.run_name
         if current:
             # The current run: its CSV files are listed before the periodic flush writes them
-            await self.flush_responses_to_csv()
-            await self.flush_users_to_csv()
+            await self.run_writer.flush_answers()
+            await self.run_writer.flush_users()
         runs = archive.list_runs(self.archive_dir)
         for run in runs:
             run["current"] = run["name"] == current
             if run["current"]:
-                run.update(self._run_summary())
+                run.update(self.run_writer.summary())
         return web.json_response(
             {"runs": runs, "current": current, "left_columns": sorted(self._left_aligned_headers())}
         )
@@ -3744,11 +3422,11 @@ class TestingServer:
         run_dir = os.path.join(self.archive_dir, run)
         if not os.path.isdir(run_dir):
             return web.json_response({"error": self._t("file_not_found")}, status=404)
-        if run == os.path.basename(self.run_dir or ""):
+        if run == self.run_writer.run_name:
             # The current run: include what is still in memory
-            await self.flush_responses_to_csv()
-            await self.flush_users_to_csv()
-            self.write_run_summary()
+            await self.run_writer.flush_answers()
+            await self.run_writer.flush_users()
+            self.run_writer.write_summary()
         return web.Response(
             body=archive.zip_run(run_dir),
             headers={
@@ -3765,10 +3443,10 @@ class TestingServer:
         if not archive.is_valid_run_name(run) or not archive.is_valid_file_name(filename):
             return web.json_response({"error": self._t("invalid_filename")}, status=400)
         file_path = os.path.join(self.archive_dir, run, filename)
-        if run == os.path.basename(self.run_dir or ""):
+        if run == self.run_writer.run_name:
             # The current run: show what is still in memory too (the file may not be written yet)
-            await self.flush_responses_to_csv()
-            await self.flush_users_to_csv()
+            await self.run_writer.flush_answers()
+            await self.run_writer.flush_users()
         if not os.path.isfile(file_path):
             return web.json_response({"error": self._t("file_not_found")}, status=404)
 
@@ -4069,7 +3747,7 @@ async def create_app(config: WebQuizConfig):
     await server.load_questions()
 
     # Start periodic flush task
-    asyncio.create_task(server.periodic_flush())
+    asyncio.create_task(server.run_writer.periodic_flush())
 
     @web.middleware
     async def quiz_version_middleware(request, handler):
