@@ -82,3 +82,14 @@ export function shouldReloadForNewQuiz(quizVersion: string): boolean {
   }
   return reloadedFrom !== quizVersion;
 }
+
+// Why the server refused a request; the body may be plain text (e.g. from a proxy)
+export async function errorFromResponse(response: Response): Promise<{ timeIsUp: boolean; message: string }> {
+  const text = await response.text();
+  try {
+    const data = JSON.parse(text);
+    return { timeIsUp: !!data.time_is_up, message: data.error || text };
+  } catch {
+    return { timeIsUp: false, message: text };
+  }
+}
