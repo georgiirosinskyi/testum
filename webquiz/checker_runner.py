@@ -14,6 +14,8 @@ import asyncio
 import logging
 import math
 import multiprocessing
+import os
+import threading
 from concurrent.futures import ProcessPoolExecutor
 from typing import Optional, Tuple
 
@@ -79,6 +81,21 @@ def run_checker(code: str, user_answer: str) -> Tuple[bool, Optional[str]]:
         return (False, str(e))
 
 
+def _exit_with_the_server():
+    """Initializer of a checker process: end it as soon as the server process is gone.
+
+    A killed server cannot stop its pool, and the processes would wait for work forever
+    (each holds the other's end of the queue), keeping files such as the log open.
+    """
+    server = multiprocessing.parent_process()
+
+    def wait():
+        server.join()
+        os._exit(0)
+
+    threading.Thread(target=wait, daemon=True).start()
+
+
 def _warm_up() -> bool:
     return True
 
@@ -102,7 +119,9 @@ class CheckerPool:
     def _get_executor(self) -> ProcessPoolExecutor:
         if self._executor is None:
             self._executor = ProcessPoolExecutor(
-                max_workers=self.max_workers, mp_context=multiprocessing.get_context("spawn")
+                max_workers=self.max_workers,
+                mp_context=multiprocessing.get_context("spawn"),
+                initializer=_exit_with_the_server,
             )
         return self._executor
 

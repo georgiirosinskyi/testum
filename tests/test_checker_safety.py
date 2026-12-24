@@ -1,5 +1,9 @@
 """Checkers of text questions: no way out of their namespace, no freezing the server."""
 
+import os
+import signal
+import subprocess
+import sys
 import time
 
 import pytest
@@ -105,3 +109,30 @@ def test_checker_from_a_hand_edited_quiz_cannot_escape(endless_checker_server):
     assert response.status_code == 200
     assert response.json()["is_correct"] is False
     assert "forbidden" in response.json()["checker_error"]
+
+
+POOL_WITH_A_RUNNING_CHECKER = """
+import time
+from webquiz.checker_runner import CheckerPool, run_checker
+
+executor = CheckerPool(max_workers=2)._get_executor()
+executor.submit(run_checker, "pass", "").result()
+executor.submit(run_checker, "while True: pass", "")
+executor.submit(run_checker, "pass", "").result()
+print(*executor._processes, flush=True)
+time.sleep(60)
+"""
+
+
+def test_checker_processes_end_with_a_killed_server():
+    server = subprocess.Popen([sys.executable, "-c", POOL_WITH_A_RUNNING_CHECKER], stdout=subprocess.PIPE, text=True)
+    pids = [int(pid) for pid in server.stdout.readline().split()]
+    assert pids
+    server.kill()
+    try:
+        # The checker processes inherited the output: it closes only when all of them are gone
+        server.communicate(timeout=15)
+    except subprocess.TimeoutExpired:
+        for pid in pids:
+            os.kill(pid, signal.SIGTERM)
+        raise AssertionError("The checker processes outlived the server")

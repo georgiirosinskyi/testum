@@ -26,7 +26,7 @@ WebQuiz - Python/aiohttp quiz system with multi-quiz management, real-time WebSo
 - `webquiz/translations.py` - UI and error message translations (uk/en)
 - `webquiz/tunnel.py` - SSH tunnel manager for public access
 - `webquiz/transfer.py` - File transfer between servers on the same tunnel server
-- `webquiz/checker_runner.py` - Checker of text questions: AST check of forbidden names (`checker_violation`), restricted exec (`run_checker`), `CheckerPool` (spawn processes, 5 s timeout, killed and replaced on timeout)
+- `webquiz/checker_runner.py` - Checker of text questions: AST check of forbidden names (`checker_violation`), restricted exec (`run_checker`), `CheckerPool` (spawn processes, 5 s timeout, killed and replaced on timeout; each process watches the server process and exits with it)
 - `webquiz/archive.py` - Quiz run archive: run folders, summary.json, per-run log handler, zip/unzip of a run for transfer
 - `webquiz/cli.py` - CLI with daemon support
 - `webquiz/build.py` - PyInstaller build script

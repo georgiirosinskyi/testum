@@ -60,6 +60,20 @@ def temp_dir():
         shutil.rmtree(temp_dir)
 
 
+def remove_when_released(filename, timeout=5):
+    """Remove a file; on Windows wait for the checker processes, which hold the server's output
+    file for a moment after the server is killed."""
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            os.remove(filename)
+            return
+        except PermissionError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.05)
+
+
 @contextmanager
 def custom_webquiz_server(config=None, quizzes=None):
     """Context manager for creating webquiz servers with custom configurations.
@@ -215,7 +229,7 @@ def custom_webquiz_server(config=None, quizzes=None):
 
             for filename in [config_filename, output_filename]:
                 if os.path.exists(filename):
-                    os.remove(filename)
+                    remove_when_released(filename)
         except Exception as e:
             # Log cleanup errors but don't fail the test
             print(f"Warning: Cleanup error: {e}")
