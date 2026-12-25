@@ -177,6 +177,9 @@ Notes:
 - A request expires if nobody answers it within 30 minutes. Both servers must stay connected until then.
 - Images and attachments used by a quiz (from `quizzes/imgs/` and `quizzes/attach/`) are sent with it automatically. You do not need to select them.
 - An archive record is sent as a whole folder (as `<record>.zip`) and becomes a folder in the other server's archive again. A renamed record gets the sender's name at the end (`2026-10-15-143005-math-room-12`).
+- One request can hold up to 100 files (images and attachments included), each up to 50 MB.
+- Files that a quiz references but the sender does not have are skipped.
+- The files go through the public address of the tunnel server. The sender serves only the files of the request, and only until it is answered or expires.
 - If an image or attachment is saved under a new name, the received quiz is changed to use it, so the quiz shows the right image.
 
 ---

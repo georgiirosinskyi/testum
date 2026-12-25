@@ -137,9 +137,39 @@ If you want to configure Testum more flexibly or integrate it into your own scri
   - `--config` — specify a custom configuration file path.
   - `--port` — the server port (default 8080).
   - `--master-key` — the key to sign in to the admin panel from other computers of the network.
-  - `--quizzes-dir`, `--archive-dir` — other folders for quizzes and the results archive.
+  - `--quizzes-dir`, `--archive-dir`, `--static` — other folders for quizzes, the results archive and the quiz page.
   - `--url-format` — format of the access addresses shown in the admin panel.
   - `-d` or `--daemon` — run the server in background mode (Linux and macOS only).
-  - `--stop`, `--status` — stop or check the status of the server.
+  - `--stop`, `--status` — stop or check the status of the background server. Its process number is in the file `testum.pid`.
+  - `--version`, `--help` — the program version and the list of all options.
+
+- **The key in an environment variable:** set `TESTUM_MASTER_KEY` instead of `--master-key`.
 
 These capabilities will come in handy if you want to use Testum as part of a larger system or automatically start it when your device boots.
+
+---
+
+### Moving from WebQuiz
+
+Testum used to be called WebQuiz, and its package was `webquizplus`. If you installed it with pip, uninstall it first:
+
+```
+pip uninstall webquizplus
+pip install testum
+```
+
+- The command is now `testum`.
+- Environment variables start with `TESTUM_` instead of `WEBQUIZ_`.
+- An existing `webquiz.yaml` is still used when there is no `testum.yaml`.
+- Files in the old `data/` and `logs/` folders stay on disk but are not moved to the archive.
+
+---
+
+### Troubleshooting
+
+- **The port is in use.** Start the server on another port: `testum --port 8090` or `server.port` in `testum.yaml`.
+- **The admin panel does not open from another computer.** It needs the key: `admin.master_key` in `testum.yaml`, or the one set with `--master-key` or `TESTUM_MASTER_KEY`. In the `testum.yaml` created on the first start it is `a1`, so change it to your own. The panel is available only from the local network. After 10 wrong keys within a minute, login from that IP address is refused until the minute passes.
+- **Users cannot open the quiz.** Check that they are on the same network, use the address from the **Access** section, and that the computer's firewall allows connections to Testum.
+- **A quiz is not in the list.** The file must be in the `quizzes` folder and have the `.yaml` or `.yml` extension. After adding a file, reload the admin page; the server does not need a restart.
+- **A quiz does not start.** Open it with **Edit YAML** and click **Validate YAML** to see the errors. Common errors are described in the [quiz file format](050_quiz_format.md).
+- **The cause is unclear.** Look at the server log (`server.log`) in the **Archive** section and [open an issue on GitHub](https://github.com/georgiirosinskyi/testum/issues). The log may contain user names and network addresses: remove them before publishing.

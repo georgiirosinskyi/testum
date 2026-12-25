@@ -3,7 +3,7 @@
 Usage: python .github/scripts/release_notes.py notes.md
 
 Prints the version. Stops when pyproject.toml and testum/__init__.py have different
-versions or CHANGELOG.md has no section for it. See "Release Management" in README.md.
+versions or CHANGELOG.md has no section for it. See "Release" in CONTRIBUTING.md.
 """
 
 import re

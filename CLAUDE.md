@@ -2,9 +2,9 @@
 
 ## ⚠️ CRITICAL: Every Code Change MUST Include
 
-1. **Update CLAUDE.md** - Reflect architectural changes, new features, API endpoints, technical decisions. Keep this file MINIMAL - detailed user-facing info belongs in README.md
-2. **Update README.md** - User-facing documentation with detailed usage instructions
-3. **Update docs/** - Both Ukrainian (`docs/uk/`) and English (`docs/en/`) in sync
+1. **Update CLAUDE.md** - Reflect architectural changes, new features, API endpoints, technical decisions. Keep this file MINIMAL - detailed user-facing info belongs in `docs/`
+2. **Keep the README short** - `README.md` (English, also the PyPI page: full addresses in links and pictures) and `README.uk.md` (Ukrainian), in sync, only an introduction with links; change them only for a new main feature or a changed installation. Developer info (setup, tests, release) goes to `CONTRIBUTING.md`
+3. **Update docs/** - Detailed usage instructions, both Ukrainian (`docs/uk/`) and English (`docs/en/`) in sync
 4. **Write tests FIRST** - All functionality requires automated tests (update test counts below)
 5. **Mobile support** - All UI must be responsive (≤768px viewport, `width: 100%; max-width: [size]`)
 

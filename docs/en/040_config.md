@@ -260,7 +260,7 @@ The `tunnel` section allows you to configure an SSH tunnel for public access to 
   If not specified, a random identifier of 6-8 characters is generated.
   Required for sending files between servers: it is the name other servers use to reach this one.
   Use letters, digits, `-`, `_` and `.`.
-  After a disconnect, the same name may be busy for up to 5 minutes, until the tunnel server removes the old socket file.
+  After a disconnect, the same name may be busy for up to 5 minutes, until the tunnel server removes the old socket file. To avoid this, add `StreamLocalBindUnlink yes` to the sshd config of the tunnel server.
   Example: `"my-quiz-socket"`
 
 - **config** (optional subsection) — local tunnel configuration.
@@ -297,3 +297,4 @@ The `tunnel` section allows you to configure an SSH tunnel for public access to 
 - The private key is stored with 600 permissions (owner only)
 - Connection is admin-initiated (no auto-connect on startup)
 - Connection status is displayed in real-time via WebSocket
+- Visitors through the tunnel cannot open the admin panel: their real address is public. Testum takes it from the last entry of the `X-Forwarded-For` header, so the proxy of the tunnel server must append the visitor's address there (in nginx, `$proxy_add_x_forwarded_for`)
