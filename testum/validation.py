@@ -297,9 +297,10 @@ def validate_config_data(data, t, errors=None):
             color = appearance.get("background_color")
             if color is not None and (not isinstance(color, str) or not HEX_COLOR_RE.match(color)):
                 errors.append(t("hex_color", field="appearance.background_color"))
-            image = appearance.get("background_image")
-            if image is not None and not isinstance(image, str):
-                errors.append(t("field_str", field="appearance.background_image"))
+            for key in ("background_image", "logo_left", "logo_right"):
+                image = appearance.get(key)
+                if image is not None and not isinstance(image, str):
+                    errors.append(t("field_str", field=f"appearance.{key}"))
 
     # Validate quizzes section (optional)
     if "quizzes" in data:

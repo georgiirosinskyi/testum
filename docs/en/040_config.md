@@ -187,14 +187,18 @@ This section defines how users register before taking quizzes.
 appearance:
   background_color: "#1f2937"
   background_image: "/imgs/background.jpg"
+  logo_left: "/imgs/logo.png"
+  logo_right: ""
 ```
 
-The background of the user quiz page.
+The background and the logos of the user quiz page.
 
 - **background_color** — a hex color (`#rgb` or `#rrggbb`). Default: dark `#1f2937`.
 - **background_image** — an image that covers the whole page instead of the color: a file from `quizzes/imgs/` (written as `/imgs/name.jpg`) or a full `https://` URL. Empty (default) — color only. The color stays under the image while it loads.
+- **logo_left**, **logo_right** — logos in the top left and top right corners: a file from `quizzes/imgs/` or a full `https://` URL. Empty by default, which means no logos. A logo is 120 px wide and appears only on screens wider than 1100 px, so it does not get in the way of the questions.
+  Before version 2.1.0 the logos were the files `static/img/top-left.png` and `top-right.png`. If you replaced them with your own, set `logo_left: "/img/top-left.png"` and `logo_right: "/img/top-right.png"`.
 
-In the admin **Settings** section (Form view) the **Quiz page background** block switches between **Color** (a color picker with suggested colors) and **Image** (choose a file from `quizzes/imgs/` with **Choose** or type a path or URL) and shows a preview. Hot-reloadable: the quiz page gets the new background right after saving.
+In the admin **Settings** section (Form view) the **Quiz page background** block switches between **Color** (a color picker with suggested colors) and **Image** (choose a file from `quizzes/imgs/` with **Choose** or type a path or URL) and shows a preview. Hot-reloadable: the quiz page gets the new background right after saving. The logos are chosen the same way in the **Logos on the quiz page** block.
 
 ---
 

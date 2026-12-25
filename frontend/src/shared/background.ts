@@ -28,6 +28,12 @@ export function isDarkColor(color: string): boolean {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.6;
 }
 
+// Address of a picture from the config: "/imgs/a.jpg" becomes relative (reverse proxy prefix)
+export function pictureUrl(path: string | undefined): string {
+  const image = (path || "").trim();
+  return image.startsWith("/") ? image.slice(1) : image;
+}
+
 // Body styles for the page; image paths like "/imgs/a.jpg" become relative (reverse proxy prefix).
 export function backgroundStyle(background: Partial<Background> | undefined): {
   backgroundColor: string;
@@ -35,8 +41,7 @@ export function backgroundStyle(background: Partial<Background> | undefined): {
   dark: boolean;
 } {
   const color = background?.color && isHexColor(background.color) ? background.color : DEFAULT_BACKGROUND_COLOR;
-  const image = (background?.image || "").trim();
-  const url = image.startsWith("/") ? image.slice(1) : image;
+  const url = pictureUrl(background?.image);
   return {
     backgroundColor: color,
     backgroundImage: url ? `url(${JSON.stringify(url)})` : "",

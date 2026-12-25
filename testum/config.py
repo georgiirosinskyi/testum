@@ -109,6 +109,9 @@ class AppearanceConfig:
 
     background_color: str = DEFAULT_BACKGROUND_COLOR  # CSS hex color: #rgb or #rrggbb
     background_image: str = ""  # Image path (e.g. /imgs/background.jpg) or URL; empty = color only
+    # Logos in the top corners (wide screens only): image path or URL; empty = no logo
+    logo_left: str = ""
+    logo_right: str = ""
 
 
 @dataclass
@@ -224,7 +227,8 @@ def load_config_from_yaml(config_path: str) -> AppConfig:
         appearance_config = AppearanceConfig(**(config_data.get("appearance") or {}))
         if not appearance_config.background_color:
             appearance_config.background_color = DEFAULT_BACKGROUND_COLOR
-        appearance_config.background_image = appearance_config.background_image or ""
+        for key in ("background_image", "logo_left", "logo_right"):
+            setattr(appearance_config, key, getattr(appearance_config, key) or "")
 
         # Parse downloadable quizzes configuration
         quizzes_data = config_data.get("quizzes", [])

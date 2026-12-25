@@ -2,6 +2,7 @@
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Alert, Card, Flex, Image as ImagePreview, Result, Spin, Tag, Typography } from "antd";
 import { EditOutlined, UserOutlined } from "@ant-design/icons";
+import { pictureUrl } from "../shared/background";
 import { getServerData } from "../shared/serverData";
 import { ErrorMessage, useAutoHideError } from "./ErrorMessage";
 import { isImagePath, relativePath, type ClientQuestion, type QuizPageData } from "./logic";
@@ -77,8 +78,8 @@ export function QuizApp({ page }: { page: QuizPageData }) {
 
   return (
     <>
-      <img src="img/top-left.png" className="corner-image top-left" alt="" />
-      <img src="img/top-right.png" className="corner-image top-right" alt="" />
+      {page.logos?.left && <img src={pictureUrl(page.logos.left)} className="corner-image top-left" alt="" />}
+      {page.logos?.right && <img src={pictureUrl(page.logos.right)} className="corner-image top-right" alt="" />}
       <div id="connection-banner" className={`connection-banner${connection.bannerText ? "" : " hidden"}`} role="status">
         {connection.bannerText && <Alert type="warning" banner title={connection.bannerText} />}
       </div>

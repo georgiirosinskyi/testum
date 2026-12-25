@@ -23,7 +23,19 @@ The interface is in English and Ukrainian. It follows the language of your syste
 - **Survives connection drops**: the page repeats requests by itself, answers are neither lost nor counted twice.
 - **Access over the internet** when you need it: through an SSH tunnel and your own server.
 
+## Screenshots
+
+The administrator follows the quiz live:
+
 ![Admin panel: overview of the current quiz](https://raw.githubusercontent.com/georgiirosinskyi/testum/master/docs/imgs/en/admin_overview.png)
+
+| Results of a user | Address and QR code for a projector |
+|---|---|
+| ![Results of a user](https://raw.githubusercontent.com/georgiirosinskyi/testum/master/docs/imgs/en/done_default_test.png) | ![Address and QR code for a projector](https://raw.githubusercontent.com/georgiirosinskyi/testum/master/docs/imgs/en/admin_projector.png) |
+| **Quiz editor** | **Quizzes in folders** |
+| ![Quiz editor](https://raw.githubusercontent.com/georgiirosinskyi/testum/master/docs/imgs/en/edit_quiz.png) | ![Quizzes in folders](https://raw.githubusercontent.com/georgiirosinskyi/testum/master/docs/imgs/en/admin_quizzes.png) |
+| **Archive of results** | **Settings** |
+| ![Archive of results](https://raw.githubusercontent.com/georgiirosinskyi/testum/master/docs/imgs/en/admin_archive.png) | ![Settings](https://raw.githubusercontent.com/georgiirosinskyi/testum/master/docs/imgs/en/admin_settings.png) |
 
 ## Installation
 

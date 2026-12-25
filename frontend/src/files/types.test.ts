@@ -28,7 +28,7 @@ describe("config form", () => {
         disabled_fields: ["School"],
         field_options: { School: ["A", "B"], Other: ["x"] },
       },
-      appearance: { background_color: "#ffffff", background_image: "/imgs/bg.jpg" },
+      appearance: { background_color: "#ffffff", background_image: "/imgs/bg.jpg", logo_left: "/imgs/logo.png" },
     });
     expect(form).toEqual({
       language: "en",
@@ -43,6 +43,8 @@ describe("config form", () => {
       background_mode: "image",
       background_color: "#ffffff",
       background_image: "/imgs/bg.jpg",
+      logo_left: "/imgs/logo.png",
+      logo_right: "",
     });
   });
 
@@ -61,8 +63,11 @@ describe("config form", () => {
       background_mode: "color",
       background_color: "#336699",
       background_image: "/imgs/old.jpg",
+      logo_left: " /imgs/logo.png ",
+      logo_right: "",
     });
     expect(data.question_navigation).toBe(true);
+    expect(data.appearance).toMatchObject({ logo_left: "/imgs/logo.png", logo_right: "" });
     expect(data.registration).toEqual({
       approve: false,
       username_label: "",
@@ -89,10 +94,14 @@ describe("config form", () => {
     expect(formToConfig({ ...base, background_color: "#336699", background_image: "/imgs/a.jpg" }).appearance).toEqual({
       background_color: "#336699",
       background_image: "",
+      logo_left: "",
+      logo_right: "",
     });
     expect(formToConfig({ ...base, background_mode: "image", background_image: " /imgs/a.jpg " }).appearance).toEqual({
       background_color: "#1f2937",
       background_image: "/imgs/a.jpg",
+      logo_left: "",
+      logo_right: "",
     });
   });
 });

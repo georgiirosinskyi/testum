@@ -39,6 +39,8 @@ export interface QuizPageData {
   questionNavigation?: boolean;
   // config `appearance`: page background color and optional image
   background?: Background;
+  // config `appearance`: pictures in the top corners, empty = none
+  logos?: { left: string; right: string };
 }
 
 // The parts of a verify-user response that restore the page after a reload

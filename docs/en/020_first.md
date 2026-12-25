@@ -80,7 +80,7 @@ They are used to store configuration, results, and diagnostic information.
 | **testum.yaml** | The main configuration file. Stores system parameters, including user registration settings, test format, and general options. If only a `webquiz.yaml` from WebQuiz (the former name of Testum) is there, the server uses it. |
 | **quizzes/** | Directory for storing quizzes in YAML format. You can create your own question files or edit the default example that comes included. |
 | **archive/** | The archive of quiz runs: every run gets its own folder with the CSV results and the server log. View and download them in the **Archive** section of the admin panel; the log helps to find the cause if something goes wrong. |
-| **static/** | The quiz page users see. The server creates it, you don't need to edit it. Only the logos in the page corners (`static/img/top-left.png` and `static/img/top-right.png`) can be replaced with your own pictures under the same names: the server does not overwrite them. |
+| **static/** | The quiz page users see. The server creates it, you don't need to edit it. The logos in the page corners are set in the settings, see `appearance` in [Configuration](040_config.md). |
 
 ---
 

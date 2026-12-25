@@ -41,6 +41,8 @@ def config_form_data(parsed) -> dict:
         "appearance": {
             "background_color": appearance.get("background_color") or DEFAULT_BACKGROUND_COLOR,
             "background_image": appearance.get("background_image") or "",
+            "logo_left": appearance.get("logo_left") or "",
+            "logo_right": appearance.get("logo_right") or "",
         },
     }
 

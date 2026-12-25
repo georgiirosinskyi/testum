@@ -422,7 +422,7 @@ body {
   color: rgba(255, 255, 255, 0.85);
 }
 
-/* Logos of the organization (static/img/top-left.png and top-right.png) */
+/* Logos of the organization (config: appearance.logo_left, logo_right) */
 .corner-image {
   position: fixed;
   top: 20px;

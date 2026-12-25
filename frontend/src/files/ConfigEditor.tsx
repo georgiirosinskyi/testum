@@ -19,6 +19,7 @@ import { t } from "../shared/i18n";
 import { DEFAULT_BACKGROUND_COLOR } from "../shared/background";
 import { configToForm, formToConfig, mergeImportedConfig, type ConfigData, type ConfigFormValues } from "./types";
 
+type ImageField = "background_image" | "logo_left" | "logo_right";
 type View = "form" | "yaml";
 type Feedback = { type: "success" | "error"; text: string; details?: string[] } | null;
 
@@ -79,7 +80,8 @@ export function ConfigEditor({
   const [yamlDirty, setYamlDirty] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [saving, setSaving] = useState(false);
-  const [pickingImage, setPickingImage] = useState(false);
+  // The field the image picker is open for
+  const [pickingImage, setPickingImage] = useState<ImageField | null>(null);
   const backgroundMode = Form.useWatch("background_mode", form) || "color";
   const backgroundColor = Form.useWatch("background_color", form) || DEFAULT_BACKGROUND_COLOR;
   const backgroundImage = Form.useWatch("background_image", form) || "";
@@ -283,7 +285,7 @@ export function ConfigEditor({
                       <Form.Item name="background_image" noStyle>
                         <Input id="cfg-background-image" placeholder="/imgs/background.jpg" allowClear />
                       </Form.Item>
-                      <Button icon={<PictureOutlined />} onClick={() => setPickingImage(true)}>
+                      <Button icon={<PictureOutlined />} onClick={() => setPickingImage("background_image")}>
                         {t("settings.choose")}
                       </Button>
                     </Space.Compact>
@@ -292,6 +294,24 @@ export function ConfigEditor({
               </div>
               <BackgroundPreview mode={backgroundMode} color={backgroundColor} image={backgroundImage} />
             </Flex>
+          </Card>
+
+          <Card size="small" title={t("settings.logos")} style={{ marginBottom: 16 }} data-testid="cfg-logos">
+            <Flex gap={24} wrap>
+              {(["logo_left", "logo_right"] as const).map((field) => (
+                <Form.Item key={field} label={t(`settings.${field}`)} style={{ flex: "1 1 280px", marginBottom: 8 }}>
+                  <Space.Compact style={{ width: "100%" }}>
+                    <Form.Item name={field} noStyle>
+                      <Input id={`cfg-${field.replace("_", "-")}`} placeholder="/imgs/logo.png" allowClear />
+                    </Form.Item>
+                    <Button icon={<PictureOutlined />} onClick={() => setPickingImage(field)}>
+                      {t("settings.choose")}
+                    </Button>
+                  </Space.Compact>
+                </Form.Item>
+              ))}
+            </Flex>
+            <Typography.Text type="secondary">{t("settings.logos_hint")}</Typography.Text>
           </Card>
 
           <Card size="small" title={t("settings.registration")}>
@@ -435,12 +455,12 @@ export function ConfigEditor({
       )}
 
       <ImagePicker
-        open={pickingImage}
-        onClose={() => setPickingImage(false)}
+        open={pickingImage !== null}
+        onClose={() => setPickingImage(null)}
         onSelect={(path) => {
-          form.setFieldValue("background_image", path);
+          if (pickingImage) form.setFieldValue(pickingImage, path);
           setFormDirty(true);
-          setPickingImage(false);
+          setPickingImage(null);
         }}
       />
 

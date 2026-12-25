@@ -33,8 +33,6 @@ def main():
         "--name",
         "testum",
         "--add-data",
-        f"{project_root / 'testum' / 'img'}:testum/img",
-        "--add-data",
         f"{project_root / 'testum' / 'templates'}:testum/templates",
         "--add-data",
         f"{ui_dir}:testum/ui",

@@ -5,7 +5,6 @@ import yaml
 import os
 import secrets
 from datetime import datetime
-from pathlib import Path
 from typing import Dict, List, Optional
 from aiohttp import web
 import aiofiles
@@ -39,7 +38,6 @@ from .utils import (  # noqa: F401 (some names are only re-exported for the CLI 
     UI_DATA_MARKER,
     UI_DIR,
     UI_PAGES,
-    copy_resource,
     ensure_directory_exists,
     error_middleware,
     get_client_ip,
@@ -289,10 +287,6 @@ class QuizServer:
         # Regenerate index.html with new questions
         await self.create_default_index_html()
 
-        img_path = Path(f"{self.static_dir}/img")
-        copy_resource("img/top-left.png", img_path)
-        copy_resource("img/top-right.png", img_path)
-
         # Users were cleared, so the admin page must drop its list of users waiting for approval
         await self.broadcast_to_admin_websockets(
             {
@@ -540,6 +534,7 @@ class QuizServer:
                 "color": self.config.appearance.background_color,
                 "image": self.config.appearance.background_image,
             },
+            "logos": {"left": self.config.appearance.logo_left, "right": self.config.appearance.logo_right},
         }
 
         template = self.templates.get("ui/quiz.html")

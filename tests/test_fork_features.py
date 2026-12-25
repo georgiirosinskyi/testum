@@ -309,14 +309,6 @@ def test_pages_have_only_light_theme(temp_dir):
             assert "data-theme" not in html, path
 
 
-def test_corner_images_served(temp_dir):
-    with custom_testum_server(quizzes={"quiz.yaml": quiz()}) as (proc, port):
-        for name in ("top-left.png", "top-right.png"):
-            response = requests.get(f"http://localhost:{port}/img/{name}")
-            assert response.status_code == 200, name
-            assert response.content[:4] == b"\x89PNG"
-
-
 def question_start(port, user_id, question_id):
     return requests.post(
         f"http://localhost:{port}/api/question-start", json={"user_id": user_id, "question_id": question_id}

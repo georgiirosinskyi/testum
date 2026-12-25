@@ -29,7 +29,6 @@ include = [
     "testum/templates/*",
     # Built by `npm run build` in frontend/; git-ignored, so it needs an explicit include for both formats
     { path = "testum/ui/**/*", format = ["sdist", "wheel"] },
-    "testum/img/*",
     "server_config.yaml.example"
 ]
 

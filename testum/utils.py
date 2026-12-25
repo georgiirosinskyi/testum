@@ -7,7 +7,6 @@ import logging
 import os
 import platform
 import re
-import shutil
 import socket
 import subprocess
 import sys
@@ -39,18 +38,6 @@ def read_package_resource(filename: str) -> str:
         Various exceptions if file cannot be read
     """
     return (resources.files("testum") / filename).read_text(encoding="utf-8")
-
-
-def copy_resource(filename: str, dst_dir: Path):
-    dst_dir.mkdir(parents=True, exist_ok=True)
-
-    dst_file = dst_dir / Path(filename).name
-
-    if dst_file.exists():
-        return
-
-    with resources.as_file(resources.files("testum") / filename) as src:
-        shutil.copy2(src, dst_file)
 
 
 # Pages built from frontend/ (React + antd) by `npm run build`; PyInstaller and the wheel ship them

@@ -18,7 +18,7 @@ FORM_DATA = {
         "disabled_fields": [],
         "field_options": {"Відділ": ["перший", "другий"]},
     },
-    "appearance": {"background_color": "#123456", "background_image": ""},
+    "appearance": {"background_color": "#123456", "background_image": "", "logo_left": "", "logo_right": ""},
 }
 
 

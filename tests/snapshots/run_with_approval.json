@@ -77,6 +77,10 @@
       "background": {
         "color": "#1f2937",
         "image": ""
+      },
+      "logos": {
+        "left": "",
+        "right": ""
       }
     }
   },

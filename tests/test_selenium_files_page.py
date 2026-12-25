@@ -213,18 +213,27 @@ def test_settings_form_sets_quiz_background(browser):
         preview = browser.find_element(By.CSS_SELECTOR, '[data-testid="cfg-background-preview"]')
         WebDriverWait(browser, 10).until(lambda d: "imgs/bg.jpg" in preview.get_attribute("style"))
 
+        browser.find_element(By.ID, "cfg-logo-left").send_keys("/imgs/logo.png")
+
         browser.find_element(By.XPATH, "//button[contains(., 'Зберегти налаштування')]").click()
         WebDriverWait(browser, 15).until(lambda d: d.find_elements(By.CSS_SELECTOR, ".ant-alert-success"))
 
         html = requests.get(f"{base_url}/admin/settings", cookies=get_admin_session(port)).text
         appearance = yaml.safe_load(get_page_data(html)["page"]["configContent"])["appearance"]
-        assert appearance == {"background_color": "#1f2937", "background_image": "/imgs/bg.jpg"}
+        assert appearance == {
+            "background_color": "#1f2937",
+            "background_image": "/imgs/bg.jpg",
+            "logo_left": "/imgs/logo.png",
+            "logo_right": "",
+        }
 
         # The quiz page uses it
         browser.get(f"{base_url}/")
         WebDriverWait(browser, 10).until(lambda d: d.find_element(By.ID, "username"))
         body_image = browser.execute_script("return document.body.style.backgroundImage")
         assert "imgs/bg.jpg" in body_image
+        logos = browser.find_elements(By.CSS_SELECTOR, ".corner-image")
+        assert [logo.get_attribute("src") for logo in logos] == [f"{base_url}/imgs/logo.png"]
 
 
 @skip_if_selenium_disabled
@@ -236,6 +245,7 @@ def test_quiz_page_has_dark_background_by_default(browser):
         assert color == "rgb(31, 41, 55)"
         assert browser.execute_script("return document.body.style.backgroundImage") == ""
         assert "dark-background" in browser.find_element(By.TAG_NAME, "body").get_attribute("class")
+        assert browser.find_elements(By.CSS_SELECTOR, ".corner-image") == []
 
 
 @skip_if_selenium_disabled

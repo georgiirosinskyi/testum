@@ -18,6 +18,8 @@ export interface ConfigData {
   appearance?: {
     background_color?: string;
     background_image?: string;
+    logo_left?: string;
+    logo_right?: string;
   };
 }
 
@@ -67,6 +69,9 @@ export interface ConfigFormValues {
   background_mode: "color" | "image";
   background_color: string;
   background_image: string;
+  // Logos in the corners of the quiz page, empty = none
+  logo_left: string;
+  logo_right: string;
 }
 
 export function configToForm(config: ConfigData | null): ConfigFormValues {
@@ -85,6 +90,8 @@ export function configToForm(config: ConfigData | null): ConfigFormValues {
     background_mode: appearance.background_image ? "image" : "color",
     background_color: appearance.background_color || DEFAULT_BACKGROUND_COLOR,
     background_image: appearance.background_image || "",
+    logo_left: appearance.logo_left || "",
+    logo_right: appearance.logo_right || "",
   };
 }
 
@@ -119,6 +126,8 @@ export function formToConfig(values: ConfigFormValues) {
       background_color: values.background_color || DEFAULT_BACKGROUND_COLOR,
       // Color mode clears the image; the color stays under an image while it loads
       background_image: values.background_mode === "image" ? (values.background_image || "").trim() : "",
+      logo_left: (values.logo_left || "").trim(),
+      logo_right: (values.logo_right || "").trim(),
     },
   };
 }

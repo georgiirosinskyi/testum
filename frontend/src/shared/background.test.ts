@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_BACKGROUND_COLOR, backgroundStyle, isDarkColor, isHexColor } from "./background";
+import { DEFAULT_BACKGROUND_COLOR, backgroundStyle, isDarkColor, isHexColor, pictureUrl } from "./background";
 
 describe("isHexColor", () => {
   it("accepts short and long hex colors only", () => {
@@ -40,5 +40,13 @@ describe("backgroundStyle", () => {
     expect(backgroundStyle({ color: "#fff", image: "https://example.com/a.png" }).backgroundImage).toBe(
       'url("https://example.com/a.png")',
     );
+  });
+});
+
+describe("pictureUrl", () => {
+  it("makes local paths relative and keeps full addresses", () => {
+    expect(pictureUrl("/imgs/logo.png")).toBe("imgs/logo.png");
+    expect(pictureUrl(" https://example.com/a.png ")).toBe("https://example.com/a.png");
+    expect(pictureUrl(undefined)).toBe("");
   });
 });
