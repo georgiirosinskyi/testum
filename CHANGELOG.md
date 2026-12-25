@@ -25,6 +25,7 @@ The `/release-notes` command in Claude Code writes the section of a new version 
 - **Clear messages when an answer has the wrong format.** The functions `to_int`, `distance` and `direction_angle` in checker code explain the mistake in the language of the interface and give an example.
 - **The example quiz and the quiz selection page in the language of the interface.** The example is created on the first start; users see the selection page until the administrator selects a quiz.
 - **A refreshed admin menu.** It has a new Testum logo and icons, and the Quizzes and Access sections no longer repeat their title.
+- **Logos on the quiz page are now optional.** There are none by default, and the "LOGO" placeholders are gone. Choose your own pictures in Settings, in the "Logos on the quiz page" block.
 - **A more convenient Windows installer.** It works in English and Ukrainian, asks you to close a running Testum, and can create a desktop shortcut and start the program right away. After removal it shows where your quizzes, archive and settings are.
 
 ### Fixed
@@ -48,6 +49,7 @@ The `/release-notes` command in Claude Code writes the section of a new version 
 - **The Windows installer updates an installed WebQuiz in its folder.** It removes the old `webquiz.exe` and the Start menu shortcuts.
 - **The installer needs 64-bit Windows 10 or newer.**
 - **Set `language` if you need a particular one.** Without this line, the interface becomes English on a system that is neither Ukrainian nor Russian. To keep Ukrainian, add the line `language: uk` to `testum.yaml`.
+- **If you replaced the logos, turn them on.** The files `static/img/top-left.png` and `top-right.png` are no longer shown by themselves: in the `appearance` section of `testum.yaml`, set `logo_left: "/img/top-left.png"` and `logo_right: "/img/top-right.png"`.
 - **Check scripts that read the CSV files.** When the interface is in English, the column headers and results are now in English too.
 - **Python 3.11 or newer is required.** Python 3.9 and 3.10 are no longer supported. This does not affect the installer and the binaries.
 - **There is no ready file for Macs with an Intel processor anymore.** The macOS file works only on Apple Silicon (M1 and newer).
