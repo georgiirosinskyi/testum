@@ -65,6 +65,17 @@ def test_admin_page_is_built_page(temp_dir):
             assert asset_response.content
 
 
+def test_pages_have_the_icon(temp_dir):
+    with custom_testum_server(quizzes=QUIZ) as (proc, port):
+        # The quiz page has relative addresses, it may be served under a reverse proxy prefix
+        for path, href in [("/admin/", "/ui/icon.ico"), ("/", "ui/icon.ico")]:
+            html = requests.get(f"http://localhost:{port}{path}").text
+            assert re.search(r'<link rel="icon"[^>]*href="([^"]+)"', html).group(1) == href
+        response = requests.get(f"http://localhost:{port}/ui/icon.ico")
+        assert response.status_code == 200
+        assert response.content.startswith(b"\x00\x00\x01\x00")
+
+
 def test_ui_assets_are_public(temp_dir):
     """The assets are plain JS/CSS; only the pages themselves are restricted to the local network."""
     with custom_testum_server(quizzes=QUIZ) as (proc, port):

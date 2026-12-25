@@ -21,7 +21,7 @@ export const en: Record<MessageKey, string> = {
   "plural.quizzes": "{n} quiz|{n} quizzes",
 
   // Login
-  "auth.title": "🔧 Testum Admin Panel",
+  "auth.title": "Admin panel",
   "auth.master_key": "Master key",
   "auth.placeholder": "Enter master key",
   "auth.login": "Log in",
@@ -107,7 +107,6 @@ export const en: Record<MessageKey, string> = {
   "state.empty": "Not opened yet",
 
   // Quiz list
-  "quizzes.card_title": "Quizzes",
   "quizzes.refresh": "Refresh the list",
   "quizzes.refreshed": "Quiz list refreshed",
   "quizzes.current": "Current quiz:",
@@ -304,9 +303,8 @@ export const en: Record<MessageKey, string> = {
   "projector.title": "Addresses to connect",
   "projector.open_in_browser": "Open in a browser or scan the code:",
   "projector.fullscreen": "Full screen",
-  "access.title": "🌐 Access",
   "access.urls": "Addresses for other devices:",
-  "access.public_url": "🌐 Public address:",
+  "access.public_url": "Public address:",
   "access.no_interfaces": "No external network interfaces found",
   "access.no_interfaces_hint": "The server is only available locally. Check the network or firewall settings.",
   "access.tunnel": "SSH tunnel",

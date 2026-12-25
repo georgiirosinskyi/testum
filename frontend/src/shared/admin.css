@@ -113,10 +113,31 @@ body {
   z-index: 10;
 }
 
+/* The app name, see Logo.tsx: the "T" is as high as a capital letter */
+.logo {
+  display: inline-flex;
+  align-items: baseline;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.logo svg {
+  height: 0.72em;
+  margin-right: 0.02em;
+}
+
+.auth-logo {
+  color: #163a8a;
+  font-size: 36px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
 .admin-brand {
   color: #fff;
-  font-weight: 600;
-  font-size: 18px;
+  font-size: 22px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -147,7 +168,7 @@ body {
   }
 
   .admin-brand {
-    font-size: 16px;
+    font-size: 19px;
   }
 
   .admin-content {

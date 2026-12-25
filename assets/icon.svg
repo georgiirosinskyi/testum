@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- "T" with the end of its bar as a chosen answer box. Grid step 32 -->
+  <rect width="512" height="512" rx="88" fill="#163a8a"/>
+  <path d="M80 96H304V416H208V192H80Z" fill="#fff"/>
+  <rect x="336" y="96" width="96" height="96" fill="#ffb020"/>
+</svg>

@@ -19,7 +19,7 @@ export const uk = {
   "plural.quizzes": "{n} тест|{n} тести|{n} тестів|{n} тесту",
 
   // Login
-  "auth.title": "🔧 Панель адміністратора Testum",
+  "auth.title": "Панель адміністратора",
   "auth.master_key": "Ключ адміністратора",
   "auth.placeholder": "Введіть ключ",
   "auth.login": "Увійти",
@@ -105,7 +105,6 @@ export const uk = {
   "state.empty": "Ще не відкрито",
 
   // Quiz list
-  "quizzes.card_title": "Тести",
   "quizzes.refresh": "Оновити список",
   "quizzes.refreshed": "Список тестів оновлено",
   "quizzes.current": "Поточний тест:",
@@ -302,9 +301,8 @@ export const uk = {
   "projector.title": "Адреси для підключення",
   "projector.open_in_browser": "Відкрийте в браузері або відскануйте код:",
   "projector.fullscreen": "На весь екран",
-  "access.title": "🌐 Доступ",
   "access.urls": "Адреси для доступу з інших пристроїв:",
-  "access.public_url": "🌐 Зовнішня адреса:",
+  "access.public_url": "Зовнішня адреса:",
   "access.no_interfaces": "Зовнішні мережеві інтерфейси не знайдені",
   "access.no_interfaces_hint": "Сервер доступний тільки локально. Перевірте налаштування мережі або брандмауера.",
   "access.tunnel": "SSH-тунель",

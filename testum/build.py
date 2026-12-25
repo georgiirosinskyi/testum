@@ -45,8 +45,11 @@ def main():
         "asyncssh",
         "--hidden-import",
         "testum.server",
-        str(binary_entry),
     ]
+    # Only a Windows binary holds an icon: macOS needs an .app bundle for it, Linux a .desktop file
+    if sys.platform == "win32":
+        cmd += ["--icon", str(project_root / "assets" / "icon.ico")]
+    cmd.append(str(binary_entry))
 
     print(f"Building binary with PyInstaller...")
     print(f"Working directory: {project_root}")

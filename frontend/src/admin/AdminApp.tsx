@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { App, Badge, Card, Flex, Layout, Menu, Typography } from "antd";
+import { App, Badge, Button, Card, Flex, Layout, Menu, Typography } from "antd";
 import type { MenuProps } from "antd";
 import {
-  DashboardOutlined,
-  InboxOutlined,
-  GlobalOutlined,
+  FileTextOutlined,
+  FundProjectionScreenOutlined,
+  HistoryOutlined,
+  LinkOutlined,
+  ReloadOutlined,
   SettingOutlined,
-  UnorderedListOutlined,
+  TeamOutlined,
 } from "@ant-design/icons";
 import { AdminAuth } from "../shared/AdminAuth";
+import { Logo } from "../shared/Logo";
 import { apiGet } from "../shared/api";
 import { t, type MessageKey } from "../shared/i18n";
 import { getPageData, getServerData } from "../shared/serverData";
@@ -22,7 +25,7 @@ import { QuizzesCard } from "./QuizzesCard";
 import { ProjectorPage } from "./ProjectorPage";
 import { AccessCard, AdminFooter, DownloadableQuizzes, TransferRequests } from "./SideCards";
 import { upsertUser } from "./overview";
-import { navigate, sectionFromPath, useSection, type Section } from "./router";
+import { navigate, SECTION_PATHS, sectionFromPath, useSection, type Section } from "./router";
 import {
   mergeTunnel,
   type AdminMessage,
@@ -183,11 +186,11 @@ function AdminShell() {
   );
 
   const menuItems: MenuProps["items"] = [
-    { key: "overview", icon: <DashboardOutlined />, label: label(t("menu.overview"), pendingCount) },
-    { key: "quizzes", icon: <UnorderedListOutlined />, label: label(t("menu.quizzes"), transferCount) },
-    { key: "archive", icon: <InboxOutlined />, label: label(t("menu.archive")) },
+    { key: "overview", icon: <TeamOutlined />, label: label(t("menu.overview"), pendingCount) },
+    { key: "quizzes", icon: <FileTextOutlined />, label: label(t("menu.quizzes"), transferCount) },
+    { key: "archive", icon: <HistoryOutlined />, label: label(t("menu.archive")) },
     ...(page.configPath ? [{ key: "settings", icon: <SettingOutlined />, label: label(t("menu.settings")) }] : []),
-    { key: "access", icon: <GlobalOutlined />, label: label(t("menu.access"), 0, !!tunnel?.connected) },
+    { key: "access", icon: <LinkOutlined />, label: label(t("menu.access"), 0, !!tunnel?.connected) },
   ];
 
   const transferRequests = (
@@ -213,7 +216,19 @@ function AdminShell() {
     case "quizzes":
       content = (
         <Flex vertical gap={16}>
-          <SectionHeader title={t("menu.quizzes")} />
+          <SectionHeader
+            title={t("menu.quizzes")}
+            extra={
+              <Button
+                icon={<ReloadOutlined />}
+                title={t("quizzes.refresh")}
+                onClick={async () => {
+                  await loadQuizzes();
+                  message.success(t("quizzes.refreshed"));
+                }}
+              />
+            }
+          />
           {transferRequests}
           <QuizzesCard list={list} reload={loadQuizzes} onEdit={setEditor} />
           {page.downloadableQuizzes.length > 0 && (
@@ -253,7 +268,19 @@ function AdminShell() {
     case "access":
       content = (
         <Flex vertical gap={16}>
-          <SectionHeader title={t("menu.access")} />
+          <SectionHeader
+            title={t("menu.access")}
+            extra={
+              <Button
+                icon={<FundProjectionScreenOutlined />}
+                href={SECTION_PATHS.projector}
+                target="_blank"
+                data-testid="projector-btn"
+              >
+                {t("access.projector")}
+              </Button>
+            }
+          />
           <AccessCard urls={page.networkUrls} tunnel={tunnel} publicKey={page.tunnelPublicKey} />
         </Flex>
       );
@@ -264,7 +291,7 @@ function AdminShell() {
     <Layout style={{ minHeight: "100vh" }} data-testid="admin-panel">
       <Layout.Header className="admin-header">
         <span className="admin-brand" onClick={() => navigate("overview")}>
-          🔧 Testum
+          <Logo />
         </span>
         <Menu
           className="admin-menu"

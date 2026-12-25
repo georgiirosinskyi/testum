@@ -48,6 +48,9 @@ jobs:
         # Copy main page with version
         sed "s/{{VERSION}}/$VERSION/g" gh-pages/index.html > _site/index.html
 
+        # Icon of the browser tab, for the main page and the documentation
+        cp assets/icon.ico _site/
+
         # Copy Docsify config (shared index.html for both languages)
         cp gh-pages/docs/index.html _site/docs/en/
         cp gh-pages/docs/index.html _site/docs/uk/

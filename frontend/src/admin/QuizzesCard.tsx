@@ -12,7 +12,6 @@ import {
   MergeCellsOutlined,
   PlayCircleOutlined,
   PlusOutlined,
-  ReloadOutlined,
 } from "@ant-design/icons";
 import { apiGet, apiSend, downloadFile } from "../shared/api";
 import { TransferPanel } from "../files/TransferPanel";
@@ -306,19 +305,7 @@ export function QuizzesCard({
           }}
         />
       )}
-      <Card
-        title={t("quizzes.card_title")}
-        extra={
-          <Button
-            icon={<ReloadOutlined />}
-            title={t("quizzes.refresh")}
-            onClick={async () => {
-              await reload();
-              message.success(t("quizzes.refreshed"));
-            }}
-          />
-        }
-      >
+      <Card>
         <Typography.Paragraph data-testid="current-quiz">
           {t("quizzes.current")}{" "}
           {current ? (

@@ -11,6 +11,8 @@ const backend = process.env.TESTUM_URL || "http://localhost:8080";
 export default defineConfig({
   plugins: [react()],
   base: "/ui/",
+  // The app icon: copied to testum/ui/, the pages use icon.ico
+  publicDir: resolve(import.meta.dirname, "../assets"),
   build: {
     outDir: resolve(import.meta.dirname, "../testum/ui"),
     emptyOutDir: true,

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { App, Button, Card, Flex, Form, Input, Spin, Typography } from "antd";
 import { LockOutlined } from "@ant-design/icons";
+import { Logo } from "./Logo";
 import { apiGet, apiSend } from "./api";
 import { t } from "./i18n";
 
@@ -67,7 +68,10 @@ export function AdminAuth({
   return (
     <Flex justify="center" style={{ padding: "48px 16px" }}>
       <Card style={{ width: "100%", maxWidth: 400 }} data-testid="auth-section">
-        <Typography.Title level={3} style={{ textAlign: "center", marginTop: 0 }}>
+        <div className="auth-logo">
+          <Logo />
+        </div>
+        <Typography.Title level={4} style={{ textAlign: "center", marginTop: 0 }}>
           {title}
         </Typography.Title>
         <Form layout="vertical" onFinish={login}>

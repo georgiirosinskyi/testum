@@ -40,6 +40,7 @@ The quiz page is at `http://localhost:8080`, the admin panel at `http://localhos
 | `testum/handlers/` | HTTP and WebSocket handlers, one module per area |
 | `testum/ui/` | Built web pages (git-ignored) |
 | `frontend/` | Web pages: React, TypeScript, Ant Design, Vite |
+| `assets/` | App icon: SVG sources, `icon.ico` and `icon.png` made from them |
 | `tests/` | Python and Selenium tests |
 | `docs/uk/`, `docs/en/` | User documentation |
 | `gh-pages/` | Download page and online documentation |
