@@ -5,7 +5,6 @@
 | Windows, інсталятор (рекомендовано) | `testum-windows-setup.exe` |
 | Windows, без встановлення | `testum-windows.exe.zip` |
 | Linux (x86_64) | `testum-linux.zip` |
-| macOS Intel | `testum-macos-intel.zip` |
 | macOS Apple Silicon | `testum-macos-apple-silicon.zip` |
 
 Python для цих файлів не потрібен. У Linux і macOS після розпакування дозвольте запуск: `chmod +x testum-linux`.

@@ -154,7 +154,7 @@ webquiz-stress-test -c 50
 - **Server-side question randomization** generated at registration, stored per-user as `question_order` array, client reorders via JS
 - **Sticky question groups** - Questions with `stick_to_the_previous: true` stay adjacent during randomization. Groups are formed by consecutive sticky flags and shuffled as units. First question cannot be sticky (no previous to stick to). UI shows 🔗 indicator on collapsed questions.
 - **Test completion detection** uses answer count (`QuizRun.is_completed`) instead of question ID to support randomization
-- **Multi-platform binaries** via GitHub Actions (macOS-13 Intel, macOS-14 ARM64, Linux, Windows)
+- **Multi-platform binaries** via GitHub Actions (macOS ARM64, Linux, Windows). No macOS Intel: `cryptography` has no wheel for it since version 49, and the binary built with a compiled one did not start
 - **Windows installer** - Inno Setup script (`installer/testum.iss`) builds `testum-windows-setup.exe` with Start Menu shortcut and Add/Remove Programs uninstaller. Built in CI alongside portable ZIP. Version injected via `/DMyAppVersion` flag.
 - **Coverage excludes build tools**: build.py and binary_entry.py omitted from coverage (not runtime code)
 - **Quiz editors** - The wizard (`QuizEditor`) plus a YAML editor in the Quizzes section (`QuizYamlEditor`, "Edit YAML": loads `GET /api/admin/quiz/{f}` content, validates with `POST /api/admin/validate-quiz`, saves with `PUT /api/admin/quiz/{f}` `{mode: "text", content}`, which keeps a `.backup` and returns `errors`). Quizzes can be downloaded from the Quizzes section. A new question starts with 4 empty options. `frontend/src/admin/quizForm.ts` converts YAML <-> form and keeps unknown quiz/question keys (`marks`, `default_mark`, ...) in `extra`, so a save never drops them; it also edits `allow_skip_questions` and `time_limit`. Text questions always get a `checker` key (empty = exact match)
@@ -260,9 +260,7 @@ webquiz-stress-test -c 50
 
 **Trigger**: only the button, GitHub Actions → "Release and Deploy to PyPI" on the pushed tag (or on a branch whose last commit has it), no inputs; pushing the tag starts nothing. The version comes from the tag, the workflow changes nothing in the repository. Keep the file name `release.yml`: the PyPI trusted publisher is bound to it
 
-**Process**: `check` (`.github/scripts/release_notes.py`: tag = version in both files, changelog section; commit in `master`; version not on GitHub/PyPI) → in parallel `tests` (`test.yml` through `workflow_call`) and `build-binaries` (Linux, macOS Intel/ARM64, Windows; each started by `.github/scripts/check_binary.py`: `/` and `/admin/` must answer 200; Inno Setup installer) → `release`: package, PDFs (uk/en), draft GitHub release with 9 assets (2 Python packages + 4 zipped binaries + 1 Windows installer + 2 PDFs) → PyPI → publish the draft. Release text = changelog section + `.github/release_install.md`
-
-**Note**: macOS builds on separate runners (macos-15-intel Intel, macos-15 ARM64)
+**Process**: `check` (`.github/scripts/release_notes.py`: tag = version in both files, changelog section; commit in `master`; version not on GitHub/PyPI) → in parallel `tests` (`test.yml` through `workflow_call`) and `build-binaries` (Linux, macOS ARM64, Windows; each started by `.github/scripts/check_binary.py`: `/` and `/admin/` must answer 200; Inno Setup installer) → `release`: package, PDFs (uk/en), draft GitHub release with 8 assets (2 Python packages + 3 zipped binaries + 1 Windows installer + 2 PDFs) → PyPI → publish the draft. Release text = changelog section + `.github/release_install.md`
 
 **GitHub Pages**: static site with download page and online documentation (`gh-pages/`)
 - `deploy-pages.yml` - Manual trigger only (its job in release.yml is commented out)

@@ -23,7 +23,7 @@ The easiest way to start using **Testum** is by running the prebuilt binary file
      ```
      ./testum-linux
      ```
-     On macOS the file is called `testum-macos-intel` or `testum-macos-apple-silicon` (M1 and newer processors).
+     On macOS the file is called `testum-macos-apple-silicon` and runs on M1 and newer processors. There is no ready file for Macs with an Intel processor.
 
 #### Important for macOS Users
 

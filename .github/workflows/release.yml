@@ -80,9 +80,6 @@ jobs:
           - os: ubuntu-latest
             binary_name: testum-linux
             artifact_name: testum-linux
-          - os: macos-15-intel
-            binary_name: testum-macos-intel
-            artifact_name: testum-macos-intel
           - os: macos-15
             binary_name: testum-macos-apple-silicon
             artifact_name: testum-macos-apple-silicon
@@ -293,7 +290,6 @@ jobs:
           docs/testum-documentation-uk.pdf \
           docs/testum-documentation-en.pdf \
           binaries/testum-linux/testum-linux.zip \
-          binaries/testum-macos-intel/testum-macos-intel.zip \
           binaries/testum-macos-apple-silicon/testum-macos-apple-silicon.zip \
           binaries/testum-windows.exe/testum-windows.exe.zip \
           binaries/testum-windows-setup/testum-windows-setup.exe

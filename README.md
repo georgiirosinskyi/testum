@@ -253,7 +253,7 @@ A run that was cancelled or failed before the PyPI upload leaves at most a draft
 Each release automatically includes:
 - 📦 **Python wheel package** (`.whl` file)
 - 📋 **Source distribution** (`.tar.gz` file)
-- 🖥️ **Zipped binaries** for Linux, macOS Intel, macOS Apple Silicon and Windows
+- 🖥️ **Zipped binaries** for Linux, macOS (Apple Silicon only) and Windows
 - 💿 **Windows installer** (`testum-windows-setup.exe`)
 - 📖 **PDF documentation** in Ukrainian and English
 - 📝 **Release notes**: the section from `CHANGELOG.md` and the installation instructions from `.github/release_install.md`

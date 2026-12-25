@@ -23,7 +23,7 @@
      ```
      ./testum-linux
      ```
-     На macOS файл називається `testum-macos-intel` або `testum-macos-apple-silicon` (процесори M1 і новіші).
+     На macOS файл називається `testum-macos-apple-silicon` і працює на процесорах M1 і новіших. Для Mac з процесором Intel готового файлу немає.
 
 #### Важливо для macOS користувачів
 
