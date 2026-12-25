@@ -487,6 +487,10 @@
       ],
       "current": "<run date>-other",
       "left_columns": [
+        "Answer",
+        "Correct answer",
+        "Name",
+        "Question",
         "correct_answer",
         "question",
         "selected_answer",
@@ -501,7 +505,7 @@
   {
     "step": "file <run date>-hidden/users.csv",
     "result": [
-      "№,ПІБ,Оцінка,Витрачено часу,Дано відповідей,Правильні відповіді,Всього питань,Старт тесту,Завершення тесту\n",
+      "No.,Name,Final grade,Time taken,Answers given,Correct answers,Total questions,Quiz started,Quiz finished\n",
       "1,Ann,2,<duration>,2,1,2,<datetime>,<datetime>\n",
       "2,Bob,2,<duration>,2,1,2,<datetime>,<datetime>\n"
     ]
@@ -509,11 +513,11 @@
   {
     "step": "file <run date>-hidden/answers.csv",
     "result": [
-      "Дата і час,ПІБ,Питання,Відповідь,Правильна відповідь,Результат,Витрачено часу\n",
-      "<datetime>,Ann,One,A,A,Вірно,<duration>\n",
-      "<datetime>,Ann,Two,y,x,Помилка,<duration>\n",
-      "<datetime>,Bob,One,B,A,Помилка,<duration>\n",
-      "<datetime>,Bob,Two,x,x,Вірно,<duration>\n"
+      "Date and time,Name,Question,Answer,Correct answer,Result,Time taken\n",
+      "<datetime>,Ann,One,A,A,Correct,<duration>\n",
+      "<datetime>,Ann,Two,y,x,Incorrect,<duration>\n",
+      "<datetime>,Bob,One,B,A,Incorrect,<duration>\n",
+      "<datetime>,Bob,Two,x,x,Correct,<duration>\n"
     ]
   }
 ]

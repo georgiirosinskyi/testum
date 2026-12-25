@@ -377,6 +377,10 @@
       ],
       "current": "<run date>-grade 9_full",
       "left_columns": [
+        "Answer",
+        "Correct answer",
+        "Name",
+        "Question",
         "correct_answer",
         "question",
         "selected_answer",
@@ -499,7 +503,7 @@
         "is_correct": false,
         "is_text_question": true,
         "correct_value": "42",
-        "checker_error": "invalid literal for int() with base 10: 'сорок'"
+        "checker_error": "Неправильний формат відповіді. Очікується ціле число, наприклад: 42"
       }
     }
   },
@@ -735,7 +739,7 @@
               "points": 0.1,
               "earned_points": 0,
               "is_text": true,
-              "checker_error": "invalid literal for int() with base 10: 'сорок'"
+              "checker_error": "Неправильний формат відповіді. Очікується ціле число, наприклад: 42"
             },
             {
               "question": "Точний збіг",
@@ -1028,6 +1032,10 @@
       ],
       "current": "<run date>-grade 9_full",
       "left_columns": [
+        "Answer",
+        "Correct answer",
+        "Name",
+        "Question",
         "correct_answer",
         "question",
         "selected_answer",
