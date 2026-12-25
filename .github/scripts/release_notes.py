@@ -3,7 +3,7 @@
 Usage: python .github/scripts/release_notes.py notes.md
 
 Prints the version. Stops when pyproject.toml and testum/__init__.py have different
-versions or CHANGELOG.md has no section for it. See "Release" in CONTRIBUTING.md.
+versions or a changelog (CHANGELOG.md, CHANGELOG.uk.md) has no section for it. See "Release" in CONTRIBUTING.md.
 """
 
 import re
@@ -32,21 +32,31 @@ def read_version(root):
     return version
 
 
-def changelog_section(text, version):
+def changelog_section(path, version):
     """Return the text under the `## <version> — <date>` heading."""
+    text = path.read_text(encoding="utf-8")
     match = re.search(rf"^## {re.escape(version)}(?=\s)[^\n]*\n(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
     section = match.group(1).strip() if match else ""
     if not section:
-        raise ValueError(f"CHANGELOG.md has no section for {version}")
+        raise ValueError(f"{path.name} has no section for {version}")
     return section
 
 
 def release_notes(root):
-    """Return (version, text of the release): the changes, then how to install."""
+    """Return (version, text of the release): the changes and how to install, in English.
+
+    The same in Ukrainian is above it, in a block that opens with a click.
+    """
     version = read_version(root)
-    section = changelog_section((root / "CHANGELOG.md").read_text(encoding="utf-8"), version)
-    install = (root / ".github" / "release_install.md").read_text(encoding="utf-8").replace("{VERSION}", version)
-    return version, f"{section}\n\n{install}"
+
+    def text(suffix):
+        section = changelog_section(root / f"CHANGELOG{suffix}.md", version)
+        install = (root / ".github" / f"release_install{suffix}.md").read_text(encoding="utf-8")
+        return f"{section}\n\n{install.strip()}".replace("{VERSION}", version)
+
+    # The empty lines around the text make GitHub render the Markdown inside the HTML block
+    ukrainian = f"<details>\n<summary><b>Українською</b></summary>\n\n{text('.uk')}\n\n</details>"
+    return version, f"{ukrainian}\n\n{text('')}\n"
 
 
 def main():

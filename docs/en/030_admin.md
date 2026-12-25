@@ -21,7 +21,7 @@ Every section has its own address (`/admin/quizzes`, `/admin/archive`, `/admin/s
 
 ### Overview
 
-![The Overview section: the current quiz and the participants](../imgs/admin_overview.png)
+![The Overview section: the current quiz and the participants](../imgs/en/admin_overview.png)
 
 The **current quiz** card at the top shows the quiz title (the file name only when the quiz has no title; the file is selected in the drop-down list), its settings (questions, total points, time limit, shuffling, skipping, approval) and counters: registered, waiting, in progress, finished and the average score of finished participants.
 
@@ -62,7 +62,7 @@ Click a row to see every question of the participant: the answer they gave (gree
 
 ### Quizzes
 
-![The Quizzes section: the quiz tree](../imgs/admin_quizzes.png)
+![The Quizzes section: the quiz tree](../imgs/en/admin_quizzes.png)
 
 - **Available Quiz Files**
   The **Quizzes** card shows a tree of all quizzes in the `quizzes` folder. The top row is the `quizzes` folder itself; quizzes from subfolders are grouped into folders, empty folders are shown too (folders start closed, the `+`/`−` opens or closes one, the number in brackets is how many quizzes it holds).
@@ -99,7 +99,7 @@ Click a row to see every question of the participant: the answer they gave (gree
 
 ### Access
 
-![The Access section](../imgs/admin_access.png)
+![The Access section](../imgs/en/admin_access.png)
 
 - **URL for Access from Other Devices**
   The section shows links that other participants can use to connect to the quiz.
@@ -109,7 +109,7 @@ Click a row to see every question of the participant: the answer they gave (gree
 - **"For the projector" Button**
   Opens a separate page (`/admin/projector`) in a new tab to show on a projector or a TV: the current quiz title and one local network address in huge letters with a large QR code, so people in the back rows can read or scan it. It is the address the computer reaches the network through (virtual adapters are left out); a class is usually on the local network, so the tunnel address is not shown. Click **Full screen** (or press F11). The page does not update itself: after switching the quiz, open it again.
 
-  ![The "For the projector" page](../imgs/admin_projector.png)
+  ![The "For the projector" page](../imgs/en/admin_projector.png)
 
 - **SSH Tunnel**
   This section appears only if the `tunnel` section is configured in `testum.yaml` (see [Configuration](040_config.md) for details).
@@ -124,7 +124,7 @@ Click a row to see every question of the participant: the answer they gave (gree
 
 ### Archive
 
-![The Archive section: an expanded record with its files](../imgs/admin_archive.png)
+![The Archive section: an expanded record with its files](../imgs/en/admin_archive.png)
 
 The **Archive** section in the menu. Every quiz switch or restart starts a new **archive record** — its own folder in the `archive` folder (see [Configuration](040_config.md)), for example `2026-10-15-143005-math`. It holds all data of that run:
 - `answers.csv` — the users' answers;
@@ -186,7 +186,7 @@ Notes:
 
 ### Settings
 
-![The Settings section, Form view](../imgs/admin_settings.png)
+![The Settings section, Form view](../imgs/en/admin_settings.png)
 
 The **Settings** section provides two ways to edit the server configuration:
 
@@ -208,7 +208,7 @@ Use the **Form** / **YAML** toggle to switch between views. If you have unsaved 
 
 ### Quiz Editor
 
-![Quiz editor](../imgs/edit_quiz.png)
+![Quiz editor](../imgs/en/edit_quiz.png)
 
 The Quiz Editor allows you to create or modify questions in the selected quiz.
 The editor uses a visual wizard interface for easy question management.

@@ -18,6 +18,7 @@ import aiofiles
 from . import archive
 from .grading import get_mark
 from .session import QuizRun
+from .translations import get_csv_texts
 from .utils import sum_points
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,7 @@ class RunWriter:
         self.pending: List[Dict[str, Any]] = []
         # Rows already in answers.csv that still wait for the answers_with_users CSV
         self.answers_with_users_pending: List[Dict[str, Any]] = []
+        self.csv_texts = get_csv_texts("uk")  # Headers of the current run (see start)
         self._written_summary: Optional[dict] = None
         self._lock: Optional[asyncio.Lock] = None
 
@@ -76,15 +78,17 @@ class RunWriter:
             self._lock = asyncio.Lock()
         return self._lock
 
-    def start(self, quiz_filename: str, with_users_csv: bool):
+    def start(self, quiz_filename: str, with_users_csv: bool, language: str = "uk"):
         """Create the archive folder of a new run and point the CSV files and the log to it.
 
         Args:
             quiz_filename: Quiz of the run (gives the folder its name)
             with_users_csv: Also write answers_with_users.csv
+            language: Language of the CSV headers; a run keeps it to its end, so a file never mixes two
         """
         self.run_dir = archive.create_run_dir(self.archive_dir, quiz_filename)
         self.started_at = datetime.now()
+        self.csv_texts = get_csv_texts(language)
         self._written_summary = None
         self.csv_file = os.path.join(self.run_dir, archive.ANSWERS_CSV)
         self.user_csv_file = os.path.join(self.run_dir, archive.USERS_CSV)
@@ -177,15 +181,14 @@ class RunWriter:
 
         # Write headers if file doesn't exist
         if not file_exists:
-            csv_writer.writerow(
-                ["Дата і час", "ПІБ", "Питання", "Відповідь", "Правильна відповідь", "Результат", "Витрачено часу"]
-            )
+            columns = ("answered_at", "name", "question", "answer", "correct_answer", "result", "time_taken")
+            csv_writer.writerow([self.csv_texts[column] for column in columns])
 
         # Write all responses to buffer
         for response in pending:
             participant = participants.get(response["user_id"])
             username = participant.username if participant else response.get("username", "")
-            result = "Вірно" if response["is_correct"] == True else "Помилка"
+            result = self.csv_texts["correct" if response["is_correct"] == True else "incorrect"]
             total_time_formatted = format_seconds_to_hms(int(response["time_taken_seconds"]))
             answered_at = datetime.fromisoformat(response["timestamp"]).strftime("%d.%m.%Y %H:%M:%S")
             csv_writer.writerow(
@@ -301,22 +304,21 @@ class RunWriter:
         csv_writer = csv.writer(csv_buffer, lineterminator="\n")
 
         # Determine headers based on registration fields
-        headers = ["№", "ПІБ"]
+        headers = [self.csv_texts["number"], self.csv_texts["name"]]
         for field_label in data.registration_fields:
             field_name = field_label.replace(" ", "_")
             headers.append(field_name)
 
-        headers.extend(
-            [
-                "Оцінка",
-                "Витрачено часу",
-                "Дано відповідей",
-                "Правильні відповіді",
-                "Всього питань",
-                "Старт тесту",
-                "Завершення тесту",
-            ]
+        columns = (
+            "grade",
+            "time_taken",
+            "answers_given",
+            "correct_answers",
+            "total_questions",
+            "started_at",
+            "finished_at",
         )
+        headers.extend(self.csv_texts[column] for column in columns)
 
         # Always write headers (we always overwrite the file)
         csv_writer.writerow(headers)

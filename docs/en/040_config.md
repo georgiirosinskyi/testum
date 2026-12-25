@@ -6,9 +6,11 @@
 language: en
 ```
 
-- **language** — interface language. Supported values: `"uk"` (Ukrainian, default) and `"en"` (English).
+- **language** — interface language. Supported values: `"uk"` (Ukrainian) and `"en"` (English).
+  Without this line the language is that of the operating system: Ukrainian on a Ukrainian or Russian system, English on any other and when the system has no language set (some servers). The environment variable `TESTUM_LANGUAGE` (`uk` or `en`) replaces the system language.
   This setting controls all user-facing text: registration form labels, quiz buttons, progress indicators, validation error messages, and results display.
   The admin panel (overview, quizzes, archive, settings, access) and the server messages it shows use the same language.
+  The `answers.csv` and `users.csv` files have headers in this language too; files of earlier runs keep theirs.
   Hot-reloadable — changes are applied immediately when saved via the admin panel; an open admin page switches language after a reload.
 
 ### Extra answers-with-users CSV export

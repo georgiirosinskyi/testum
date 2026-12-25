@@ -290,7 +290,7 @@ Points can also be decimal numbers with **at most two decimal places**:
 **Features:**
 - Points are displayed on the admin **Overview** as earned/total points
 - **Final results** show earned points
-- **Users CSV file** has no points: the grade column ("Оцінка") is calculated from the percentage of earned points
+- **Users CSV file** has no points: the "Final grade" column is calculated from the percentage of earned points
 - Questions whose value is not 1 point show a 🏆 indicator during the quiz
 
 ---

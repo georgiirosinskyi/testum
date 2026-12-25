@@ -8,6 +8,7 @@ import aiofiles
 from aiohttp import web
 
 from .. import archive
+from ..translations import CSV_TEXTS
 from ..utils import admin_auth_required
 
 
@@ -40,8 +41,10 @@ def left_aligned_headers(server) -> set:
     They stay left-aligned in the table view and in XLSX; every other column (dates, results, times,
     counts) is centered.
     """
-    headers = {"ПІБ", "username", "Питання", "Відповідь", "Правильна відповідь"}
-    headers.update({"question", "selected_answer", "correct_answer"})
+    # answers_with_users.csv, then the other files in every language (old runs keep theirs)
+    headers = {"username", "question", "selected_answer", "correct_answer"}
+    for texts in CSV_TEXTS.values():
+        headers.update(texts[key] for key in ("name", "question", "answer", "correct_answer"))
     registration = getattr(server.config, "registration", None)
     labels = list(getattr(registration, "fields", None) or []) + list(
         getattr(registration, "disabled_fields", None) or []

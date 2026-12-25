@@ -81,7 +81,7 @@ export function newQuestion(): QuestionForm {
     min_correct: null,
     default_value: "0",
     correct_value: "1000",
-    checker: 'assert 900 < to_int(user_answer) < 1100, "Вийшли за рамки"',
+    checker: `assert 900 < to_int(user_answer) < 1100, "${t("question.checker_example_error")}"`,
     points: 1,
     stick_to_the_previous: false,
     extra: {},

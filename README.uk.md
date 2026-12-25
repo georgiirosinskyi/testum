@@ -29,8 +29,8 @@ Testum — система для проведення тестів у локал
 
 | Система | Файл |
 |---|---|
-| Windows, інсталятор (рекомендовано) | `testum-windows-setup.exe` |
-| Windows, без встановлення | `testum-windows.exe.zip` |
+| Windows 10 або новіша, інсталятор (рекомендовано) | `testum-windows-setup.exe` |
+| Windows 10 або новіша, без встановлення | `testum-windows.exe.zip` |
 | macOS (Apple Silicon) | `testum-macos-apple-silicon.zip` |
 | Linux (x86_64) | `testum-linux.zip` |
 
@@ -72,7 +72,7 @@ questions:
 | [Використання AI](docs/uk/060_ai_usage.md) | Створення тестів та аналіз результатів |
 | [Raspberry Pi](docs/uk/090_raspberry.md) | Окремий пристрій для тестування |
 
-Документація у PDF є в кожному [релізі](https://github.com/georgiirosinskyi/testum/releases/latest), зміни версій — у [CHANGELOG](CHANGELOG.md).
+Документація у PDF є в кожному [релізі](https://github.com/georgiirosinskyi/testum/releases/latest), зміни версій — у [історії змін](CHANGELOG.uk.md).
 
 ## Участь у розробці
 

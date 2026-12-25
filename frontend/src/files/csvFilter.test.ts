@@ -13,6 +13,8 @@ describe("filterColumns", () => {
   it("finds the columns of every archive file", () => {
     expect(filterColumns(["Дата і час", "ПІБ", "Питання", "Відповідь"])).toEqual({ user: 1, question: 2 });
     expect(filterColumns(["user_id", "username", "grade", "question"])).toEqual({ user: 1, question: 3 });
+    expect(filterColumns(["Date and time", "Name", "Question", "Answer"])).toEqual({ user: 1, question: 2 });
+    expect(filterColumns(["No.", "Name", "Final grade"])).toEqual({ user: 1, question: -1 });
     expect(filterColumns(["№", "ПІБ", "Оцінка"])).toEqual({ user: 1, question: -1 });
   });
 

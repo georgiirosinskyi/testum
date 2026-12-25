@@ -1,43 +1,45 @@
-# Історія змін Testum
+# Testum changelog
 
-Розділ на кожен реліз, від нових до старих. Перед оновленням перегляньте «Сумісність і оновлення» всіх версій після встановленої.
+**English** | [Українська](CHANGELOG.uk.md)
 
-Розділ нової версії генерує команда `/release-notes` у Claude Code, його текст стає описом релізу на GitHub. Порядок релізу: `CONTRIBUTING.md`, «Release». Релізи до 2.0.0 включно тут не описані, вони є на [сторінці релізів](https://github.com/georgiirosinskyi/testum/releases).
+One section per release, newest first. Before an update, read "Compatibility and updating" of every version after the one you have.
+
+The `/release-notes` command in Claude Code writes the section of a new version here and in `CHANGELOG.uk.md`; both become the text of the GitHub release. How to make a release: `CONTRIBUTING.md`, "Release". Releases up to and including 2.0.0 are not described here, see the [releases page](https://github.com/georgiirosinskyi/testum/releases).
 
 ## 2.1.0 — 2026-12-25
 
-### Нове
+### New
 
-- **Проєкт тепер називається Testum.** Раніше він мав назву WebQuiz. Що змінити під час оновлення, описано нижче.
-- **Фільтри в таблицях CSV.** В «Архіві» рядки можна відібрати за питанням і за користувачем, поруч видно, скільки їх показано.
-- **Таблиця CSV в окремому вікні.** Кнопка «Нове вікно» відкриває її з тими самими фільтрами. «Оновити» перечитує файл, поки тест триває.
+- **The project is now called Testum.** It used to be WebQuiz. What to change when you update is described below.
+- **Filters in CSV tables.** In the Archive, rows can be filtered by question and by user, with the number of shown rows next to the filters.
+- **A CSV table in its own window.** The "New window" button opens it with the same filters. "Refresh" reads the file again while the quiz is running.
 
-### Покращено
+### Improved
 
-- **Завислий код перевірки не зупиняє сервер.** Код із `checker` працює в окремому процесі до 5 секунд, потім відповідь вважається неправильною.
-- **Захист від підбору ключа адміністратора.** Після 10 неправильних ключів за хвилину вхід із цієї IP-адреси блокується, доки хвилина не мине.
-- **Посилено захист відповідей користувачів.** Ідентифікатори користувачів тепер довгі й випадкові, а відповіді до підтвердження адміністратором сервер не приймає.
+- **A stuck checker does not stop the server.** The code from `checker` runs in a separate process for up to 5 seconds, then the answer counts as wrong.
+- **Protection against guessing the master key.** After 10 wrong keys within a minute, login from that IP address is refused until the minute passes.
+- **Better protection of users' answers.** User IDs are now long and random, and the server does not accept answers before the administrator's approval.
 
-### Виправлено
+### Fixed
 
-- **Відповіді не губляться, якщо CSV не вдалося записати.** Вони лишаються в пам'яті до успішного запису. Відповіді, надіслані під час переключення тесту, теж зберігаються.
-- **Результати не підказують приховані відповіді.** Поки правильні відповіді приховано, немає колонки з правильністю, а біля питання видно лише його вартість у балах.
-- **Відповіді користувачів показуються як звичайний текст.** Введений у відповідь HTML більше не спрацьовує на сторінці результатів.
-- **Об'єднаний тест зберігає всі налаштування першого тесту.** Раніше губилися `time_limit`, `allow_skip_questions`, `marks` і `default_mark`.
-- **Поле реєстрації не може змінити службові дані користувача.** Наприклад, поле з назвою `Approved` пропускало користувачів без підтвердження.
-- **Пошкоджений файл тесту не перериває поточний тест.** Якщо новий тест не вдалося прочитати, поточний триває далі.
-- **Після останньої відповіді більше не з'являється перше питання.**
-- **Перевірка оновлень і посилання на документацію ведуть на цей проєкт.** Раніше адмінка перевіряла версії оригінального WebQuiz.
-- **`--version` показує справжню версію.** Раніше завжди було `1.0.0`.
+- **Answers are not lost when the CSV file cannot be written.** They stay in memory until a write succeeds. Answers sent while the quiz is being switched are kept too.
+- **Results do not give away hidden answers.** While the correct answers are hidden, there is no correctness column, and a question shows only what it is worth in points.
+- **Users' answers are shown as plain text.** HTML typed into an answer no longer works on the results page.
+- **A united quiz keeps all settings of the first quiz.** `time_limit`, `allow_skip_questions`, `marks` and `default_mark` used to be lost.
+- **A registration field cannot change a user's internal data.** For example, a field named `Approved` let users in without approval.
+- **A broken quiz file does not interrupt the current quiz.** If the new quiz cannot be read, the current one goes on.
+- **The first question no longer appears after the last answer.**
+- **The update check and the documentation link lead to this project.** The admin panel used to check the versions of the original WebQuiz.
+- **`--version` shows the real version.** It was always `1.0.0`.
 
-### Сумісність і оновлення
+### Compatibility and updating
 
-- **Команда тепер `testum`, а не `webquiz`.** Змініть її у своїх скриптах і ярликах. Бінарні файли теж перейменовано.
-- **Змінні середовища починаються з `TESTUM_`.** Замість `WEBQUIZ_MASTER_KEY` задайте `TESTUM_MASTER_KEY`, старі назви не діють.
-- **Файл налаштувань тепер `testum.yaml`.** Наявний `webquiz.yaml` і далі читається, якщо `testum.yaml` немає.
-- **Встановлення через pip: пакет `testum` замість `webquizplus`.** Спершу виконайте `pip uninstall webquizplus`, потім `pip install testum`.
-- **Інсталятор Windows оновлює встановлений WebQuiz у його теці.** Старий `webquiz.exe` і ярлики в меню «Пуск» він прибирає.
-- **Потрібен Python 3.11 або новіший.** Python 3.9 і 3.10 більше не підтримуються. Інсталятора й бінарних файлів це не стосується.
-- **Готового файлу для Mac з процесором Intel більше немає.** Файл для macOS працює лише на Apple Silicon (M1 і новіші).
-- **Перевірте тести з власним кодом у `checker`.** Код із `format`, атрибутами на `_` (як `x._name`) або іменами на `__` тепер відхиляється: редактор його не збереже, а відповідь у вже наявному тесті буде неправильною.
-- **`show_answers_on_completion` пишіть без лапок.** Тест зі значенням `"false"` чи `"true"` у лапках адмінка не збереже.
+- **The command is now `testum`, not `webquiz`.** Change it in your scripts and shortcuts. The binaries are renamed too.
+- **Environment variables start with `TESTUM_`.** Set `TESTUM_MASTER_KEY` instead of `WEBQUIZ_MASTER_KEY`; the old names do not work.
+- **The settings file is now `testum.yaml`.** An existing `webquiz.yaml` is still read when there is no `testum.yaml`.
+- **Installation with pip: the package is `testum` instead of `webquizplus`.** First run `pip uninstall webquizplus`, then `pip install testum`.
+- **The Windows installer updates an installed WebQuiz in its folder.** It removes the old `webquiz.exe` and the Start menu shortcuts.
+- **Python 3.11 or newer is required.** Python 3.9 and 3.10 are no longer supported. This does not affect the installer and the binaries.
+- **There is no ready file for Macs with an Intel processor anymore.** The macOS file works only on Apple Silicon (M1 and newer).
+- **Check quizzes with your own code in `checker`.** Code with `format`, attributes starting with `_` (like `x._name`) or names starting with `__` is now rejected: the editor does not save it, and in an existing quiz the answer counts as wrong.
+- **Write `show_answers_on_completion` without quotes.** The admin panel does not save a quiz with `"false"` or `"true"` in quotes.

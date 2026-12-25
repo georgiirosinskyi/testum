@@ -1,9 +1,9 @@
 import type { CsvFilters } from "./archive";
 
-// Headers of the archive CSV files (see flush_*_to_csv in server.py): the answers and users files
-// have Ukrainian headers, answers_with_users.csv has English ones
-const QUESTION_HEADERS = ["Питання", "question"];
-const USER_HEADERS = ["ПІБ", "username"];
+// Headers of the archive CSV files: the answers and users files have them in the language of the run
+// (CSV_TEXTS in translations.py), answers_with_users.csv always has the lowercase ones
+const QUESTION_HEADERS = ["Питання", "Question", "question"];
+const USER_HEADERS = ["ПІБ", "Name", "username"];
 
 export interface CsvColumns {
   question: number;

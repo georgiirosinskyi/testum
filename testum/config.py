@@ -6,6 +6,8 @@ import logging
 
 from typing import Dict, List, Optional
 
+from .system_language import default_language
+
 logger = logging.getLogger(__name__)
 
 
@@ -179,7 +181,7 @@ class TunnelConfig:
 class AppConfig:
     """Main configuration data class"""
 
-    language: str = "uk"
+    language: str = field(default_factory=default_language)  # The language of the system
     extra_answers_with_users_csv: bool = False
     # Numbered question bar on the quiz page when the quiz does not allow skipping
     question_navigation: bool = False
@@ -256,7 +258,7 @@ def load_config_from_yaml(config_path: str) -> AppConfig:
         checker_templates_config = CheckerTemplatesConfig(templates=checker_templates)
 
         # Parse language setting
-        language = config_data.get("language", "uk")
+        language = config_data.get("language") or default_language()
         if language == "ru":
             logger.error("Language 'ru' is not supported, using 'uk'")
             language = "uk"

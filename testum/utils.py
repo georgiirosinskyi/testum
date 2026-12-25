@@ -239,6 +239,7 @@ def log_startup_environment(config: AppConfig):
     logger.info(f"  Trusted IPs: {config.admin.trusted_ips}")
 
     # Registration configuration
+    logger.info(f"Interface language: {config.language}")
     logger.info("Registration Configuration:")
     logger.info(f"  Approval required: {config.registration.approve}")
     logger.info(

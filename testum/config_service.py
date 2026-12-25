@@ -15,6 +15,7 @@ import yaml
 from ruamel.yaml import YAML as RuamelYAML
 
 from .config import DEFAULT_BACKGROUND_COLOR, AppConfig, load_config_from_yaml
+from .system_language import default_language
 from .utils import read_package_resource
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,7 @@ def config_form_data(parsed) -> dict:
     if not isinstance(appearance, dict):
         appearance = {}
     return {
-        "language": parsed.get("language", "uk"),
+        "language": parsed.get("language") or default_language(),
         "extra_answers_with_users_csv": bool(parsed.get("extra_answers_with_users_csv", False)),
         "question_navigation": bool(parsed.get("question_navigation", False)),
         "registration": registration if isinstance(registration, dict) else {},

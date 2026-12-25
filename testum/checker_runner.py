@@ -20,6 +20,7 @@ from concurrent.futures import ProcessPoolExecutor
 from typing import Optional, Tuple
 
 from testum import checker as checker_module
+from testum.translations import get_translations
 
 logger = logging.getLogger(__name__)
 
@@ -69,14 +70,19 @@ def _safe_builtins() -> dict:
     return safe
 
 
-def run_checker(code: str, user_answer: str) -> Tuple[bool, Optional[str]]:
-    """Run the checker in this process: (True, None) when it raises nothing, else (False, message)."""
+def run_checker(code: str, user_answer: str, language: str = "uk") -> Tuple[bool, Optional[str]]:
+    """Run the checker in this process: (True, None) when it raises nothing, else (False, message).
+
+    Messages of the helper functions (to_int, distance, ...) are in `language`.
+    """
     violation = checker_violation(code)
     if violation is not None:
         return (False, f"Checker uses a forbidden name: {violation}")
     try:
         exec(code, {"__builtins__": _safe_builtins()}, {"user_answer": user_answer})
         return (True, None)
+    except checker_module.AnswerFormatError as e:
+        return (False, get_translations(language)[e.key])
     except Exception as e:
         return (False, str(e))
 
@@ -132,11 +138,11 @@ class CheckerPool:
         except Exception as e:
             logger.warning(f"Could not start the checker processes: {e}")
 
-    async def run(self, code: str, user_answer: str) -> Tuple[bool, Optional[str]]:
+    async def run(self, code: str, user_answer: str, language: str = "uk") -> Tuple[bool, Optional[str]]:
         """Run the checker in a process; raises CheckerTimeout when it does not finish in time."""
         loop = asyncio.get_running_loop()
         executor = self._get_executor()
-        future = loop.run_in_executor(executor, run_checker, code, user_answer)
+        future = loop.run_in_executor(executor, run_checker, code, user_answer, language)
         try:
             return await asyncio.wait_for(future, self.timeout)
         except asyncio.TimeoutError:

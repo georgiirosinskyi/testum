@@ -83,7 +83,7 @@ For load tests there is a separate project, [webquiz-stress-test](https://github
 - `README.md` (English) and `README.uk.md` (Ukrainian) are a short introduction. Keep them short and in sync. `README.md` is also the PyPI page, so its links and pictures need full addresses.
 - Details for users go to `docs/uk/` and `docs/en/`, always to both.
 - Details for developers go here.
-- `python docs/screenshots.py` retakes the pictures in `docs/imgs/` (needs the built frontend and Chrome).
+- `python docs/screenshots.py` retakes the pictures in `docs/imgs/` (Ukrainian) and `docs/imgs/en/` (English); `--language en` takes one language (needs the built frontend and Chrome).
 
 ## Binary
 
@@ -114,14 +114,14 @@ A malformed request (not a JSON object, a missing field, a wrong type) gets `400
 
 A release is prepared locally and built by GitHub Actions, started with a button. The workflow commits nothing to the repository.
 
-1. **Prepare the version.** Run `/release-notes` in Claude Code. It writes the section of the new version in `CHANGELOG.md`, sets the version in `pyproject.toml` and `testum/__init__.py`, commits the three files as `Version X.Y.Z` and puts the tag `vX.Y.Z` on the commit. All of this can be done by hand too; the section starts with `## X.Y.Z — YYYY-MM-DD`.
-2. **Read the section**: it becomes the text of the GitHub release.
+1. **Prepare the version.** Run `/release-notes` in Claude Code. It writes the section of the new version in `CHANGELOG.md` (English) and `CHANGELOG.uk.md` (Ukrainian), sets the version in `pyproject.toml` and `testum/__init__.py`, commits the four files as `Version X.Y.Z` and puts the tag `vX.Y.Z` on the commit. All of this can be done by hand too; the section starts with `## X.Y.Z — YYYY-MM-DD`.
+2. **Read both sections**: they become the text of the GitHub release, with the Ukrainian one in a block that opens with a click.
 3. **Push the commit to `master` and the tag**: `git push origin vX.Y.Z`. The tag alone does not start anything.
 4. **Start the build**: GitHub → Actions → "Release and Deploy to PyPI" → "Run workflow", choose the tag `vX.Y.Z`.
 
 The workflow then:
 
-- checks that the tag matches the version in both files, `CHANGELOG.md` has its section, the commit is in `master`, and neither GitHub nor PyPI has this version yet;
+- checks that the tag matches the version in both files, both changelogs have its section, the commit is in `master`, and neither GitHub nor PyPI has this version yet;
 - runs the tests and, at the same time, builds the binaries, checks that each one starts, and builds the Windows installer;
 - builds the Python package and the PDF documentation;
 - creates a draft of the GitHub release with all the files, publishes the package to PyPI, then publishes the release.

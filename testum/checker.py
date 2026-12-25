@@ -11,9 +11,24 @@ __all__ = [
 ]
 
 
+class AnswerFormatError(ValueError):
+    """The answer cannot be read; the message is in the language of the interface (see run_checker).
+
+    Args:
+        key: Key of the message in translations.TRANSLATIONS
+    """
+
+    def __init__(self, key: str):
+        super().__init__(key)
+        self.key = key
+
+
 def to_int(user_answer: str) -> int:
     """Convert user input to integer."""
-    return int(user_answer.strip())
+    try:
+        return int(user_answer.strip())
+    except ValueError:
+        raise AnswerFormatError("server_answer_not_integer") from None
 
 
 def distance(user_answer: str) -> int:
@@ -42,7 +57,7 @@ def distance(user_answer: str) -> int:
         else:
             return int(float(user_answer))
     except Exception:
-        raise ValueError("Неверный формат ответа. Ожидается число, например: '2000', '2000м', '2км'.")
+        raise AnswerFormatError("server_answer_not_distance") from None
 
 
 def direction_angle(user_answer: str) -> int:
@@ -57,8 +72,11 @@ def direction_angle(user_answer: str) -> int:
     user_answer = user_answer.strip()
     parts = user_answer.split("-")
     if len(parts) > 2:
-        raise ValueError("Неверный формат ответа. Ожидается число в градусах, например: '2000' или '20-00'.")
+        raise AnswerFormatError("server_answer_not_angle")
 
-    degrees = int(parts[0].strip())
-    minutes = int(parts[1].strip()) if len(parts) == 2 else 0
+    try:
+        degrees = int(parts[0].strip())
+        minutes = int(parts[1].strip()) if len(parts) == 2 else 0
+    except ValueError:
+        raise AnswerFormatError("server_answer_not_angle") from None
     return degrees * 100 + minutes

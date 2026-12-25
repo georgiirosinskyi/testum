@@ -8,9 +8,9 @@
 
 Testum runs quizzes on a local network. You start the program on your computer, and users open the quiz in a browser on a phone or a computer. No internet is needed, and the results stay with you.
 
-![A quiz question](https://raw.githubusercontent.com/georgiirosinskyi/testum/master/docs/imgs/quiz_question.png)
+![A quiz question](https://raw.githubusercontent.com/georgiirosinskyi/testum/master/docs/imgs/en/quiz_question.png)
 
-The pictures show the Ukrainian interface. For the English one, choose the language in **Settings** or set `language: en` in `testum.yaml`.
+The interface is in English and Ukrainian. It follows the language of your system; you can change it in **Settings**.
 
 ## Features
 
@@ -23,7 +23,7 @@ The pictures show the Ukrainian interface. For the English one, choose the langu
 - **Survives connection drops**: the page repeats requests by itself, answers are neither lost nor counted twice.
 - **Access over the internet** when you need it: through an SSH tunnel and your own server.
 
-![Admin panel: overview of the current quiz](https://raw.githubusercontent.com/georgiirosinskyi/testum/master/docs/imgs/admin_overview.png)
+![Admin panel: overview of the current quiz](https://raw.githubusercontent.com/georgiirosinskyi/testum/master/docs/imgs/en/admin_overview.png)
 
 ## Installation
 
@@ -31,8 +31,8 @@ Download a file from the [releases page](https://github.com/georgiirosinskyi/tes
 
 | System | File |
 |---|---|
-| Windows, installer (recommended) | `testum-windows-setup.exe` |
-| Windows, portable | `testum-windows.exe.zip` |
+| Windows 10 or newer, installer (recommended) | `testum-windows-setup.exe` |
+| Windows 10 or newer, portable | `testum-windows.exe.zip` |
 | macOS (Apple Silicon) | `testum-macos-apple-silicon.zip` |
 | Linux (x86_64) | `testum-linux.zip` |
 
@@ -74,7 +74,7 @@ questions:
 | [AI Usage](https://github.com/georgiirosinskyi/testum/blob/master/docs/en/060_ai_usage.md) | Creating quizzes and analyzing results |
 | [Raspberry Pi](https://github.com/georgiirosinskyi/testum/blob/master/docs/en/090_raspberry.md) | A separate device for quizzes |
 
-Every [release](https://github.com/georgiirosinskyi/testum/releases/latest) has the documentation as PDF. Changes between versions are in the [CHANGELOG](https://github.com/georgiirosinskyi/testum/blob/master/CHANGELOG.md) (in Ukrainian).
+Every [release](https://github.com/georgiirosinskyi/testum/releases/latest) has the documentation as PDF. Changes between versions are in the [CHANGELOG](https://github.com/georgiirosinskyi/testum/blob/master/CHANGELOG.md).
 
 ## Contributing
 

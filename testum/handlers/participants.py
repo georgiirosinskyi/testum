@@ -158,7 +158,7 @@ async def check_text_answer(server, user_answer, question):
     checker_code = question.get("checker", "")
     if not checker_code:
         return execute_checker(user_answer, question)
-    return await server.checker_pool.run(checker_code, user_answer)
+    return await server.checker_pool.run(checker_code, user_answer, server.config.language)
 
 
 async def register_user(server, request):

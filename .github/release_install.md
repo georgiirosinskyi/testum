@@ -1,16 +1,16 @@
-## Встановлення
+## Installation
 
-| Система | Файл |
+| System | File |
 |---|---|
-| Windows, інсталятор (рекомендовано) | `testum-windows-setup.exe` |
-| Windows, без встановлення | `testum-windows.exe.zip` |
+| Windows 10 or newer, installer (recommended) | `testum-windows-setup.exe` |
+| Windows 10 or newer, portable | `testum-windows.exe.zip` |
 | Linux (x86_64) | `testum-linux.zip` |
 | macOS Apple Silicon | `testum-macos-apple-silicon.zip` |
 
-Python для цих файлів не потрібен. У Linux і macOS після розпакування дозвольте запуск: `chmod +x testum-linux`.
+These files do not need Python. On Linux and macOS, allow the file to run after unpacking: `chmod +x testum-linux`.
 
-Через Python: `pip install testum=={VERSION}`
+With Python: `pip install testum=={VERSION}`
 
-Windows Defender може помилково позначити програму як загрозу: так буває з програмами, зібраними PyInstaller. Файли збирає GitHub Actions із відкритого коду, перевірити їх можна на [VirusTotal](https://www.virustotal.com/).
+Windows Defender may mistake the program for a threat: this happens with programs built with PyInstaller. The files are built by GitHub Actions from the open source code; you can check them on [VirusTotal](https://www.virustotal.com/).
 
-Документація: `testum-documentation-uk.pdf` (українською), `testum-documentation-en.pdf` (English).
+Documentation: `testum-documentation-en.pdf` (English), `testum-documentation-uk.pdf` (Ukrainian).

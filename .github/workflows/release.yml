@@ -23,7 +23,7 @@ jobs:
       with:
         fetch-depth: 0
 
-    - name: Take the version from the tag, check the files and CHANGELOG.md
+    - name: Take the version from the tag, check the files and the changelogs
       id: version
       run: |
         if [ "$GITHUB_REF_TYPE" = tag ]; then
@@ -145,10 +145,20 @@ jobs:
 
     - name: Build Windows installer
       if: runner.os == 'Windows'
+      env:
+        # Chocolatey has only Inno Setup 6. For a new version change both lines: the SHA-256 of
+        # innosetup-<version>-x64.exe is on https://github.com/jrsoftware/issrc/releases
+        INNO_VERSION: 7.1.1
+        INNO_SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
       run: |
-        choco install innosetup --yes
+        $setup = "$env:RUNNER_TEMP\innosetup.exe"
+        $inno = "$env:RUNNER_TEMP\InnoSetup"
+        $tag = "is-" + $env:INNO_VERSION.Replace(".", "_")
+        Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/$tag/innosetup-$env:INNO_VERSION-x64.exe" -OutFile $setup
+        if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne $env:INNO_SHA256) { throw "Wrong checksum of Inno Setup" }
+        Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ALLUSERS", "/DIR=`"$inno`"" -Wait
         Copy-Item "dist\${{ matrix.binary_name }}" "installer\testum.exe"
-        & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DMyAppVersion="${{ needs.check.outputs.version }}" installer\testum.iss
+        & "$inno\ISCC.exe" /DMyAppVersion="${{ needs.check.outputs.version }}" installer\testum.iss
 
     - name: Upload binary artifact
       uses: actions/upload-artifact@v4

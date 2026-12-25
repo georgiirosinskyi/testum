@@ -222,6 +222,7 @@ export const en: Record<MessageKey, string> = {
   "question.correct_value": "Correct answer (shown after a wrong answer)",
   "question.correct_value_placeholder": "Enter the correct answer...",
   "question.checker": "Checker (Python code)",
+  "question.checker_example_error": "Out of range",
   "question.checker_hint": "Empty: exact match with the correct answer",
   "question.choose_template": "-- Choose a template --",
   "question.no_templates": "No templates configured",

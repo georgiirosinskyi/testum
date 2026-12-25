@@ -10,10 +10,10 @@ The system is designed to work **inside your own network**, so you should not op
 The easiest way to start using **Testum** is by running the prebuilt binary file.
 
 1. Go to the [Releases](https://github.com/georgiirosinskyi/testum/releases) page on the project’s GitHub repository.
-2. Download the binary file that matches your operating system (Windows, macOS, or Linux).
+2. Download the binary file that matches your operating system (Windows, macOS, or Linux). On Windows you need a 64-bit Windows 10 or newer.
 3. If the file comes as an archive, extract it into any folder you prefer.
 4. Run the file:
-   - **Windows (Installer):** download `testum-windows-setup.exe`, run the installer, and launch Testum from the Start Menu.
+   - **Windows (Installer):** download `testum-windows-setup.exe`, run the installer, and launch Testum from the Start Menu. Stop Testum before an update or removal: while the server runs, the installer asks you to close it. After the program is removed, your quizzes, archive and settings stay in its folder.
    - **Windows (Portable):** extract `testum-windows.exe.zip`, then double-click `testum-windows.exe` or run it from the command line.
    - **macOS / Linux:** first grant execution permission:
      ```
@@ -60,7 +60,7 @@ If you see a warning, allow the application to run or add it to your antivirus's
 
 5. After launching, the admin panel opens in your browser at [http://localhost:8080/admin/](http://localhost:8080/admin/) (from this computer it opens without a key):
 
-![Admin panel: the Overview section](../imgs/admin_overview.png)
+![Admin panel: the Overview section](../imgs/en/admin_overview.png)
 
 The admin panel opens on the **Overview**:
 - The current quiz with a list to switch to another one, and **Edit** / **Restart** buttons
@@ -93,16 +93,16 @@ To take the quiz:
 
 1. Open [http://localhost:8080](http://localhost:8080) in your browser.
 
-![Quiz registration](../imgs/reg_default_test.png)
+![Quiz registration](../imgs/en/reg_default_test.png)
 
 2. Enter your name (or any test name if you're just checking functionality).
 3. Click the **Register** button. When approval is on (`registration.approve: true`, as in the `testum.yaml` created on the first start), approve the user with **Approve** in the **Overview** section of the admin panel, and the quiz starts.
 
-![A quiz question](../imgs/quiz_question.png)
+![A quiz question](../imgs/en/quiz_question.png)
 
 4. Answer the questions. After the last one the page shows the result: the grade, the points and the list of questions with your answers.
 
-![Quiz completion](../imgs/done_default_test.png)
+![Quiz completion](../imgs/en/done_default_test.png)
 
 5. The results are saved as CSV files in the **archive** folder. View and download them (also as XLSX) in the **Archive** section of the admin panel (see [Admin Interface](030_admin.md)). The server log is there too, in case something goes wrong.
 

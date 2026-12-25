@@ -1,6 +1,9 @@
 # Testum Server Configuration
 # Copy this file to testum.yaml and customize as needed
 
+# Optional: interface language, "uk" or "en". Default: the language of the system
+# language: en
+
 # Optional: numbered question buttons on the quiz page in quizzes without skipping
 # (quizzes with allow_skip_questions always have them). Default: false
 # question_navigation: true

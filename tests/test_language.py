@@ -7,10 +7,14 @@ to display in English or Ukrainian via the `language` config option.
 
 import os
 import tempfile
-import yaml
-import requests
 
+import pytest
+import requests
+import yaml
+
+from testum import system_language
 from testum.config import AppConfig, load_config_from_yaml
+from testum.config_service import config_form_data
 from testum.translations import TRANSLATIONS, get_translations
 
 from conftest import custom_testum_server
@@ -54,8 +58,57 @@ def test_no_empty_translations():
 # --- Language config loading tests ---
 
 
-def test_default_language_is_uk():
-    """Default language should be Ukrainian."""
+@pytest.fixture
+def system(monkeypatch):
+    """Sets the language of the system, without the TESTUM_LANGUAGE of the tests."""
+
+    def set_locale(name):
+        monkeypatch.setattr(system_language, "_system_locale", lambda: name)
+        system_language.default_language.cache_clear()
+
+    monkeypatch.delenv("TESTUM_LANGUAGE")
+    yield set_locale
+    system_language.default_language.cache_clear()
+
+
+@pytest.mark.parametrize(
+    "name, language",
+    [
+        ("uk_UA", "uk"),
+        ("uk-UA", "uk"),
+        ("uk_UA.UTF-8", "uk"),
+        ("ru_RU", "uk"),
+        ("en_US.UTF-8", "en"),
+        ("en-GB", "en"),
+        ("de_DE", "en"),
+        ("C.UTF-8", "en"),
+        ("POSIX", "en"),
+        ("", "en"),
+        (None, "en"),
+    ],
+)
+def test_language_follows_the_system(system, tmp_path, name, language):
+    system(name)
+    path = tmp_path / "testum.yaml"
+    path.write_text("server:\n  port: 9999\n", encoding="utf-8")
+    assert AppConfig().language == language
+    assert load_config_from_yaml(str(path)).language == language
+    assert config_form_data({})["language"] == language
+
+
+def test_config_and_variable_win_over_the_system(system, monkeypatch, tmp_path):
+    system("en_US")
+    path = tmp_path / "testum.yaml"
+    path.write_text("language: uk\n", encoding="utf-8")
+    assert load_config_from_yaml(str(path)).language == "uk"
+
+    monkeypatch.setenv("TESTUM_LANGUAGE", "uk")
+    system("en_US")
+    assert AppConfig().language == "uk"
+
+
+def test_default_language_is_uk_in_the_tests():
+    """conftest.py sets TESTUM_LANGUAGE."""
     config = AppConfig()
     assert config.language == "uk"
 
@@ -80,8 +133,8 @@ def test_load_language_uk_from_yaml():
     assert config.language == "uk"
 
 
-def test_missing_language_defaults_to_uk():
-    """Missing language in YAML defaults to Ukrainian."""
+def test_missing_language_uses_the_default():
+    """Missing language in YAML is the default one (Ukrainian in the tests)."""
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
         yaml.dump({"server": {"port": 9999}}, f)
         f.flush()
@@ -94,7 +147,7 @@ def test_missing_language_defaults_to_uk():
 
 
 def test_default_language_shows_ukrainian():
-    """Default config (uk) should show Ukrainian strings in the quiz page."""
+    """The default language of the tests (uk) should show Ukrainian strings in the quiz page."""
     with custom_testum_server() as (proc, port):
         # Switch to quiz first
         session = requests.Session()

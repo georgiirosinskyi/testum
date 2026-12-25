@@ -8,6 +8,10 @@ import os
 import yaml
 from contextlib import contextmanager
 
+# The tests expect Ukrainian texts unless a config says otherwise, whatever the language of this computer is
+# (the servers they start inherit the variable)
+os.environ["TESTUM_LANGUAGE"] = "uk"
+
 
 def pytest_collection_modifyitems(items):
     """Mark the tests that open a browser, so `-m selenium` runs only them."""

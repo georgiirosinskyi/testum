@@ -90,6 +90,9 @@ TRANSLATIONS = {
         "server_test_not_started": "Тест ще не розпочато",
         "server_user_not_approved": "Тест ще не розпочато: зачекайте на підтвердження адміністратора",
         "server_checker_timeout": "Перевірка відповіді тривала надто довго",
+        "server_answer_not_integer": "Неправильний формат відповіді. Очікується ціле число, наприклад: 42",
+        "server_answer_not_distance": "Неправильний формат відповіді. Очікується відстань, наприклад: 2000, 2000м або 2км",
+        "server_answer_not_angle": "Неправильний формат відповіді. Очікується кут, наприклад: 20 або 20-30",
         "server_checker_failed": "Не вдалося перевірити відповідь, повторюємо спробу",
         "server_access_denied_local": "Доступ заборонено: тільки для локальної мережі",
         "server_access_denied_ip": "Доступ заборонено: невірна IP адреса",
@@ -189,6 +192,9 @@ TRANSLATIONS = {
         "server_test_not_started": "The test has not started yet",
         "server_user_not_approved": "The test has not started yet: wait for the administrator's approval",
         "server_checker_timeout": "Checking the answer took too long",
+        "server_answer_not_integer": "Wrong answer format. A whole number is expected, for example: 42",
+        "server_answer_not_distance": "Wrong answer format. A distance is expected, for example: 2000, 2000m or 2km",
+        "server_answer_not_angle": "Wrong answer format. An angle is expected, for example: 20 or 20-30",
         "server_checker_failed": "Could not check the answer, trying again",
         "server_access_denied_local": "Access denied: local network only",
         "server_access_denied_ip": "Access denied: invalid IP address",
@@ -215,12 +221,67 @@ def get_translations(language: str) -> dict:
     return TRANSLATIONS.get(language, TRANSLATIONS["uk"])
 
 
+# Column headers and values of answers.csv and users.csv. When a header changes, the CSV table of the
+# admin pages needs the new name too (frontend/src/files/csvFilter.ts).
+CSV_TEXTS = {
+    "uk": {
+        "answered_at": "Дата і час",
+        "name": "ПІБ",
+        "question": "Питання",
+        "answer": "Відповідь",
+        "correct_answer": "Правильна відповідь",
+        "result": "Результат",
+        "time_taken": "Витрачено часу",
+        "correct": "Вірно",
+        "incorrect": "Помилка",
+        "number": "№",
+        "grade": "Оцінка",
+        "answers_given": "Дано відповідей",
+        "correct_answers": "Правильні відповіді",
+        "total_questions": "Всього питань",
+        "started_at": "Старт тесту",
+        "finished_at": "Завершення тесту",
+    },
+    "en": {
+        "answered_at": "Date and time",
+        "name": "Name",
+        "question": "Question",
+        "answer": "Answer",
+        "correct_answer": "Correct answer",
+        "result": "Result",
+        "time_taken": "Time taken",
+        "correct": "Correct",
+        "incorrect": "Incorrect",
+        "number": "No.",
+        # Not just "Grade": that is a usual name of a registration field
+        "grade": "Final grade",
+        "answers_given": "Answers given",
+        "correct_answers": "Correct answers",
+        "total_questions": "Total questions",
+        "started_at": "Quiz started",
+        "finished_at": "Quiz finished",
+    },
+}
+
+
+def get_csv_texts(language: str) -> dict:
+    """Texts of the CSV files in the language, Ukrainian when it is unknown."""
+    return CSV_TEXTS.get(language, CSV_TEXTS["uk"])
+
+
 # Messages of the admin API (errors, results, quiz and config validation), shown on the admin pages.
 # Kept apart from TRANSLATIONS, which the quiz page gets as a whole.
 ADMIN_TRANSLATIONS = {
     "uk": {
         # Access and session
         "admin_disabled": "Функції адміністратора вимкнено: не задано ключ адміністратора",
+        # Quiz without a title, the page shown until a quiz is selected
+        "default_quiz_title": "Система Тестування",
+        "selection_title": "Потрібно вибрати тест",
+        "selection_text": "Є кілька тестів, але жоден не вибрано. Адміністратор має вибрати, який тест проводити.",
+        "selection_list": "Доступні тести:",
+        "selection_how": "Вибрати тест можна в адмін-панелі:",
+        "selection_button": "Перейти до адмін-панелі",
         "auth_success": "Вхід виконано",
         "login_too_many_attempts": "Забагато невдалих спроб входу. Спробуйте ще раз через {seconds} с",
         "session_valid": "Сесія дійсна",
@@ -382,6 +443,13 @@ ADMIN_TRANSLATIONS = {
     "en": {
         # Access and session
         "admin_disabled": "Admin functionality disabled - no master key set",
+        # Quiz without a title, the page shown until a quiz is selected
+        "default_quiz_title": "Testing System",
+        "selection_title": "A quiz must be selected",
+        "selection_text": "There are several quizzes, but none is selected. An administrator must choose which one to run.",
+        "selection_list": "Available quizzes:",
+        "selection_how": "Select a quiz in the admin panel:",
+        "selection_button": "Go to the admin panel",
         "auth_success": "Admin authentication successful",
         "login_too_many_attempts": "Too many failed login attempts. Try again in {seconds} s",
         "session_valid": "Session is valid",

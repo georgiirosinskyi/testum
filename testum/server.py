@@ -273,7 +273,7 @@ class QuizServer:
 
             # New archive folder for the CSV files and the log of this run
             self.current_quiz_file = quiz_path
-            self.run_writer.start(quiz_filename, self.config.extra_answers_with_users_csv)
+            self.run_writer.start(quiz_filename, self.config.extra_answers_with_users_csv, self.config.language)
 
         if quiz.has_checkers:
             # Start the checker processes now, so the first text answer does not wait for them
@@ -327,7 +327,10 @@ class QuizServer:
 
         # Load template and replace placeholders
         template_content = self.templates.get("quiz_selection_required.html", "")
-        selection_html = template_content.replace("{{QUIZ_LIST}}", quiz_list_html)
+        selection_html = template_content.replace("{{LANGUAGE}}", self.config.language)
+        for key in ("title", "text", "list", "how", "button"):
+            selection_html = selection_html.replace(f"{{{{{key.upper()}}}}}", self._t(f"selection_{key}"))
+        selection_html = selection_html.replace("{{QUIZ_LIST}}", quiz_list_html)
 
         async with aiofiles.open(index_path, "w", encoding="utf-8") as f:
             await f.write(selection_html)
@@ -379,8 +382,16 @@ class QuizServer:
         """
         if file_path is None:
             file_path = self.config_file if hasattr(self, "config_file") else "config.yaml"
+        if self.config.language == "en":
+            title = "Example quiz"
+            capital = ("What is the capital of Ukraine?", ["Kharkiv", "Lviv", "Kyiv", "Odesa"])
+            addition = "What is 2 + 2?"
+        else:
+            title = "Тестовий Quiz"
+            capital = ("Яка столиця України?", ["Харків", "Львів", "Київ", "Одеса"])
+            addition = "Скільки буде 2 + 2?"
         default_questions = {
-            "title": "Тестовий Quiz",
+            "title": title,
             "show_right_answer": False,
             "show_answers_on_completion": True,
             "randomize_questions": False,
@@ -393,13 +404,13 @@ class QuizServer:
             ],
             "questions": [
                 {
-                    "question": "Скільки буде 2 + 2?",
+                    "question": addition,
                     "options": ["3", "4", "5", "6"],
                     "correct_answer": 1,
                 },
                 {
-                    "question": "Яка столиця України?",
-                    "options": ["Харків", "Львів", "Київ", "Одеса"],
+                    "question": capital[0],
+                    "options": capital[1],
                     "correct_answer": 2,
                 },
             ],
@@ -412,7 +423,7 @@ class QuizServer:
     async def read_quiz(self, quiz_file_path: str) -> Quiz:
         """Read a quiz file for a new run; raises when it cannot be read or parsed."""
         async with aiofiles.open(quiz_file_path, "r", encoding="utf-8") as f:
-            return Quiz.from_data(yaml.safe_load(await f.read()))
+            return Quiz.from_data(yaml.safe_load(await f.read()), self._t("default_quiz_title"))
 
     async def load_questions(self):
         """Load questions based on available quiz files.

@@ -107,7 +107,7 @@ class TestDistance:
         """Test invalid format raises ValueError."""
         with pytest.raises(ValueError) as exc_info:
             distance("abc")
-        assert "Неверный формат" in str(exc_info.value)
+        assert exc_info.value.key == "server_answer_not_distance"
 
     def test_empty_string(self):
         """Test empty string raises ValueError."""
@@ -167,7 +167,7 @@ class TestDirectionAngle:
         """Test that too many dashes raises ValueError."""
         with pytest.raises(ValueError) as exc_info:
             direction_angle("20-30-40")
-        assert "Неверный формат" in str(exc_info.value)
+        assert exc_info.value.key == "server_answer_not_angle"
 
     def test_invalid_number(self):
         """Test invalid number raises ValueError."""

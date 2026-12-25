@@ -68,14 +68,14 @@ class Quiz:
     default_mark: Any = DEFAULT_MARK  # Grade when no rule matches (below the lowest min_score)
 
     @classmethod
-    def from_data(cls, data: dict) -> "Quiz":
+    def from_data(cls, data: dict, default_title: str = DEFAULT_TITLE) -> "Quiz":
         """Quiz from the parsed YAML file; adds the IDs to the questions."""
         questions = data["questions"]
         for i, question in enumerate(questions):
             question["id"] = i + 1
         return cls(
             questions=questions,
-            title=data.get("title", DEFAULT_TITLE),
+            title=data.get("title", default_title),
             show_right_answer=data.get("show_right_answer", True),
             randomize_questions=data.get("randomize_questions", False),
             show_answers_on_completion=data.get("show_answers_on_completion", False),

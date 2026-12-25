@@ -220,6 +220,7 @@ export const uk = {
   "question.correct_value": "Правильна відповідь (показується при помилці)",
   "question.correct_value_placeholder": "Введіть правильну відповідь...",
   "question.checker": "Перевірка (код Python)",
+  "question.checker_example_error": "Вийшли за рамки",
   "question.checker_hint": "Порожньо: точний збіг із правильною відповіддю",
   "question.choose_template": "-- Оберіть шаблон --",
   "question.no_templates": "Шаблони не налаштовані",

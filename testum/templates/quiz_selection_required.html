@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{LANGUAGE}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Testum - Admin Selection Required</title>
+    <title>Testum - {{TITLE}}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -55,27 +55,22 @@
 </head>
 <body>
     <div class="container">
-        <h1>🎯 Testum System</h1>
+        <h1>🎯 Testum</h1>
 
         <div class="warning">
-            <h3>⚠️ Quiz Selection Required</h3>
-            <p>Multiple quiz files are available, but no default quiz is set. An administrator must select which quiz to use.</p>
+            <h3>⚠️ {{TITLE}}</h3>
+            <p>{{TEXT}}</p>
         </div>
 
-        <h3>📋 Available Quiz Files:</h3>
+        <h3>📋 {{LIST}}</h3>
         <div class="quiz-list">
             <ul>
                 {{QUIZ_LIST}}
             </ul>
         </div>
 
-        <p>To select a quiz, please use the admin panel:</p>
-        <a href="/admin/" class="admin-button">🔧 Go to Admin Panel</a>
-
-        <p style="margin-top: 30px; color: #666; font-size: 14px;">
-            If you are an administrator and need to set up the master key,<br>
-            please configure the <code>admin.master_key</code> in your server configuration.
-        </p>
+        <p>{{HOW}}</p>
+        <a href="/admin/" class="admin-button">🔧 {{BUTTON}}</a>
     </div>
     <script>
         // Reload as soon as the admin selects a quiz

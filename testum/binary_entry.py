@@ -11,7 +11,20 @@ from pathlib import Path
 import testum.cli
 
 
+def hold_running_mutex():
+    """Windows: tell the installer that the server is running (AppMutex in installer/testum.iss).
+
+    The mutex lives until the process ends. The handle is not closed on purpose.
+    """
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.kernel32.CreateMutexW(None, False, "TestumServerRunning")
+
+
 def main():
+    hold_running_mutex()
+
     # The bootloader ignores PYTHONIOENCODING/PYTHONUTF8, and output redirected to a file on
     # Windows uses the ANSI code page, so the emoji in the startup messages would crash the server
     for stream in (sys.stdout, sys.stderr):
